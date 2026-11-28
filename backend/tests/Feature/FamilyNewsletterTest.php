@@ -12,6 +12,7 @@ use App\Notifications\WeeklyDigest;
 use App\Services\Newsletter\FamilyNewsletterBuilder;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
@@ -92,6 +93,41 @@ class FamilyNewsletterTest extends TestCase
         $html = (new FamilyNewsletterMail($this->me, $issue))->render();
         $this->assertStringContainsString('Yves', $html);
         $this->assertStringContainsString('/newsletter/unsubscribe/'.$this->me->id, $html);
+    }
+
+    public function test_photos_de_ses_parents_rangees_dans_un_album_cette_semaine(): void
+    {
+        $florence = $this->member('Florence');
+        $rene = Person::factory()->create(['first_name' => 'René', 'name' => 'René KORMANN', 'gender' => 'M', 'in_family_directory' => true]);
+        $catherine = Person::factory()->create(['first_name' => 'Catherine', 'name' => 'Catherine KORMANN', 'gender' => 'F', 'in_family_directory' => true]);
+        Person::find($florence->person_id)->update(['father_id' => $rene->id, 'mother_id' => $catherine->id]);
+        $album = \App\Models\Album::factory()->create(['user_id' => $this->cousin->id, 'name' => 'Mariage René Kormann']);
+        $album->households()->attach($this->family->id);
+
+        // Vieux documents (envoyés il y a longtemps), rangés dans l'album cette semaine.
+        foreach (range(1, 3) as $i) {
+            $media = Media::factory()->photo()->create(['user_id' => $this->cousin->id, 'is_source' => false, 'uploaded_at' => now()->subMonths(2)]);
+            $media->people()->attach([$rene->id, $catherine->id]);
+            DB::table('media_person')->where('media_id', $media->id)->update(['created_at' => now()->subMonths(2)]);
+            $album->media()->attach($media->id, ['created_at' => now()->subDays(2), 'updated_at' => now()->subDays(2)]);
+        }
+        // Rangée il y a un mois : pas cette semaine.
+        $old = Media::factory()->photo()->create(['user_id' => $this->cousin->id, 'is_source' => false, 'uploaded_at' => now()->subMonths(2)]);
+        $old->people()->attach($rene->id);
+        DB::table('media_person')->where('media_id', $old->id)->update(['created_at' => now()->subMonths(2)]);
+        $this->family->media()->attach($old->id, ['added_by' => $this->cousin->id]);
+
+        $letter = $this->build($florence);
+        $section = collect($letter['sections'])->firstWhere('key', 'relatives_photos');
+        $this->assertNotNull($section);
+        $this->assertSame(3, $section['count']);
+        $this->assertSame('tes parents, René et Catherine', $section['who']);
+        $this->assertSame('Mariage René Kormann', $section['album']);
+        $this->assertStringContainsString('des photos de tes parents', $letter['subject']);
+        $this->assertSame('De nouvelles photos de tes parents.', $letter['preheader']);
+
+        // Le cousin, lui, n'a pas de proche sur ces photos.
+        $this->assertNull(collect($this->build($this->cousin)['sections'] ?? [])->firstWhere('key', 'relatives_photos'));
     }
 
     public function test_rien_de_neuf_ni_personne_a_l_honneur_pas_de_lettre(): void

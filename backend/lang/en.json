@@ -3430,5 +3430,13 @@
     "🎞️ Voir le scan d’origine": "🎞️ View the original scan",
     "Voir le scan d’origine": "View the original scan",
     "Voir la version retouchée": "View the retouched version",
-    "Original": "Original"
+    "Original": "Original",
+    "tes parents, :names": "your parents, :names",
+    "tes parents": "your parents",
+    "des photos de :who": "photos of :who",
+    "De nouvelles photos de :who.": "New photos of :who.",
+    "Tes proches": "Your close family",
+    ":count nouvelle photo de :who|:count nouvelles photos de :who": ":count new photo of :who|:count new photos of :who",
+    "Ajoutées à l'album « :album ».": "Added to the album “:album”.",
+    "(album « :album »)": "(album “:album”)"
 }

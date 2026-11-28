@@ -126,6 +126,8 @@ class FamilyNewsletterBuilder
         $sections = array_values(array_filter([
             $this->newPhotos(),
             $this->taggedYou(),
+            // Des photos de ses proches (parents, enfants…) ajoutées cette semaine.
+            $this->relativesPhotos(),
             $this->upcoming(),
             $this->familyActivity(),
             $this->sharedPeople(),
@@ -243,6 +245,82 @@ class FamilyNewsletterBuilder
             'count' => $count,
             'thumbs' => $this->thumbs((clone $query)->where('type', 'photo'), 3),
             'url' => url("/people/{$this->user->person_id}"),
+        ];
+    }
+
+    /**
+     * « Tes proches » : photos de ses proches (parents, enfants, frères et
+     * sœurs, grands-parents, conjoint) ajoutées cette semaine — envoyées,
+     * identifiées ou rangées dans un album —, avec l'album où elles sont
+     * arrivées. Celles où le destinataire figure lui-même relèvent de « Tu es
+     * dessus ».
+     */
+    private function relativesPhotos(): ?array
+    {
+        $me = $this->user->person_id ? Person::find($this->user->person_id) : null;
+        if (! $me) {
+            return null;
+        }
+        $relations = array_filter($this->closeRelatives($me), fn ($r) => $r[0] >= 1 && $r[0] <= 2);
+        foreach (DB::table('person_relationships')->whereNull('end_date')
+            ->where(fn ($q) => $q->where('person1_id', $me->id)->orWhere('person2_id', $me->id))->get() as $r) {
+            $relations[$r->person1_id === $me->id ? $r->person2_id : $r->person1_id] ??= [1, 'spouse'];
+        }
+        if ($relations === []) {
+            return null;
+        }
+        $ids = array_keys($relations);
+        $since = $this->since;
+
+        $query = $this->familyMedia()
+            ->where('media.is_source', false)
+            ->whereHas('people', fn ($p) => $p->whereIn('people.id', $ids))
+            ->whereDoesntHave('people', fn ($p) => $p->where('people.id', $me->id))
+            ->where(fn ($q) => $q->where('media.uploaded_at', '>=', $since)
+                ->orWhereExists(fn ($e) => $e->from('media_person')->whereColumn('media_person.media_id', 'media.id')
+                    ->whereIn('media_person.person_id', $ids)->where('media_person.created_at', '>=', $since))
+                ->orWhereExists(fn ($e) => $e->from('album_media')->whereColumn('album_media.media_id', 'media.id')
+                    ->where('album_media.created_at', '>=', $since)));
+        $mediaIds = (clone $query)->pluck('media.id');
+        if ($mediaIds->isEmpty()) {
+            return null;
+        }
+
+        // Qui : les proches présents, les plus proches puis les plus vus d'abord.
+        $counts = DB::table('media_person')->whereIn('media_id', $mediaIds)->whereIn('person_id', $ids)
+            ->groupBy('person_id')->selectRaw('person_id, count(*) as n')->pluck('n', 'person_id')->all();
+        $present = collect(array_keys($counts))
+            ->sortBy(fn ($id) => [$relations[$id][0], -$counts[$id]])->values();
+        $people = Person::whereIn('id', $present)->get()->keyBy('id');
+        $present = $present->filter(fn ($id) => isset($people[$id]))->values();
+        if ($present->isEmpty()) {
+            return null;
+        }
+        $kinds = $present->map(fn ($id) => $relations[$id][1])->unique()->sort()->values()->all();
+        $names = $this->joinNames($present->take(4)->map(fn ($id) => $this->shortName($people[$id]))->all());
+        [$who, $short] = match (true) {
+            $kinds === ['father', 'mother'] => [__('tes parents, :names', ['names' => $names]), __('tes parents')],
+            $present->count() === 1 && ($rel = $this->relation($people[$present[0]])) => ["{$rel}, {$names}", $rel],
+            default => [$names, $names],
+        };
+
+        // L'album où elles sont arrivées cette semaine (le plus fourni).
+        $album = DB::table('album_media')->whereIn('album_media.media_id', $mediaIds)
+            ->where('album_media.created_at', '>=', $since)
+            ->whereIn('album_media.album_id', \App\Models\Album::accessibleBy($this->user)->select('albums.id'))
+            ->groupBy('album_media.album_id')->selectRaw('album_media.album_id, count(*) as n')
+            ->orderByDesc('n')->first();
+        $albumModel = $album ? \App\Models\Album::find($album->album_id) : null;
+
+        return [
+            'key' => 'relatives_photos',
+            'ref' => $albumModel?->id,
+            'count' => $mediaIds->count(),
+            'who' => $who,
+            'who_short' => $short,
+            'album' => $albumModel?->name,
+            'thumbs' => $this->thumbs((clone $query)->whereIn('media.type', ['photo', 'document'])->orderByDesc('media.uploaded_at'), 4),
+            'url' => $albumModel ? url("/albums/{$albumModel->id}") : url("/people/{$present[0]}"),
         ];
     }
 
@@ -829,6 +907,9 @@ class FamilyNewsletterBuilder
         if ($story && $story['number'] === 1) {
             $parts[] = __('une histoire de famille, « :title »', ['title' => $story['title']]);
         }
+        if ($r = $by->get('relatives_photos')) {
+            $parts[] = __('des photos de :who', ['who' => $r['who_short']]);
+        }
         if ($p = $by->get('new_photos')) {
             $parts[] = $p['count'] === 1 ? __('1 nouvelle photo') : __(':count nouvelles photos', ['count' => $p['count']]);
         }
@@ -859,6 +940,9 @@ class FamilyNewsletterBuilder
             return $t['count'] === 1
                 ? __('Tu apparais sur une nouvelle photo.')
                 : __('Tu apparais sur :count nouvelles photos.', ['count' => $t['count']]);
+        }
+        if ($r = $by->get('relatives_photos')) {
+            return \Illuminate\Support\Str::ucfirst(__('De nouvelles photos de :who.', ['who' => $r['who_short']]));
         }
         if ($s = $by->get('spotlight')) {
             $title = mb_strtolower(mb_substr($s['title'], 0, 1)).mb_substr($s['title'], 1);

@@ -62,6 +62,15 @@
             @include('mail.partials.thumbs', ['thumbs' => $s['thumbs']])
             <a href="{{ $s['url'] }}" style="{{ $link }}">{{ __('Voir mes photos') }} →</a>
 
+        @elseif ($s['key'] === 'relatives_photos')
+            <p style="{{ $kicker }}">{{ __('Tes proches') }}</p>
+            <p style="{{ $h2 }}">{{ trans_choice(':count nouvelle photo de :who|:count nouvelles photos de :who', $s['count'], ['who' => $s['who']]) }}</p>
+            @if ($s['album'])
+                <p style="margin:0 0 12px; font-size:15px; color:#57534e;">{{ __('Ajoutées à l\'album « :album ».', ['album' => $s['album']]) }}</p>
+            @endif
+            @include('mail.partials.thumbs', ['thumbs' => $s['thumbs']])
+            <a href="{{ $s['url'] }}" style="{{ $link }}">{{ $s['album'] ? __('Voir l\'album') : __('Voir les photos') }} →</a>
+
         @elseif ($s['key'] === 'upcoming')
             <p style="{{ $kicker }}">{{ __('Les 7 prochains jours') }}</p>
             <p style="{{ $h2 }}">{{ __('Fêtes et anniversaires') }}</p>

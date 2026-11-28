@@ -6,6 +6,8 @@
 {!! $s['url'] !!}
 @elseif ($s['key'] === 'tagged_you')
 {!! trans_choice('Te voilà sur :count photo : :url|Te voilà sur :count photos : :url', $s['count'], ['url' => $s['url']]) !!}
+@elseif ($s['key'] === 'relatives_photos')
+{!! trans_choice(':count nouvelle photo de :who|:count nouvelles photos de :who', $s['count'], ['who' => $s['who']]) !!}@if ($s['album']) {!! __('(album « :album »)', ['album' => $s['album']]) !!}@endif : {!! $s['url'] !!}
 @elseif ($s['key'] === 'upcoming')
 {!! __('Fêtes et anniversaires des 7 prochains jours :') !!}
 @foreach ($s['items'] as $item)
