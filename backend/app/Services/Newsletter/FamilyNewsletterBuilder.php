@@ -286,12 +286,14 @@ class FamilyNewsletterBuilder
             return null;
         }
 
-        // Qui : les proches présents, les plus proches puis les plus vus d'abord.
+        // Qui : les proches présents, les plus proches puis les plus vus d'abord
+        // (à égalité : le père, puis la mère, puis par prénom : ordre stable).
         $counts = DB::table('media_person')->whereIn('media_id', $mediaIds)->whereIn('person_id', $ids)
             ->groupBy('person_id')->selectRaw('person_id, count(*) as n')->pluck('n', 'person_id')->all();
+        $people = Person::whereIn('id', array_keys($counts))->get()->keyBy('id');
+        $rank = ['father' => 0, 'mother' => 1];
         $present = collect(array_keys($counts))
-            ->sortBy(fn ($id) => [$relations[$id][0], -$counts[$id]])->values();
-        $people = Person::whereIn('id', $present)->get()->keyBy('id');
+            ->sortBy(fn ($id) => [$relations[$id][0], -$counts[$id], $rank[$relations[$id][1]] ?? 2, (string) ($people[$id]->first_name ?? '')])->values();
         $present = $present->filter(fn ($id) => isset($people[$id]))->values();
         if ($present->isEmpty()) {
             return null;
