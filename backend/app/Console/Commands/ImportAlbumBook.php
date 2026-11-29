@@ -56,6 +56,7 @@ class ImportAlbumBook extends Command
             $name = pathinfo($file, PATHINFO_FILENAME);
             $title = trim(preg_replace(['/^IMG_\d+\s*(-\s*)?/', '/\s*-?\s*page$/i'], '', $name)) ?: null;
             preg_match('/^IMG_(\d+)/', $name, $m);
+            // Une page à la fois en mémoire (scans de plusieurs dizaines de Mo).
             $page = new \Imagick($file);
             $W = $page->getImageWidth();
             $H = $page->getImageHeight();
@@ -63,7 +64,7 @@ class ImportAlbumBook extends Command
             $hotspots = [];
             if ($m && $photosDir) {
                 $k = self::MATCH_WIDTH / $W;
-                $small = clone $page;
+                $small = $page;
                 $small->resizeImage(self::MATCH_WIDTH, (int) round($H * $k), \Imagick::FILTER_BOX, 1);
                 $small->transformImageColorspace(\Imagick::COLORSPACE_GRAY);
                 foreach ($media->filter(fn ($md) => str_starts_with((string) $md->original_name, "IMG_{$m[1]}")) as $md) {
@@ -82,6 +83,7 @@ class ImportAlbumBook extends Command
                     $offset = [];
                     $sim = 1.0;
                     $small->subImageMatch($t, $offset, $sim);
+                    $t->clear();
                     if ($sim > self::MAX_DISSIMILARITY) {
                         $this->warn("    ✗ {$md->original_name} : pas retrouvée sur la page (écart ".round($sim, 2).')');
 
@@ -97,7 +99,8 @@ class ImportAlbumBook extends Command
                 }
             }
             $this->line(sprintf('  %2d. %-55s %d zone(s)', $i + 1, $title ?? '(sans titre)', count($hotspots)));
-            $pages[] = compact('file', 'title', 'W', 'H', 'hotspots', 'page');
+            $page->clear();
+            $pages[] = compact('file', 'title', 'W', 'H', 'hotspots');
         }
 
         if ($dry) {
@@ -112,12 +115,13 @@ class ImportAlbumBook extends Command
         foreach ($pages as $i => $p) {
             $base = "album-pages/{$album->id}/".Str::uuid();
             $s3->putFile($p['file'], "{$base}.jpg", 'private');
-            $preview = $p['page'];
+            $preview = new \Imagick($p['file']);
             $preview->thumbnailImage(1400, 0);
             $preview->setImageFormat('jpeg');
             $preview->setImageCompressionQuality(84);
             $tmp = sys_get_temp_dir().'/page-'.uniqid().'.jpg';
             $preview->writeImage($tmp);
+            $preview->clear();
             $s3->putFile($tmp, "{$base}_preview.jpg", 'private');
             @unlink($tmp);
             AlbumPage::create([
