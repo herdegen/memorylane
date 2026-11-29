@@ -21,14 +21,16 @@
     </header>
 
     <!-- Le livre -->
-    <main class="flex-1 min-h-0 flex items-center justify-center px-2 sm:px-16 relative" @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
+    <main class="flex-1 min-h-0 relative" @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
       <button type="button" class="nav left-1 sm:left-4" :disabled="!canPrev" :aria-label="$t('Page précédente')" @click="prev">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19l-7-7 7-7" /></svg>
       </button>
 
+      <!-- Zone du livre : la double page tient en largeur ET en hauteur. -->
+      <div class="stage absolute inset-x-2 sm:inset-x-16 inset-y-2 sm:inset-y-4 flex items-center justify-center">
       <Transition :name="direction > 0 ? 'turn-next' : 'turn-prev'" mode="out-in">
-        <div :key="spreadKey" class="spread flex items-stretch justify-center h-full max-h-full py-2 sm:py-4" :style="{ aspectRatio: spreadRatio }">
-          <div v-for="(page, side) in spread" :key="page.id" class="page relative h-full" :class="spread.length === 2 ? (side === 0 ? 'page-left' : 'page-right') : 'page-single'" :style="{ aspectRatio: `${page.width} / ${page.height}` }">
+        <div :key="spreadKey" class="spread flex items-stretch justify-center" :style="{ aspectRatio: spreadRatio, width: `min(100cqw, ${spreadRatio} * 100cqh)` }">
+          <div v-for="(page, side) in spread" :key="page.id" class="page relative h-full shrink-0" :class="spread.length === 2 ? (side === 0 ? 'page-left' : 'page-right') : 'page-single'" :style="{ aspectRatio: `${page.width} / ${page.height}` }">
             <img :src="page.image" :alt="page.title || $t('Page :n', { n: page.position })" class="absolute inset-0 w-full h-full object-contain" draggable="false" />
             <button
               v-for="h in page.hotspots"
@@ -43,6 +45,7 @@
           </div>
         </div>
       </Transition>
+      </div>
 
       <button type="button" class="nav right-1 sm:right-4" :disabled="!canNext" :aria-label="$t('Page suivante')" @click="next">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
@@ -170,7 +173,7 @@ watch(index, (i) => history.replaceState(history.state, '', `#page-${spreadStart
   background: radial-gradient(ellipse at center, #3b2a1d 0%, #1c140e 70%);
   outline: none;
 }
-.spread { max-width: 100%; }
+.stage { container-type: size; }
 .page { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); background: #e8dcc4; }
 .page-left { border-radius: 6px 0 0 6px; box-shadow: -10px 18px 40px rgba(0, 0, 0, 0.45), inset -18px 0 24px -16px rgba(0, 0, 0, 0.35); }
 .page-right { border-radius: 0 6px 6px 0; box-shadow: 10px 18px 40px rgba(0, 0, 0, 0.45), inset 18px 0 24px -16px rgba(0, 0, 0, 0.35); }
