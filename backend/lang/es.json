@@ -3455,5 +3455,19 @@
     "Aller à la page": "Ir a la página",
     "Page :n sur :total": "Página :n de :total",
     "Pages :a-:b sur :total": "Páginas :a-:b de :total",
-    "Feuilleter l’album (:count pages)": "Hojear el álbum (:count páginas)"
+    "Feuilleter l’album (:count pages)": "Hojear el álbum (:count páginas)",
+    "+ Ajouter à un moment": "+ Añadir a un momento",
+    ":count page|:count pages": ":count página|:count páginas",
+    "Ajouter à un moment": "Añadir a un momento",
+    "Ajouté à « :moment ».": "Añadido a «:moment».",
+    "Ce moment a déjà :max photos.": "Este momento ya tiene :max fotos.",
+    "Déjà dedans": "Ya está",
+    "Identifiez d’abord les personnes de ce document (« Personnes ») : leurs moments apparaîtront ici.": "Identifica primero a las personas de este documento («Personas»): sus momentos aparecerán aquí.",
+    "Impossible de charger les moments.": "No se pudieron cargar los momentos.",
+    "Impossible d’ajouter à ce moment.": "No se pudo añadir a este momento.",
+    "Impossible d’enregistrer les photos.": "No se pudieron guardar las fotos.",
+    "Pas encore de moment sur sa frise.": "Todavía no hay momentos en su línea de vida.",
+    "Photos et documents": "Fotos y documentos",
+    "Rangez ce document dans un moment de la frise d’une personne : sa naissance, un métier, un mariage…": "Guarda este documento en un momento de la línea de vida de una persona: su nacimiento, un trabajo, una boda…",
+    "Télécharger le PDF": "Descargar el PDF"
 }

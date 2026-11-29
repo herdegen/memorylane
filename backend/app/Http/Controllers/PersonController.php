@@ -585,11 +585,16 @@ class PersonController extends Controller
         $items = [];
         $viewer = auth()->user();
 
+        // Naissance et décès, avec leurs photos et documents (acte, faire-part…).
+        $eventMedia = fn (string $kind) => $person->eventMedia($kind)->accessibleBy($viewer)->with('conversions')->get()
+            ->map(fn (Media $m) => $this->mediaPayload($m))->values()->all();
         if ($person->birth_date) {
-            $items[] = $this->autoEvent('birth', $person->birth_date, __('Naissance'), $person->birth_place);
+            $items[] = $this->autoEvent('birth', $person->birth_date, __('Naissance'), $person->birth_place)
+                + ['event_media_kind' => 'birth', 'photos' => $eventMedia('birth')];
         }
         if ($person->death_date) {
-            $items[] = $this->autoEvent('death', $person->death_date, __('Décès'), $person->death_place);
+            $items[] = $this->autoEvent('death', $person->death_date, __('Décès'), $person->death_place)
+                + ['event_media_kind' => 'death', 'photos' => $eventMedia('death')];
         }
 
         // Albums accessibles au visiteur : calculés une fois pour toute la
@@ -657,7 +662,7 @@ class PersonController extends Controller
             // Photo principale du moment : seulement si le visiteur la voit.
             'media' => fn ($q) => $q->accessibleBy(auth()->user())->with('conversions'),
             'album',
-            'photos' => fn ($q) => $q->accessibleBy(auth()->user())->where('type', 'photo')->with('conversions'),
+            'photos' => fn ($q) => $q->accessibleBy(auth()->user())->whereIn('type', ['photo', 'document'])->with('conversions'),
         ])->get();
         foreach ($lifeEvents as $ev) {
             $items[] = [

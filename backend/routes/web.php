@@ -256,6 +256,9 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         // Sélecteur de photos (moments…) : récentes, autour d'une date, personne, album.
         Route::get('/pick', [MediaController::class, 'pick'])->name('pick');
         Route::get('/filter-options', [MediaController::class, 'filterOptions'])->name('filterOptions');
+        // « Ajouter à un moment » depuis la page d'une photo ou d'un document
+        Route::get('/{media}/moments/targets', [\App\Http\Controllers\MomentMediaController::class, 'targets'])->name('moments.targets');
+        Route::post('/{media}/moments', [\App\Http\Controllers\MomentMediaController::class, 'attach'])->name('moments.attach');
         Route::get('/people', [MediaController::class, 'people'])->name('people');
         Route::get('/upload', [MediaController::class, 'create'])->name('create');
         Route::post('/', [MediaController::class, 'store'])->name('store');
@@ -466,6 +469,8 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::put('/{person}/links', [PersonLinkController::class, 'upsert'])->name('links.upsert');
         Route::delete('/{person}/links', [PersonLinkController::class, 'destroy'])->name('links.destroy');
         Route::post('/{person}/events', [LifeEventController::class, 'store'])->name('events.store');
+        // Photos et documents des cartes Naissance / Décès de la frise
+        Route::put('/{person}/event-media/{kind}', [\App\Http\Controllers\MomentMediaController::class, 'updateEventMedia'])->whereIn('kind', \App\Http\Controllers\MomentMediaController::KINDS)->name('eventMedia.update');
         // Récit de vie guidé, étape par étape (remplit la frise)
         Route::get('/{person}/recit', [\App\Http\Controllers\LifeStoryController::class, 'show'])->name('lifeStory');
         Route::post('/{person}/recit/{chapter}', [\App\Http\Controllers\LifeStoryController::class, 'save'])->name('lifeStory.save');

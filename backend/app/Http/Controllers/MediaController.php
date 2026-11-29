@@ -57,7 +57,11 @@ class MediaController extends Controller
         ]);
         $user = $request->user();
 
-        $query = Media::inContext($user)->where('type', 'photo')->where('is_source', false);
+        // Photos, et documents qui ont un aperçu (PDF lu en pages) : une
+        // chronique, un acte ou une lettre trouvent aussi leur place dans un moment.
+        $query = Media::inContext($user)->where('is_source', false)
+            ->where(fn ($q) => $q->where('type', 'photo')
+                ->orWhere(fn ($d) => $d->where('type', 'document')->whereHas('conversions', fn ($c) => $c->where('conversion_name', 'medium'))));
 
         match ($validated['tab']) {
             'recent' => $query->where('user_id', $user->id)->orderByDesc('uploaded_at')->orderByDesc('id'),
@@ -332,7 +336,19 @@ class MediaController extends Controller
                     'title' => $ev->title,
                     'date' => $ev->event_date?->toDateString(),
                     'person' => ['id' => $ev->person->id, 'name' => $ev->person->name],
-                ])->values(),
+                ])
+                // Cartes Naissance / Décès qui montrent ce média (acte, faire-part…).
+                ->concat(\App\Models\Person::visibleTo($viewer)
+                    ->join('person_event_media as pem', 'pem.person_id', '=', 'people.id')
+                    ->where('pem.media_id', $media->id)
+                    ->get(['people.id', 'people.name', 'people.birth_date', 'people.death_date', 'pem.kind'])
+                    ->map(fn ($p) => [
+                        'id' => "{$p->id}-{$p->kind}",
+                        'title' => $p->kind === 'birth' ? __('Naissance') : __('Décès'),
+                        'date' => ($p->kind === 'birth' ? $p->birth_date : $p->death_date)?->toDateString(),
+                        'person' => ['id' => $p->id, 'name' => $p->name],
+                    ]))
+                ->values(),
         ]);
     }
 

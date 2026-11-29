@@ -129,7 +129,7 @@
         >
           <!-- Thumbnail -->
           <img
-            v-if="media.type === 'photo' || media.type === 'video'"
+            v-if="media.type === 'photo' || media.type === 'video' || (media.type === 'document' && media.conversions?.length)"
             :src="thumbnailUrl(media)"
             :alt="media.original_name"
             class="w-full h-full object-cover"

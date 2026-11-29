@@ -66,5 +66,7 @@ return [
     'documents' => [
         'ocr' => env('DOCUMENTS_OCR', true),
         'tesseract' => env('TESSERACT_BINARY', '/usr/bin/tesseract'),
+        // PDF : aperçu et pages lisibles (poppler)
+        'pdftoppm' => env('PDFTOPPM_BINARY', '/usr/bin/pdftoppm'),
     ],
 ];

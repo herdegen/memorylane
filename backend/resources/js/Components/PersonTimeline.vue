@@ -113,6 +113,9 @@
               <!-- Cartes automatiques (mariage, naissance, décès) : modifiables
                    aussi — l'union (date, lieu, photo) ou la fiche elle-même. -->
               <div v-if="canManage && !item.life_event_id && (item.union || item.kind === 'birth' || item.kind === 'death')" class="absolute top-2 right-2 flex gap-1 pointer-fine:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                <button v-if="item.event_media_kind" @click.stop="openEventMedia(item)" class="p-1.5 rounded-full bg-white/90 text-surface-600 hover:text-brand-600 shadow-sm" :title="$t('Photos et documents')" :aria-label="$t('Photos et documents')">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M3 16l5-5 4 4 3-3 6 6" /></svg>
+                </button>
                 <button @click.stop="editAuto(item)" class="p-1.5 rounded-full bg-white/90 text-surface-600 hover:text-brand-600 shadow-sm" :title="$t('Modifier')">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                 </button>
@@ -178,6 +181,18 @@
       @saved="onSaved"
     />
 
+    <!-- Photos et documents d'une carte Naissance / Décès (acte, faire-part…) -->
+    <PhotoPicker
+      v-if="eventMediaItem"
+      :open="!!eventMediaItem"
+      :person-id="personId"
+      :person-name="personName"
+      :around="eventMediaItem.date"
+      :initial="(eventMediaItem.photos || []).map((m) => ({ id: m.id, thumbnail_url: m.thumbnail_url }))"
+      @close="eventMediaItem = null"
+      @done="saveEventMedia"
+    />
+
     <!-- Diaporama monté au premier lancement (module chargé à la demande) -->
     <component
       :is="storyPlayerComponent"
@@ -202,6 +217,7 @@ import { t } from '@/i18n';
 // Leaflet (~45 ko gzip), inutile tant qu'on ne les ouvre pas.
 const LifeEventFormModal = defineAsyncComponent(() => import('@/Components/LifeEventFormModal.vue'));
 const UnionFormModal = defineAsyncComponent(() => import('@/Components/UnionFormModal.vue'));
+const PhotoPicker = defineAsyncComponent(() => import('@/Components/PhotoPicker.vue'));
 const storyPlayerComponent = shallowRef(null);
 
 const toast = useToast();
@@ -269,6 +285,21 @@ const editAuto = (item) => {
   else emit('edit-person');
 };
 const onSaved = () => { showModal.value = false; load(); };
+
+// Cartes Naissance / Décès : leurs photos et documents (acte, faire-part, tombe…).
+const eventMediaItem = ref(null);
+const openEventMedia = (item) => { eventMediaItem.value = item; };
+const saveEventMedia = async (selected) => {
+  const item = eventMediaItem.value;
+  eventMediaItem.value = null;
+  if (!item) return;
+  try {
+    await axios.put(`/people/${props.personId}/event-media/${item.event_media_kind}`, { photos: selected.map((m) => m.id) });
+    load();
+  } catch (error) {
+    toast.error(error.response?.data?.message || t('Impossible d’enregistrer les photos.'));
+  }
+};
 
 const removeEvent = async (item) => {
   const ok = await confirm({

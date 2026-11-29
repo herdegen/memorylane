@@ -4,7 +4,7 @@ FROM docker.io/library/php:8.3-fpm-alpine
 ARG UID=1000
 ARG GID=1000
 
-# Install system dependencies (tesseract : lecture du texte des documents, fr + de + orientation)
+# Install system dependencies (tesseract : lecture du texte des documents, fr + de + orientation ; poppler : pages des PDF)
 RUN apk add --no-cache \
     bash \
     curl \
@@ -28,6 +28,7 @@ RUN apk add --no-cache \
     tesseract-ocr-data-fra \
     tesseract-ocr-data-deu \
     tesseract-ocr-data-osd \
+    poppler-utils \
     icu-dev \
     oniguruma-dev \
     linux-headers \

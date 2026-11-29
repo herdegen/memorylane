@@ -84,6 +84,8 @@ class GenerateMediaConversions implements ShouldQueue
                 $this->generateImageConversions($s3Service);
             } elseif ($this->media->type === 'video') {
                 $this->generateVideoConversions($s3Service);
+            } elseif ($this->media->type === 'document' && $this->media->mime_type === 'application/pdf') {
+                $this->generatePdfConversions($s3Service);
             }
 
             // Anciennes versions des miniatures refaites : plus référencées.
@@ -118,14 +120,77 @@ class GenerateMediaConversions implements ShouldQueue
         }
     }
 
+    /** Pages d'un PDF converties au plus (au-delà : téléchargement seulement). */
+    public const PDF_MAX_PAGES = 300;
+
+    /**
+     * PDF : la première page donne les miniatures (vignette, aperçu), et
+     * chaque page devient une image lisible (conversions « page-001 »…),
+     * feuilletée sur la page du document et utilisable dans la frise.
+     */
+    protected function generatePdfConversions(S3Service $s3Service): void
+    {
+        $pdftoppm = config('memorylane.documents.pdftoppm', '/usr/bin/pdftoppm');
+        if (! is_executable($pdftoppm)) {
+            Log::warning('GenerateMediaConversions : pdftoppm introuvable, PDF sans aperçu', ['media_id' => $this->media->id]);
+
+            return;
+        }
+        $pdf = $this->downloadFileToTemp($s3Service);
+        if (! $pdf) {
+            return;
+        }
+        $dir = sys_get_temp_dir().'/pdf_'.uniqid();
+        @mkdir($dir);
+
+        try {
+            $result = \Illuminate\Support\Facades\Process::timeout(900)->run([
+                $pdftoppm, '-jpeg', '-jpegopt', 'quality=82', '-r', '150', '-scale-to', '2000',
+                '-l', (string) self::PDF_MAX_PAGES, $pdf, "{$dir}/page",
+            ]);
+            $pages = glob("{$dir}/page-*.jpg") ?: [];
+            sort($pages, SORT_NATURAL);
+            if (! $result->successful() || $pages === []) {
+                Log::warning('GenerateMediaConversions : PDF illisible', ['media_id' => $this->media->id, 'error' => mb_substr($result->errorOutput(), 0, 300)]);
+
+                return;
+            }
+
+            // Miniatures : depuis la première page.
+            $this->generateImageConversions($s3Service, $pages[0]);
+
+            // Pages lisibles.
+            foreach ($pages as $i => $page) {
+                $name = sprintf('page-%03d', $i + 1);
+                [$width, $height] = getimagesize($page) ?: [null, null];
+                $path = $this->uploadConversionToS3($s3Service, $page, $name);
+                MediaConversion::updateOrCreate(
+                    ['media_id' => $this->media->id, 'conversion_name' => $name],
+                    ['file_path' => $path, 'width' => $width, 'height' => $height, 'size' => filesize($page), 'mime_type' => 'image/jpeg'],
+                );
+            }
+            // Pages en trop d'une version précédente (PDF remplacé, plus court).
+            foreach ($this->media->conversions()->where('conversion_name', 'like', 'page-%')->get() as $old) {
+                if ((int) substr($old->conversion_name, 5) > count($pages)) {
+                    $this->replacedPaths[] = $old->file_path;
+                    $old->delete();
+                }
+            }
+        } finally {
+            array_map('unlink', glob("{$dir}/*") ?: []);
+            @rmdir($dir);
+            @unlink($pdf);
+        }
+    }
+
     /**
      * Generate image conversions (thumbnails, optimized versions).
      */
-    protected function generateImageConversions(S3Service $s3Service): void
+    protected function generateImageConversions(S3Service $s3Service, ?string $sourcePath = null): void
     {
         try {
-            // Download original file from S3
-            $tempOriginalPath = $this->downloadFileToTemp($s3Service);
+            // Download original file from S3 (ou image déjà prête : 1re page d'un PDF)
+            $tempOriginalPath = $sourcePath ?? $this->downloadFileToTemp($s3Service);
             if (! $tempOriginalPath) {
                 Log::warning('GenerateMediaConversions: Failed to download image from S3', [
                     'media_id' => $this->media->id,
@@ -221,8 +286,10 @@ class GenerateMediaConversions implements ShouldQueue
                 }
             }
 
-            // Clean up temporary original file
-            @unlink($tempOriginalPath);
+            // Clean up temporary original file (l'image fournie reste à l'appelant)
+            if ($sourcePath === null) {
+                @unlink($tempOriginalPath);
+            }
         } catch (\Exception $e) {
             Log::error('GenerateMediaConversions: Image conversion process failed', [
                 'media_id' => $this->media->id,

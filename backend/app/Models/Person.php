@@ -209,6 +209,16 @@ class Person extends Model
         return $this->hasMany(LifeEvent::class);
     }
 
+    /** Photos et documents des cartes Naissance (« birth ») et Décès (« death ») de la frise. */
+    public function eventMedia(string $kind)
+    {
+        return $this->belongsToMany(Media::class, 'person_event_media')
+            ->wherePivot('kind', $kind)
+            ->withPivot(['kind', 'order'])
+            ->withTimestamps()
+            ->orderBy('person_event_media.order');
+    }
+
     /** Histoires où la personne apparaît (principale ou non). */
     public function stories()
     {

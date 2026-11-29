@@ -8,9 +8,15 @@
     ]"
     @click="$emit('click', media, $event)"
   >
+    <!-- Document PDF lu en pages : sa première page, marquée « PDF » -->
+    <div v-if="media.type === 'document' && docThumbUrl" class="relative w-full h-full bg-white">
+      <img :src="docThumbUrl" :alt="media.original_name" class="w-full h-full object-cover object-top" loading="lazy" decoding="async" />
+      <span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-ink/70 text-snow text-[10.5px] font-bold pointer-events-none">{{ fileExtension || 'PDF' }}</span>
+    </div>
+
     <!-- Image Thumbnail -->
     <img
-      v-if="media.type === 'photo' && thumbnailUrl"
+      v-else-if="media.type === 'photo' && thumbnailUrl"
       :src="thumbnailUrl"
       :alt="media.original_name"
       class="w-full h-full object-cover"
@@ -206,6 +212,9 @@ const emit = defineEmits(['click', 'toggle-selection']);
 const thumbnailUrl = computed(() =>
   (props.fill && conversionUrl(props.media, 'medium')) || mediaThumbnailUrl(props.media)
 );
+
+// Aperçu d'un document : seulement une vraie conversion (jamais le PDF lui-même).
+const docThumbUrl = computed(() => conversionUrl(props.media, props.fill ? 'medium' : 'small', 'thumbnail', 'medium'));
 
 const fileExtension = computed(() => {
   if (!props.media.original_name) return '';

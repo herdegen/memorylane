@@ -106,6 +106,20 @@
                 />
               </div>
 
+              <!-- Document PDF lu en pages (chronique, acte, lettre…) : on le feuillette -->
+              <div v-else-if="pdfPages.length" class="bg-surface-100">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-white border-b border-surface-200 text-sm">
+                  <span class="text-surface-600">{{ $tc(':count page|:count pages', pdfPages.length) }} · {{ formatFileSize(media.size) }}</span>
+                  <a :href="`/media/${media.id}/download`" class="font-semibold text-brand-700 hover:underline">{{ $t('Télécharger le PDF') }}</a>
+                </div>
+                <div class="max-h-[80vh] overflow-y-auto p-3 sm:p-4 flex flex-col items-center gap-3" data-tour="pdf-pages">
+                  <a v-for="(pg, i) in pdfPages" :key="pg.conversion_name" :href="pg.url" target="_blank" rel="noopener" class="block w-full max-w-3xl">
+                    <img :src="pg.url" :alt="$t('Page :n', { n: i + 1 })" class="w-full rounded shadow-sm bg-white" loading="lazy" decoding="async" />
+                    <span class="block mt-1 text-center text-xs text-surface-500">{{ $t('Page :n', { n: i + 1 }) }}</span>
+                  </a>
+                </div>
+              </div>
+
               <!-- Document -->
               <div v-else class="flex flex-col items-center justify-center p-12 bg-surface-50">
                 <svg class="h-24 w-24 text-surface-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -390,19 +404,30 @@
             <!-- Moments de frise : ceux qui utilisent déjà la photo, et
                  « En faire un moment » (pour qui, puis formulaire pré-rempli). -->
             <div
-              v-if="media.type === 'photo' && (moments.length || canMakeMoment)"
+              v-if="(media.type === 'photo' || media.type === 'document') && (moments.length || canMakeMoment || canAddToMoment)"
               class="order-2 sm:order-none bg-white rounded-xl border border-surface-200 shadow-xs p-4 sm:p-6"
             >
               <div class="flex items-center justify-between gap-3" :class="moments.length ? 'mb-3' : ''">
                 <h2 class="text-lg font-semibold text-surface-900">{{ $t('Moments') }}</h2>
-                <button
-                  v-if="canMakeMoment"
-                  type="button"
-                  class="text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline"
-                  @click="showMakeMoment = true"
-                >
-                  {{ $t('+ En faire un moment') }}
-                </button>
+                <div class="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                  <button
+                    v-if="canAddToMoment"
+                    type="button"
+                    class="text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline"
+                    data-tour="add-to-moment"
+                    @click="showAddToMoment = true"
+                  >
+                    {{ $t('+ Ajouter à un moment') }}
+                  </button>
+                  <button
+                    v-if="canMakeMoment && media.type === 'photo'"
+                    type="button"
+                    class="text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline"
+                    @click="showMakeMoment = true"
+                  >
+                    {{ $t('+ En faire un moment') }}
+                  </button>
+                </div>
               </div>
               <ul v-if="moments.length" class="space-y-1.5">
                 <li v-for="m in moments" :key="m.id">
@@ -413,7 +438,9 @@
                 </li>
               </ul>
               <p v-else class="text-sm text-surface-500 mt-1">
-                {{ $t("Faites de cette photo un moment de la frise d'une personne (mariage, voyage, fête…).") }}
+                {{ media.type === 'document'
+                  ? $t('Rangez ce document dans un moment de la frise d’une personne : sa naissance, un métier, un mariage…')
+                  : $t("Faites de cette photo un moment de la frise d'une personne (mariage, voyage, fête…).") }}
               </p>
             </div>
 
@@ -468,6 +495,12 @@
         </div>
       </div>
     </div>
+    <AddToMomentModal
+      :open="showAddToMoment"
+      :media-id="media.id"
+      @close="showAddToMoment = false"
+      @added="router.reload({ only: ['moments'] })"
+    />
     <MomentFromPhotos
       :open="showMakeMoment"
       :photos="[{ id: media.id, thumbnail_url: smallThumbUrl(media), taken_at: media.taken_at }]"
@@ -495,6 +528,7 @@
 import { ref, computed, nextTick, defineAsyncComponent, watch, onUnmounted } from 'vue';
 import { Head, router, Link, usePage } from '@inertiajs/vue3';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
+import AddToMomentModal from '@/Components/AddToMomentModal.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import TagInput from '@/Components/TagInput.vue';
 import PersonInput from '@/Components/PersonInput.vue';
@@ -617,6 +651,11 @@ const openFaceFromViewer = (face) => {
 const isOwner = computed(() => props.media.user_id === usePage().props.auth?.user?.id);
 const isAdmin = computed(() => usePage().props.auth?.user?.role === 'admin');
 // « En faire un moment » : tout membre (pas un invité temporaire).
+// « Ajouter à un moment » : quand des personnes sont identifiées sur le média.
+const showAddToMoment = ref(false);
+const canAddToMoment = computed(() => !!usePage().props.auth?.user && (mediaPeople.value || []).some((p) => !p.restricted)
+  && (props.media.type === 'photo' || props.media.type === 'document'));
+
 const canMakeMoment = computed(() => {
   const u = usePage().props.auth?.user;
   return !!u && !u.is_guest && !u.simple_mode;
@@ -677,6 +716,11 @@ const clipThumb = (clip) => conversionUrl(clip, 'small', 'thumbnail', 'medium') 
 // Mo). Les cadres des visages sont en % : indépendants de la résolution.
 // L'original reste accessible via « Télécharger ».
 const photoUrl = computed(() => displayUrl(props.media));
+
+// PDF : ses pages converties en images (page-001, page-002…), dans l'ordre.
+const pdfPages = computed(() => (props.media.conversions || [])
+  .filter((c) => c.conversion_name?.startsWith('page-') && c.url)
+  .sort((a, b) => a.conversion_name.localeCompare(b.conversion_name)));
 // Photo retouchée : afficher le scan d'origine plutôt que la retouche.
 const showScan = ref(false);
 const shownPhotoUrl = computed(() => (showScan.value && props.media.retouched ? `/media/${props.media.id}/file/scan` : photoUrl.value));

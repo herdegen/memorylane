@@ -3451,5 +3451,19 @@
     "Aller à la page": "Go to page",
     "Page :n sur :total": "Page :n of :total",
     "Pages :a-:b sur :total": "Pages :a-:b of :total",
-    "Feuilleter l’album (:count pages)": "Leaf through the album (:count pages)"
+    "Feuilleter l’album (:count pages)": "Leaf through the album (:count pages)",
+    "+ Ajouter à un moment": "+ Add to a moment",
+    ":count page|:count pages": ":count page|:count pages",
+    "Ajouter à un moment": "Add to a moment",
+    "Ajouté à « :moment ».": "Added to “:moment”.",
+    "Ce moment a déjà :max photos.": "This moment already has :max photos.",
+    "Déjà dedans": "Already there",
+    "Identifiez d’abord les personnes de ce document (« Personnes ») : leurs moments apparaîtront ici.": "First identify the people in this document (“People”): their moments will appear here.",
+    "Impossible de charger les moments.": "Could not load the moments.",
+    "Impossible d’ajouter à ce moment.": "Could not add to this moment.",
+    "Impossible d’enregistrer les photos.": "Could not save the photos.",
+    "Pas encore de moment sur sa frise.": "No moment on their timeline yet.",
+    "Photos et documents": "Photos and documents",
+    "Rangez ce document dans un moment de la frise d’une personne : sa naissance, un métier, un mariage…": "File this document under a moment of someone’s timeline: their birth, a job, a wedding…",
+    "Télécharger le PDF": "Download the PDF"
 }
