@@ -26,25 +26,30 @@
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19l-7-7 7-7" /></svg>
       </button>
 
-      <!-- Zone du livre : la double page tient en largeur ET en hauteur. -->
+      <!-- Zone du livre : le livre tient en largeur ET en hauteur. -->
       <div class="stage absolute inset-x-2 sm:inset-x-16 inset-y-2 sm:inset-y-4 flex items-center justify-center">
-      <Transition :name="direction > 0 ? 'turn-next' : 'turn-prev'" mode="out-in">
-        <div :key="spreadKey" class="spread flex items-stretch justify-center" :style="{ aspectRatio: spreadRatio, width: `min(100cqw, ${spreadRatio} * 100cqh)` }">
-          <div v-for="(page, side) in spread" :key="page.id" class="page relative h-full shrink-0" :class="spread.length === 2 ? (side === 0 ? 'page-left' : 'page-right') : 'page-single'" :style="{ aspectRatio: `${page.width} / ${page.height}` }">
-            <img :src="page.image" :alt="page.title || $t('Page :n', { n: page.position })" class="absolute inset-0 w-full h-full object-contain" draggable="false" />
-            <button
-              v-for="h in page.hotspots"
-              :key="h.media_id"
-              type="button"
-              class="hotspot absolute"
-              :style="{ left: `${h.x}%`, top: `${h.y}%`, width: `${h.w}%`, height: `${h.h}%` }"
-              :aria-label="mediaTitle(h.media_id) || $t('Ouvrir la photo')"
-              :title="mediaTitle(h.media_id) || undefined"
-              @click="openPhoto(h.media_id)"
-            ></button>
+        <div class="book3d relative" :class="{ 'pointer-events-none': flip }" :style="{ aspectRatio: bookRatio, width: `min(100cqw, ${bookRatio} * 100cqh)` }">
+          <!-- Pages posées (pendant qu'une page tourne : ce qu'il y a dessous) -->
+          <template v-if="wide">
+            <BookPage class="absolute inset-y-0 left-0 w-1/2" :page="base.left" side="left" :title-of="mediaTitle" @open="openPhoto" />
+            <BookPage class="absolute inset-y-0 right-0 w-1/2" :page="base.right" side="right" :title-of="mediaTitle" @open="openPhoto" />
+          </template>
+          <BookPage v-else class="absolute inset-0" :page="base.single" side="single" :title-of="mediaTitle" @open="openPhoto" />
+
+          <!-- La feuille qui tourne autour du dos du livre : recto = la page
+               qu'on quitte, verso = la page qui arrive en face. -->
+          <div v-if="flip" class="leaf" :class="`leaf-${flip.kind}`" @animationend.self="endTurn">
+            <div class="face">
+              <BookPage class="absolute inset-0" :page="flip.front" :side="flip.frontSide" :interactive="false" />
+              <div class="shade" :class="flip.kind === 'in' ? 'shade-in' : 'shade-out'"></div>
+            </div>
+            <div class="face face-back">
+              <BookPage v-if="flip.back" class="absolute inset-0" :page="flip.back" :side="flip.backSide" :interactive="false" />
+              <div v-else class="paper-back absolute inset-0"></div>
+              <div class="shade" :class="flip.kind === 'in' ? 'shade-out' : 'shade-in'"></div>
+            </div>
           </div>
         </div>
-      </Transition>
       </div>
 
       <button type="button" class="nav right-1 sm:right-4" :disabled="!canNext" :aria-label="$t('Page suivante')" @click="next">
@@ -66,7 +71,7 @@
         :value="index"
         class="mt-2 w-full max-w-xl accent-amber-500"
         :aria-label="$t('Aller à la page')"
-        @input="goToPage(Number($event.target.value))"
+        @input="goToPage(Number($event.target.value), false)"
       />
     </footer>
   </div>
@@ -76,6 +81,7 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { usePhotoSwipe } from '@/Composables/usePhotoSwipe';
+import BookPage from '@/Components/BookPage.vue';
 import { t } from '@/i18n';
 
 const props = defineProps({
@@ -91,43 +97,83 @@ const onResize = () => { wide.value = window.innerWidth >= 1024; };
 
 // Index de la première page visible (0 = couverture).
 const index = ref(0);
-const direction = ref(1);
+const P = props.pages;
 
-// Double page sur ordinateur : la couverture seule, puis 2-3, 4-5…
+// Double page sur ordinateur : la couverture seule à droite (comme un vrai
+// livre fermé qu'on ouvre), puis 2-3, 4-5… ; téléphone : une page à la fois.
 const spreadStart = (i) => (!wide.value || i === 0 ? i : i - ((i - 1) % 2));
-const spread = computed(() => {
-  const start = spreadStart(index.value);
-  if (!wide.value || start === 0) return [props.pages[start]];
-  return props.pages.slice(start, start + 2);
-});
+const leftOf = (s) => (s === 0 ? null : P[s] ?? null);
+const rightOf = (s) => (s === 0 ? P[0] : P[s + 1] ?? null);
+const nextStart = (s) => (wide.value ? (s === 0 ? 1 : s + 2) : s + 1);
+const prevStart = (s) => (wide.value ? Math.max(0, s - 2) : s - 1);
+const start = computed(() => spreadStart(index.value));
+const spread = computed(() => (wide.value ? [leftOf(start.value), rightOf(start.value)] : [P[start.value]]).filter(Boolean));
 const spreadKey = computed(() => spread.value.map((p) => p.id).join('-'));
-const spreadRatio = computed(() => spread.value.reduce((s, p) => s + p.width / p.height, 0));
-const canPrev = computed(() => spreadStart(index.value) > 0);
-const canNext = computed(() => spreadStart(index.value) + spread.value.length < props.pages.length);
+const canPrev = computed(() => start.value > 0);
+const canNext = computed(() => nextStart(start.value) < P.length);
 
-const next = () => { if (canNext.value) { direction.value = 1; index.value = spreadStart(index.value) + spread.value.length; } };
-const prev = () => {
-  if (!canPrev.value) return;
-  direction.value = -1;
-  const start = spreadStart(index.value);
-  index.value = wide.value ? Math.max(0, spreadStart(start - 1)) : start - 1;
+// Proportions d'une page : la médiane (les scans diffèrent un peu).
+const pageRatio = (() => {
+  const r = P.map((p) => p.width / p.height).sort((a, b) => a - b);
+  return r[Math.floor(r.length / 2)] || 0.75;
+})();
+const bookRatio = computed(() => (wide.value ? 2 * pageRatio : pageRatio));
+
+// Tourner la page : une feuille pivote autour du dos (CSS 3D).
+const flip = ref(null);
+const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const base = computed(() => {
+  if (flip.value) return flip.value.base;
+  return wide.value ? { left: leftOf(start.value), right: rightOf(start.value) } : { single: P[start.value] };
+});
+const turnTo = (target, animate = true) => {
+  const s = start.value;
+  const to = spreadStart(Math.max(0, Math.min(P.length - 1, target)));
+  if (to === s || flip.value) return;
+  if (!animate || reducedMotion) { index.value = to; return; }
+  const fwd = to > s;
+  if (wide.value) {
+    flip.value = fwd
+      ? { kind: 'fwd', target: to, base: { left: leftOf(s), right: rightOf(to) }, front: rightOf(s), frontSide: 'right', back: leftOf(to), backSide: 'left' }
+      : { kind: 'back', target: to, base: { left: leftOf(to), right: rightOf(s) }, front: leftOf(s), frontSide: 'left', back: rightOf(to), backSide: 'right' };
+  } else {
+    // Téléphone : la page part vers la gauche, ou la précédente revient.
+    flip.value = fwd
+      ? { kind: 'fwd-single', target: to, base: { single: P[to] }, front: P[s], frontSide: 'single', back: null }
+      : { kind: 'in', target: to, base: { single: P[s] }, front: P[to], frontSide: 'single', back: null };
+  }
+  // Filet de sécurité si la fin d'animation n'arrive pas (onglet en arrière-plan).
+  const current = flip.value;
+  setTimeout(() => { if (flip.value === current) endTurn(); }, 1300);
 };
-const goToPage = (i) => { direction.value = i >= index.value ? 1 : -1; index.value = Math.max(0, Math.min(props.pages.length - 1, i)); };
+const endTurn = () => { if (flip.value) { index.value = flip.value.target; flip.value = null; } };
+const next = () => { if (canNext.value) turnTo(nextStart(start.value)); };
+const prev = () => { if (canPrev.value) turnTo(prevStart(start.value)); };
+const goToPage = (i, animate = true) => turnTo(i, animate);
+
+// Les pages voisines se chargent d'avance (sinon la feuille tourne à vide).
+const preloaded = new Set();
+watch(start, (s) => {
+  for (let i = Math.max(0, s - 2); i <= Math.min(P.length - 1, s + 4); i++) {
+    if (!preloaded.has(i)) { preloaded.add(i); new Image().src = P[i].image; }
+  }
+}, { immediate: true });
 
 // Chapitres : les pages titrées (les pages sans titre continuent le chapitre).
 const chapters = computed(() => props.pages.map((p, i) => ({ index: i, title: p.title })).filter((c) => c.title));
 const chapterTarget = ref(0);
 const currentChapter = computed(() => {
   let title = null;
-  for (const c of chapters.value) if (c.index <= spreadStart(index.value) + spread.value.length - 1) title = c.title;
+  const last = Math.max(...spread.value.map((p) => p.position - 1));
+  for (const c of chapters.value) if (c.index <= last) title = c.title;
   return title;
 });
 watch(index, () => { const c = chapters.value.filter((c) => c.index <= index.value).pop(); if (c) chapterTarget.value = c.index; });
 
 const spreadTitles = computed(() => [...new Set(spread.value.map((p) => p.title).filter(Boolean))].join(' · '));
 const pageLabel = computed(() => {
-  const first = spreadStart(index.value) + 1;
-  const last = first + spread.value.length - 1;
+  const first = spread.value[0].position;
+  const last = spread.value[spread.value.length - 1].position;
   return first === last ? t('Page :n sur :total', { n: first, total: props.pages.length }) : t('Pages :a-:b sur :total', { a: first, b: last, total: props.pages.length });
 });
 
@@ -165,7 +211,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize);
   window.removeEventListener('keydown', onWindowKey);
 });
-watch(index, (i) => history.replaceState(history.state, '', `#page-${spreadStart(i) + 1}`));
+watch(index, () => history.replaceState(history.state, '', `#page-${spread.value[0].position}`));
 </script>
 
 <style scoped>
@@ -173,22 +219,8 @@ watch(index, (i) => history.replaceState(history.state, '', `#page-${spreadStart
   background: radial-gradient(ellipse at center, #3b2a1d 0%, #1c140e 70%);
   outline: none;
 }
-.stage { container-type: size; }
-.page { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); background: #e8dcc4; }
-.page-left { border-radius: 6px 0 0 6px; box-shadow: -10px 18px 40px rgba(0, 0, 0, 0.45), inset -18px 0 24px -16px rgba(0, 0, 0, 0.35); }
-.page-right { border-radius: 0 6px 6px 0; box-shadow: 10px 18px 40px rgba(0, 0, 0, 0.45), inset 18px 0 24px -16px rgba(0, 0, 0, 0.35); }
-.page-single { border-radius: 6px; }
-.hotspot {
-  border-radius: 3px;
-  outline: 2px solid transparent;
-  transition: outline-color 0.15s, box-shadow 0.15s, background-color 0.15s;
-  cursor: zoom-in;
-}
-.hotspot:hover, .hotspot:focus-visible {
-  outline-color: rgba(245, 158, 11, 0.95);
-  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25);
-  background-color: rgba(255, 255, 255, 0.06);
-}
+.stage { container-type: size; overflow: hidden; }
+.book3d { perspective: 2600px; }
 .nav {
   position: absolute;
   top: 50%;
@@ -204,10 +236,21 @@ watch(index, (i) => history.replaceState(history.state, '', `#page-${spreadStart
 .nav:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
 .nav:disabled { opacity: 0.2; }
 
-/* Tourner la page : léger mouvement en perspective. */
-.turn-next-enter-active, .turn-next-leave-active, .turn-prev-enter-active, .turn-prev-leave-active { transition: transform 0.32s ease, opacity 0.32s ease; }
-.turn-next-enter-from { transform: perspective(1600px) rotateY(-14deg) translateX(40px); opacity: 0; }
-.turn-next-leave-to { transform: perspective(1600px) rotateY(14deg) translateX(-40px); opacity: 0; }
-.turn-prev-enter-from { transform: perspective(1600px) rotateY(14deg) translateX(-40px); opacity: 0; }
-.turn-prev-leave-to { transform: perspective(1600px) rotateY(-14deg) translateX(40px); opacity: 0; }
+/* La feuille qui tourne. */
+.leaf { position: absolute; top: 0; bottom: 0; z-index: 5; transform-style: preserve-3d; animation-duration: 0.8s; animation-timing-function: cubic-bezier(0.55, 0.05, 0.3, 1); animation-fill-mode: both; }
+.leaf-fwd { left: 50%; width: 50%; transform-origin: left center; animation-name: turn-fwd; }
+.leaf-back { left: 0; width: 50%; transform-origin: right center; animation-name: turn-back; }
+.leaf-fwd-single { inset: 0; transform-origin: left center; animation-name: turn-fwd; }
+.leaf-in { inset: 0; transform-origin: left center; animation-name: turn-in; }
+.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.face-back { transform: rotateY(180deg); }
+.paper-back { background: #e3d5ba; border-radius: 6px; box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.25); }
+.shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.15)); animation-duration: 0.8s; animation-fill-mode: both; animation-timing-function: linear; }
+.shade-out { animation-name: shade-out; }
+.shade-in { animation-name: shade-in; }
+@keyframes turn-fwd { from { transform: rotateY(0deg); } to { transform: rotateY(-180deg); } }
+@keyframes turn-back { from { transform: rotateY(0deg); } to { transform: rotateY(180deg); } }
+@keyframes turn-in { from { transform: rotateY(-180deg); } to { transform: rotateY(0deg); } }
+@keyframes shade-out { 0% { opacity: 0; } 50%, 100% { opacity: 0.6; } }
+@keyframes shade-in { 0%, 50% { opacity: 0.6; } 100% { opacity: 0; } }
 </style>
