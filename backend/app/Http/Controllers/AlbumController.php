@@ -221,6 +221,8 @@ class AlbumController extends Controller
             // Histoire tirée de cet album (lisible par le visiteur), s'il y en a une.
             'story' => \App\Models\Story::visibleTo(auth()->user())->where('album_id', $album->id)
                 ->orderByRaw('published_at IS NULL')->first(['id', 'title']),
+            // Album-livre : nombre de pages à feuilleter (0 : pas de livre).
+            'bookPages' => $album->pages()->count(),
         ]);
     }
 

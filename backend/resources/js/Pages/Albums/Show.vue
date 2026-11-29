@@ -66,6 +66,14 @@
           {{ $t('Diaporama') }}
         </button>
         <Link
+          v-if="bookPages > 0"
+          :href="`/albums/${album.id}/livre`"
+          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-snow/90 backdrop-blur text-sm font-semibold text-ink shadow-warm-md hover:bg-snow transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zm0 0V19.5" /></svg>
+          {{ $t('Feuilleter l’album') }}
+        </Link>
+        <Link
           :href="storyHref"
           class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-snow/90 backdrop-blur text-sm font-semibold text-ink shadow-warm-md hover:bg-snow transition"
         >
@@ -205,6 +213,10 @@
           {{ selectionMode ? $t('Terminer') : $t('Sélection') }}
         </button>
       </div>
+      <Link v-if="bookPages > 0" :href="`/albums/${album.id}/livre`" class="h-11 rounded-2xl bg-brand-600 text-white text-sm font-bold flex items-center justify-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zm0 0V19.5" /></svg>
+        {{ $t('Feuilleter l’album (:count pages)', { count: bookPages }) }}
+      </Link>
       <Link :href="storyHref" class="h-11 rounded-2xl border bg-white border-surface-300 text-surface-900 text-sm font-bold flex items-center justify-center gap-1.5">
         <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 012-2h5v16H6a2 2 0 00-2 2V5zm16 0a2 2 0 00-2-2h-5v16h5a2 2 0 012 2V5z" /></svg>
         {{ story ? $t('Lire l’histoire : :title', { title: story.title }) : $t('Raconter l’histoire de cet album') }}
@@ -565,6 +577,7 @@ const props = defineProps({
     required: true,
   },
   // Histoire tirée de l'album : { id, title } ou null
+  bookPages: { type: Number, default: 0 },
   story: {
     type: Object,
     default: null,

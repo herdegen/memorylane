@@ -48,7 +48,7 @@ class Album extends Model
      * propriétaire voit l'URL (AlbumController::show) ; les autres savent
      * seulement qu'un lien existe.
      */
-    protected $hidden = ['share_token'];
+    protected $hidden = ['share_token', 'book_pdf_path'];
 
     protected $appends = ['has_share_link'];
 
@@ -93,6 +93,12 @@ class Album extends Model
     public function coverMedia()
     {
         return $this->belongsTo(Media::class, 'cover_media_id');
+    }
+
+    /** Album-livre : les pages scannées, dans l'ordre. */
+    public function pages()
+    {
+        return $this->hasMany(AlbumPage::class)->orderBy('position');
     }
 
     public function media()

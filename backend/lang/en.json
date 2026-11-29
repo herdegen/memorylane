@@ -3438,5 +3438,18 @@
     "Tes proches": "Your close family",
     ":count nouvelle photo de :who|:count nouvelles photos de :who": ":count new photo of :who|:count new photos of :who",
     "Ajoutées à l'album « :album ».": "Added to the album “:album”.",
-    "(album « :album »)": "(album “:album”)"
+    "(album « :album »)": "(album “:album”)",
+    "Retour à l’album": "Back to the album",
+    "Feuilleter l’album": "Leaf through the album",
+    "Aller au chapitre": "Go to chapter",
+    "PDF d’origine": "Original PDF",
+    "Page précédente": "Previous page",
+    "Page suivante": "Next page",
+    "Page :n": "Page :n",
+    "Ouvrir la photo": "Open the photo",
+    "Touchez une photo pour l’ouvrir": "Tap a photo to open it",
+    "Aller à la page": "Go to page",
+    "Page :n sur :total": "Page :n of :total",
+    "Pages :a-:b sur :total": "Pages :a-:b of :total",
+    "Feuilleter l’album (:count pages)": "Leaf through the album (:count pages)"
 }

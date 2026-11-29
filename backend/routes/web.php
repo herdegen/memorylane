@@ -335,6 +335,11 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::post('/{album}/pin', [AlbumController::class, 'pin'])->name('pin');
         Route::post('/{album}/hero', [AlbumController::class, 'setHero'])->name('hero');
 
+        // Album-livre : les pages scannées, à feuilleter
+        Route::get('/{album}/livre', [\App\Http\Controllers\AlbumBookController::class, 'show'])->name('book');
+        Route::get('/{album}/livre/pages/{page}/{size}', [\App\Http\Controllers\AlbumBookController::class, 'image'])->whereIn('size', ['preview', 'full'])->name('book.page');
+        Route::get('/{album}/livre/pdf', [\App\Http\Controllers\AlbumBookController::class, 'pdf'])->name('book.pdf');
+
         // Sharing (lien anonyme)
         Route::post('/{album}/share', [AlbumController::class, 'generateShareToken'])->name('generateShare');
         Route::delete('/{album}/share', [AlbumController::class, 'revokeShareToken'])->name('revokeShare');

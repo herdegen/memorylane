@@ -3442,5 +3442,18 @@
     "Tes proches": "Tus seres queridos",
     ":count nouvelle photo de :who|:count nouvelles photos de :who": ":count foto nueva de :who|:count fotos nuevas de :who",
     "Ajoutées à l'album « :album ».": "Añadidas al álbum «:album».",
-    "(album « :album »)": "(álbum «:album»)"
+    "(album « :album »)": "(álbum «:album»)",
+    "Retour à l’album": "Volver al álbum",
+    "Feuilleter l’album": "Hojear el álbum",
+    "Aller au chapitre": "Ir al capítulo",
+    "PDF d’origine": "PDF original",
+    "Page précédente": "Página anterior",
+    "Page suivante": "Página siguiente",
+    "Page :n": "Página :n",
+    "Ouvrir la photo": "Abrir la foto",
+    "Touchez une photo pour l’ouvrir": "Toca una foto para abrirla",
+    "Aller à la page": "Ir a la página",
+    "Page :n sur :total": "Página :n de :total",
+    "Pages :a-:b sur :total": "Páginas :a-:b de :total",
+    "Feuilleter l’album (:count pages)": "Hojear el álbum (:count páginas)"
 }
