@@ -10,7 +10,8 @@
   >
     <!-- Document PDF lu en pages : sa première page, marquée « PDF » -->
     <div v-if="media.type === 'document' && docThumbUrl" class="relative w-full h-full bg-white">
-      <img :src="docThumbUrl" :alt="media.original_name" class="w-full h-full object-cover object-top" loading="lazy" decoding="async" />
+      <!-- Page entière (un scan a souvent une marge blanche en haut : recadrée, la vignette paraissait vide) -->
+      <img :src="docThumbUrl" :alt="media.original_name" class="w-full h-full object-contain p-1" loading="lazy" decoding="async" />
       <span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-ink/70 text-snow text-[10.5px] font-bold pointer-events-none">{{ fileExtension || 'PDF' }}</span>
     </div>
 
