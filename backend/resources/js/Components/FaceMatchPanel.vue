@@ -19,7 +19,12 @@
         <span v-if="face.person" class="block font-medium text-surface-900">
           {{ $t('Actuellement : :name', { name: face.person.name }) }}
         </span>
-        {{ $t('Confiance : :percent%', { percent: Math.round((face.confidence || 0) * 100) }) }}
+        <!-- La « confiance » du détecteur dit seulement si c'est bien un
+             visage, pas de qui il s'agit : affichée seulement quand elle fait
+             douter (motif de papier peint, reflet…). -->
+        <span v-if="face.confidence && face.confidence < 0.6" class="block text-amber-700 dark:text-amber-300">
+          {{ $t('Peut-être pas un visage (détection sûre à :percent%)', { percent: Math.round(face.confidence * 100) }) }}
+        </span>
       </div>
     </div>
 

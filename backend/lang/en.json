@@ -3467,5 +3467,6 @@
     "Rangez ce document dans un moment de la frise d’une personne : sa naissance, un métier, un mariage…": "File this document under a moment of someone’s timeline: their birth, a job, a wedding…",
     "Télécharger le PDF": "Download the PDF",
     "Rechercher ou créer la fiche du conjoint…": "Search for or create the spouse's profile…",
-    "Le couple apparaîtra dans l’arbre, avec la date et le lieu du mariage.": "The couple will appear in the family tree, with the date and place of the wedding."
+    "Le couple apparaîtra dans l’arbre, avec la date et le lieu du mariage.": "The couple will appear in the family tree, with the date and place of the wedding.",
+    "Peut-être pas un visage (détection sûre à :percent%)": "Maybe not a face (detection :percent% sure)"
 }
