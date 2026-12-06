@@ -73,8 +73,8 @@
         </div>
 
         <!-- ============ Pas-à-pas : dater une photo, nommer quelqu'un ============
-             Le chemin à expliquer aux néophytes : ouvrir la photo, bouton ⓘ
-             (« Détails » sur téléphone), puis « Modifier ». Captures ordinateur +
+             Le chemin à expliquer aux néophytes : ouvrir la photo, crayon ✎
+             (fiche ouverte en modification ; « Détails » sur téléphone). Captures ordinateur +
              téléphone, bouton entouré (scripts/guide-captures.mjs, tuto-*). -->
         <section id="pas-a-pas" class="scroll-mt-20 mb-14 rounded-2xl border border-brand-200 dark:border-brand-800 bg-brand-50/40 dark:bg-brand-900/10 p-5 sm:p-7">
           <h2 class="font-display text-2xl font-semibold text-surface-900">📅 {{ $t('Dater une photo, nommer quelqu’un') }}</h2>
@@ -472,12 +472,12 @@ const howTo = [
   },
   {
     title: t('Ouvrez sa fiche'),
-    text: t('Sur ordinateur, cliquez le bouton ⓘ en haut à droite. Sur téléphone, touchez « Détails » en bas de l’écran. Depuis Mes photos, la fiche s’ouvre directement.'),
+    text: t('Sur ordinateur, cliquez le crayon ✎ en haut à droite : la fiche s’ouvre, prête à être modifiée (le bouton ⓘ, juste à côté, l’ouvre pour la consulter). Sur téléphone, touchez « Détails » en bas de l’écran. Depuis Mes photos, la fiche s’ouvre directement.'),
     image: 'tuto-fiche',
   },
   {
     title: t('Changez la date'),
-    text: t('Dans le cadre « Informations », cliquez « Modifier » (sur téléphone, touchez d’abord « Informations » pour le déplier). Corrigez la date, puis « Enregistrer ». Vieille photo dont on ne connaît pas le jour ? Choisissez « Mois », « Année » ou « Décennie » : elle s’affichera par exemple « années 1970 ».'),
+    text: t('Avec le crayon, le cadre « Informations » est déjà ouvert en modification ; sinon, cliquez « Modifier » (sur téléphone, touchez d’abord « Informations » pour le déplier). Corrigez la date, puis « Enregistrer ». Vieille photo dont on ne connaît pas le jour ? Choisissez « Mois », « Année » ou « Décennie » : elle s’affichera par exemple « années 1970 ».'),
     note: t('Toute la famille peut corriger une photo qu’elle voit : sa date, son lieu, les personnes. Chaque correction est notée dans l’« Historique des corrections », en bas de la page : la personne qui a envoyé la photo peut l’annuler.'),
     image: 'tuto-date',
   },

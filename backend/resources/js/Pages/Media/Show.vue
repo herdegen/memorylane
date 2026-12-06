@@ -267,7 +267,7 @@
                puis Informations (repliées) et le reste — via `order-*`. -->
           <div class="flex flex-col gap-4 sm:gap-6">
             <!-- Basic info with editor -->
-            <MediaInfoEditor data-tour="info" class="order-6 sm:order-none" :media="media" :can-edit="canEditFaces" @updated="handleMediaUpdated" />
+            <MediaInfoEditor data-tour="info" class="order-6 sm:order-none" :media="media" :can-edit="canEditFaces" :edit-on-open="editOnOpen" @updated="handleMediaUpdated" />
 
             <!-- Partagé avec une branche de l'arbre (propriétaire) -->
             <div v-if="branchList.length" class="order-6 sm:order-none bg-white rounded-xl border border-surface-200 shadow-xs p-4">
@@ -662,6 +662,15 @@ const canMakeMoment = computed(() => {
 });
 const showMakeMoment = ref(false);
 const canEditFaces = computed(() => props.can?.edit_details ?? (isOwner.value || isAdmin.value));
+// Arrivée par le crayon de la visionneuse (?edit=1) : informations ouvertes
+// en modification. Le paramètre est retiré de l'adresse aussitôt, pour qu'un
+// rechargement ou un retour arrière ne rouvre pas le formulaire.
+const editOnOpen = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('edit') === '1';
+if (editOnOpen) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('edit');
+  window.history.replaceState(window.history.state, '', url);
+}
 
 // Référence au lecteur vidéo (pour capturer le temps courant dans l'éditeur de découpe).
 const playerRef = ref(null);

@@ -48,7 +48,7 @@ const ring = (page, selector) => page.evaluate((sel) => {
 }, selector);
 
 // Ouvre la première photo de l'album dans la visionneuse, puis entoure le
-// bouton qui mène à la fiche (ⓘ sur ordinateur, « Détails » sur téléphone).
+// bouton qui mène à la fiche (crayon sur ordinateur, « Détails » sur téléphone).
 const openViewer = (target) => async (page) => {
   await page.click('[data-guide="media-tile"]');
   await page.waitForSelector('.pswp--open', { timeout: 10000 });
@@ -104,7 +104,7 @@ const SHOTS = [
   },
   { name: 'tags', path: '/tags' },
   // Pas-à-pas « dater une photo, nommer quelqu'un » (ordinateur + téléphone).
-  { name: 'tuto-fiche', path: `/albums/${TUTO_ALBUM}`, requires: TUTO_ALBUM, interact: openViewer('.pswp__button--info') },
+  { name: 'tuto-fiche', path: `/albums/${TUTO_ALBUM}`, requires: TUTO_ALBUM, interact: openViewer('.pswp__button--edit') },
   { name: 'tuto-fiche-phone', phone: true, path: `/albums/${TUTO_ALBUM}`, requires: TUTO_ALBUM, interact: openViewer('.pswp__mobile-bar-details') },
   { name: 'tuto-date', path: `/media/${TUTO_MEDIA}`, requires: TUTO_MEDIA, interact: (page) => ring(page, '[data-guide="media-edit"]') },
   {

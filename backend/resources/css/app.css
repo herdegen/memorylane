@@ -543,8 +543,9 @@
     display: none !important;
   }
 }
-/* Téléphone (barre d'onglets, < sm) : bande du bas à la place du « i ». */
+/* Téléphone (barre d'onglets, < sm) : bande du bas à la place du crayon et du « i ». */
 @media (max-width: 639px) {
-  .pswp .pswp__button--info { display: none !important; }
+  .pswp .pswp__button--info,
+  .pswp .pswp__button--edit { display: none !important; }
   .pswp .pswp__mobile-bar { display: flex; }
 }

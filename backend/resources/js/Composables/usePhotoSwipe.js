@@ -18,9 +18,10 @@ import { t } from '@/i18n';
  *     suit la liste quand sa référence ou sa longueur change (scroll infini,
  *     rechargement…). Surveillance superficielle : modifier un média en
  *     place ne la met pas à jour (remplacer la liste pour cela).
- *   - detailLink : ajoute un bouton « i » (infos) dans la barre du haut qui
- *     ferme la visionneuse et ouvre la fiche /media/{id} — pour les surfaces
- *     où la page média existe (pas l'album partagé anonyme).
+ *   - detailLink : ajoute dans la barre du haut un crayon (fiche ouverte en
+ *     modification) et un « i » (fiche) qui ferment la visionneuse et ouvrent
+ *     /media/{id} — pour les surfaces où la page média existe (pas l'album
+ *     partagé anonyme).
  *
  * Mobile (< 768 px) : aucune marge autour de l'image (elle occupe tout
  * l'écran), pas de légende ni de bouton zoom — voir `.pswp` dans app.css
@@ -90,10 +91,11 @@ export function usePhotoSwipe(getMedia, options = {}) {
     }
   };
 
-  const openDetail = (mediaId) => {
+  // `edit` : la fiche s'ouvre directement en modification (bouton crayon).
+  const openDetail = (mediaId, { edit = false } = {}) => {
     if (!mediaId) return;
     lightbox?.pswp?.close();
-    router.visit(`/media/${mediaId}`);
+    router.visit(`/media/${mediaId}${edit ? '?edit=1' : ''}`);
   };
 
   // ---- Slides vidéo : contenu personnalisé ---------------------------------
@@ -148,22 +150,37 @@ export function usePhotoSwipe(getMedia, options = {}) {
     });
   };
 
-  // ---- Barre du haut : bouton « i » vers la fiche -------------------------
+  // ---- Barre du haut : crayon (modifier) et « i » (fiche) ------------------
+  // Icônes pleines, blanches avec un liseré sombre, comme zoom et fermer
+  // (PhotoSwipe remplit `.pswp__icn` en blanc et trace le contour de
+  // `outlineID`) : l'ancien « i » en trait prenait la couleur secondaire,
+  // un gris foncé presque invisible sur le fond noir.
   const registerInfoButton = (lb) => {
     if (!options.detailLink) return;
     lb.pswp.ui.registerElement({
-      name: 'info',
+      name: 'edit',
       order: 8,
+      isButton: true,
+      title: t('Modifier la date, le titre, les personnes'),
+      ariaLabel: t('Modifier les informations du média'),
+      html: {
+        isCustomSVG: true,
+        inner:
+          '<path id="pswp__icn-edit" d="M22.3 7.7a2.4 2.4 0 0 1 3.4 0l.6.6a2.4 2.4 0 0 1 0 3.4l-1.4 1.4-4-4zM19.5 10.5l4 4-10.2 10.2-5.1 1.2a.6.6 0 0 1-.7-.7l1.2-5.1z"/>',
+        outlineID: 'pswp__icn-edit',
+      },
+      onClick: (event, el, pswp) => openDetail(pswp.currSlide?.data?.mediaId, { edit: true }),
+    });
+    lb.pswp.ui.registerElement({
+      name: 'info',
+      order: 9,
       isButton: true,
       title: t('Ouvrir la fiche'),
       ariaLabel: t('Ouvrir la fiche du média'),
       html: {
         isCustomSVG: true,
         inner:
-          '<g id="pswp__icn-info" fill="none" stroke="currentColor" stroke-linecap="round">' +
-          '<circle cx="16" cy="16" r="10" stroke-width="2"/>' +
-          '<path d="M16 14.5v7M16 10.5v.5" stroke-width="2.5"/>' +
-          '</g>',
+          '<path id="pswp__icn-info" fill-rule="evenodd" d="M16 6a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2.2a7.8 7.8 0 1 0 0 15.6 7.8 7.8 0 0 0 0-15.6zM14.7 14.3h2.6v7h-2.6zM16 10.2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>',
         outlineID: 'pswp__icn-info',
       },
       onClick: (event, el, pswp) => openDetail(pswp.currSlide?.data?.mediaId),
