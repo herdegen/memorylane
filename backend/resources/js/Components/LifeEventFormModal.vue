@@ -12,6 +12,21 @@
           </select>
         </div>
 
+        <!-- Mariage : avec qui. Le conjoint entre dans l'arbre (lien daté et
+             situé) au lieu d'un nom écrit dans le titre. -->
+        <div v-if="form.type === 'mariage'">
+          <RelationshipPicker
+            :label="$t('Avec qui ?')"
+            :current-person="spouse"
+            :exclude-ids="[personId]"
+            :placeholder="$t('Rechercher ou créer la fiche du conjoint…')"
+            allow-create
+            @select="chooseSpouse"
+            @remove="spouse = null"
+          />
+          <p class="mt-1 text-xs text-surface-500">{{ $t('Le couple apparaîtra dans l’arbre, avec la date et le lieu du mariage.') }}</p>
+        </div>
+
         <div>
           <label class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Titre *') }}</label>
           <input v-model="form.title" type="text" class="form-input" :placeholder="$t('ex. Baptême de Camille')" />
@@ -170,6 +185,7 @@ import axios from 'axios';
 import BaseModal from '@/Components/BaseModal.vue';
 import PhotoPicker from '@/Components/PhotoPicker.vue';
 import PlaceInput from '@/Components/PlaceInput.vue';
+import RelationshipPicker from '@/Components/RelationshipPicker.vue';
 import { t } from '@/i18n';
 
 // Chargé à l'ouverture seulement : la carte embarque Leaflet (~45 ko gzip).
@@ -247,6 +263,15 @@ const form = reactive({
   album_id: props.event?.album?.id || null,
 });
 
+// Conjoint du mariage (carte déjà liée à une union : son conjoint).
+const spouse = ref(props.event?.related && props.event?.kind === 'mariage' ? props.event.related : null);
+const chooseSpouse = (person) => {
+  const previous = spouse.value ? t('Mariage avec :name', { name: spouse.value.name }) : '';
+  spouse.value = person;
+  // Titre vide ou encore celui proposé : on le met à jour.
+  if (!form.title.trim() || form.title === previous) form.title = t('Mariage avec :name', { name: person.name });
+};
+
 // Albums accessibles, pour lier une galerie au moment.
 const albums = ref([]);
 onMounted(async () => {
@@ -323,6 +348,7 @@ const save = async () => {
       photos: selectedPhotos.value.slice(0, 24).map((p) => p.id),
     } : {}),
     album_id: form.album_id || null,
+    ...(form.type === 'mariage' && spouse.value ? { spouse_id: spouse.value.id } : {}),
   };
   try {
     if (props.event?.life_event_id) {

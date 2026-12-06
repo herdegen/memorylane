@@ -604,6 +604,9 @@ class PersonController extends Controller
         // Mariages / unions (dates portées par le pivot person_relationships)
         $spouseRelations = fn ($q) => $q->with('avatar:id')->withMatchedFacesCount();
         $person->load(['spousesAsFirst' => $spouseRelations, 'spousesAsSecond' => $spouseRelations]);
+        // Cartes d'union mises de côté : un moment « Mariage » à la même date
+        // les absorbe plus bas (une seule carte, avec photos et conjoint).
+        $unions = [];
         foreach ($person->spouses as $spouse) {
             if (! $spouse->isVisibleTo($viewer)) {
                 continue;
@@ -619,7 +622,7 @@ class PersonController extends Controller
                 $unionMedia = $unionMediaId
                     ? Media::accessibleBy($viewer)->with('conversions')->find($unionMediaId)
                     : null;
-                $items[] = array_merge(
+                $unions[] = array_merge(
                     $this->autoEvent('marriage', $start, $label, $spouse->pivot->start_place ?? null),
                     [
                         'related' => $this->relatedPayload($spouse),
@@ -689,7 +692,19 @@ class PersonController extends Controller
                 'life_event_id' => $ev->id,
                 'can_delete' => $viewer->isAdmin() || $ev->user_id === $viewer->id || $person->user_id === $viewer->id,
             ];
+            // Moment « Mariage » à la date d'une union : il remplace la carte
+            // automatique et lui reprend le conjoint (lien vers sa fiche).
+            if ($ev->type === 'mariage' && $ev->event_date) {
+                foreach ($unions as $i => $union) {
+                    if ($union['date'] === $ev->event_date->format('Y-m-d')) {
+                        $items[array_key_last($items)]['related'] = $union['related'];
+                        unset($unions[$i]);
+                        break;
+                    }
+                }
+            }
         }
+        array_push($items, ...array_values($unions));
 
         // Photos datées, visibles par le visiteur, avec leurs albums accessibles
         // (le front regroupe la frise par album puis par année, issue #32).

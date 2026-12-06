@@ -6,6 +6,8 @@ use App\Models\Album;
 use App\Models\LifeEvent;
 use App\Models\Media;
 use App\Models\Person;
+use App\Models\PersonRelationship;
+use App\Rules\VisiblePerson;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -37,12 +39,14 @@ class LifeEventController extends Controller
 
         $data = $this->validated($request);
         $photos = $data['photos'] ?? null;
-        unset($data['photos']);
+        $spouseId = $data['spouse_id'] ?? null;
+        unset($data['photos'], $data['spouse_id']);
         $data['person_id'] = $person->id;
         $data['user_id'] = auth()->id();
 
         $event = LifeEvent::create($data);
         $this->syncPhotos($event, $photos);
+        $this->linkSpouse($person, $event, $spouseId);
 
         return response()->json(['message' => __('Moment ajouté'), 'event' => $event], 201);
     }
@@ -56,7 +60,8 @@ class LifeEventController extends Controller
 
         $data = $this->validated($request);
         $photos = $data['photos'] ?? null;
-        unset($data['photos']);
+        $spouseId = $data['spouse_id'] ?? null;
+        unset($data['photos'], $data['spouse_id']);
 
         // Ce que l'éditeur ne voit pas (photo d'un autre cercle, privée) n'est
         // ni retiré ni remplacé : il ne pouvait pas le choisir.
@@ -69,8 +74,10 @@ class LifeEventController extends Controller
             unset($data['media_id']);
         }
 
+        $before = ['date' => $lifeEvent->event_date?->format('Y-m-d'), 'place' => $lifeEvent->place];
         $lifeEvent->update($data);
         $this->syncPhotos($lifeEvent, $photos);
+        $this->linkSpouse($lifeEvent->person, $lifeEvent, $spouseId, $before);
 
         return response()->json(['message' => __('Moment mis à jour'), 'event' => $lifeEvent->fresh()]);
     }
@@ -90,6 +97,40 @@ class LifeEventController extends Controller
         $lifeEvent->delete();
 
         return response()->json(['message' => __('Moment supprimé')]);
+    }
+
+    /**
+     * Moment « Mariage » avec un conjoint choisi : l'union existe dans l'arbre
+     * (lien de conjoint daté et situé), au lieu d'un nom écrit dans le titre.
+     * Une union déjà connue garde sa date et son lieu ; seuls les champs vides
+     * sont complétés. Sur la frise, le moment remplace la carte d'union.
+     */
+    private function linkSpouse(Person $person, LifeEvent $event, ?string $spouseId, array $before = []): void
+    {
+        if (! $spouseId || $event->type !== 'mariage') {
+            return;
+        }
+        abort_if($spouseId === $person->id, 422, __('Une personne ne peut pas etre son propre conjoint'));
+        $spouse = Person::findOrFail($spouseId);
+        $this->authorizeManage($spouse);
+
+        $ids = [$person->id, $spouse->id];
+        sort($ids);
+        $union = PersonRelationship::whereIn('type', ['spouse', 'partner'])
+            ->where(fn ($q) => $q->where(fn ($q) => $q->where('person1_id', $ids[0])->where('person2_id', $ids[1]))
+                ->orWhere(fn ($q) => $q->where('person1_id', $ids[1])->where('person2_id', $ids[0])))
+            ->first()
+            ?? new PersonRelationship(['person1_id' => $ids[0], 'person2_id' => $ids[1], 'type' => 'spouse']);
+        // Date et lieu suivis quand l'union portait ceux du moment avant sa
+        // modification (sinon la carte d'union réapparaîtrait à part).
+        if ($union->start_date === null || ($before['date'] ?? null) === $union->start_date?->format('Y-m-d')) {
+            $union->start_date = $event->event_date;
+        }
+        if ($union->start_place === null || (($before['place'] ?? null) !== null && $before['place'] === $union->start_place)) {
+            $union->start_place = $event->place;
+        }
+        $union->media_id ??= $event->media_id;
+        $union->save();
     }
 
     /**
@@ -126,6 +167,8 @@ class LifeEventController extends Controller
             // Galerie du moment : plusieurs photos, dans l'ordre envoyé.
             'photos' => 'nullable|array|max:24',
             'photos.*' => 'uuid|distinct',
+            // Mariage : le conjoint (fiche existante ou créée à la volée).
+            'spouse_id' => ['nullable', 'uuid', new VisiblePerson],
         ]);
 
         // Toutes les photos de la galerie doivent être accessibles au visiteur.
