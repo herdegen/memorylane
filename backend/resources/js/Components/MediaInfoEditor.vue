@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white rounded-xl border border-surface-200 shadow-xs p-4 sm:p-6">
+  <div ref="root" class="bg-white rounded-xl border border-surface-200 shadow-xs p-4 sm:p-6">
     <!-- Téléphone : section repliée par défaut (titre = bouton pour déplier) -->
     <div class="flex items-center justify-between" :class="expanded ? 'mb-4' : 'sm:mb-4'">
       <button
@@ -194,7 +194,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue';
+import { ref, reactive, computed, onMounted, nextTick } from 'vue';
 import axios from 'axios';
 import { useToast } from '@/Composables/useToast';
 import { formatFileSize, formatDuration, formatDateTime, formatMediaDate } from '@/utils/format';
@@ -212,6 +212,11 @@ const props = defineProps({
   canEdit: {
     type: Boolean,
     default: true,
+  },
+  // Arrivée par le crayon de la visionneuse : formulaire ouvert d'emblée.
+  editOnOpen: {
+    type: Boolean,
+    default: false,
   },
 });
 
@@ -262,6 +267,14 @@ const startEditing = () => {
   editKey.value += 1;
   isEditing.value = true;
 };
+
+const root = ref(null);
+onMounted(async () => {
+  if (!props.editOnOpen || !props.canEdit) return;
+  startEditing();
+  await nextTick();
+  root.value?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+});
 
 const cancelEditing = () => {
   isEditing.value = false;
