@@ -383,7 +383,7 @@ class OwnFactsFinder
         ]));
     }
 
-    /** « 3 mars 1958 » (« 1er mars »), « 3 March 1958 », « 3 de marzo de 1958 ». */
+    /** « 3 mars 1958 » (« 1er mars »), « 3 March 1958 », « 3 de marzo de 1958 », « 3. März 1958 ». */
     private function longDate(CarbonInterface $date): string
     {
         $locale = app()->getLocale();
@@ -391,6 +391,7 @@ class OwnFactsFinder
 
         return match (true) {
             $locale === 'es' => $date->translatedFormat('j \d\e F \d\e Y'),
+            $locale === 'de' => $date->translatedFormat('j. F Y'),
             $locale === 'fr' && $date->day === 1 => $date->translatedFormat('j\e\r F Y'),
             default => $date->translatedFormat('j F Y'),
         };

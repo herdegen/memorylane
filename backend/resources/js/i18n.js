@@ -13,7 +13,7 @@
 
 // Langues de l'interface (le français est la langue source) et leur code
 // Intl pour les dates, nombres et tris.
-const INTL = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES' };
+const INTL = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', de: 'de-DE' };
 const known = (code) => (Object.prototype.hasOwnProperty.call(INTL, code) ? code : 'fr');
 
 const boot = typeof window !== 'undefined' ? window.__ML_I18N__ : null;
@@ -55,7 +55,7 @@ export function t(key, params) {
 
 // Pluriel au format Laravel (trans_choice) : formes séparées par « | »,
 // conditions explicites facultatives {n}, [a,b], [a,*] ; sinon règle de la
-// langue (français : 0 et 1 au singulier ; anglais, espagnol : 1 seul).
+// langue (français : 0 et 1 au singulier ; anglais, espagnol, allemand : 1 seul).
 function choose(line, count) {
   const parts = line.split('|');
   for (const part of parts) {

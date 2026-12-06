@@ -384,7 +384,7 @@ class GenealogyService
      * « par alliance » quand un unique pas conjoint encadre un motif connu.
      * Null pour les chemins exotiques (le front affichera « lien en N pas »).
      * En anglais : mêmes motifs, libellés construits par englishRelationLabel ;
-     * en espagnol, par spanishRelationLabel.
+     * en espagnol, par spanishRelationLabel ; en allemand, par germanRelationLabel.
      */
     public static function relationLabel(array $edges, ?string $gender): ?string
     {
@@ -393,6 +393,9 @@ class GenealogyService
         }
         if (app()->getLocale() === 'es') {
             return self::spanishRelationLabel($edges, $gender);
+        }
+        if (app()->getLocale() === 'de') {
+            return self::germanRelationLabel($edges, $gender);
         }
 
         $f = $gender === 'F';
@@ -482,6 +485,14 @@ class GenealogyService
 
         return match (app()->getLocale()) {
             'en' => 'your '.str_repeat('great-', max(0, $n - 2)).($n > 1 ? 'grand' : '').($f ? 'mother' : 'father'),
+            'de' => ($f ? 'deine ' : 'dein ').match (true) {
+                $n === 1 => $f ? 'Mutter' : 'Vater',
+                $n === 2 => $f ? 'Großmutter' : 'Großvater',
+                $n === 3 => $f ? 'Urgroßmutter' : 'Urgroßvater',
+                $n === 4 => $f ? 'Ururgroßmutter' : 'Ururgroßvater',
+                $n === 5 => $f ? 'Urururgroßmutter' : 'Urururgroßvater',
+                default => ($f ? 'Vorfahrin' : 'Vorfahr').' ('.$n.' Generationen)',
+            },
             'es' => 'tu '.match (true) {
                 $n === 1 => $f ? 'madre' : 'padre',
                 $n === 2 => $f ? 'abuela' : 'abuelo',
@@ -638,6 +649,66 @@ class GenealogyService
                 $base = $restKey === 'parent.parent.child.child' ? ($f ? 'prima' : 'primo') : $direct[$restKey];
 
                 return 'tu '.$base.$politico;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Libellé allemand du lien : mêmes motifs que relationLabel (null pour les
+     * mêmes chemins). Possessif accordé au genre du nom (« deine Tante »,
+     * « dein Onkel ») ; par alliance : Schwieger-/Stief- sur une génération,
+     * sinon « angeheiratet » (« deine angeheiratete Tante »).
+     */
+    private static function germanRelationLabel(array $edges, ?string $gender): ?string
+    {
+        $f = $gender === 'F';
+        $my = fn (string $noun) => ($f ? 'deine ' : 'dein ').$noun;
+        $direct = [
+            'parent' => $f ? 'Mutter' : 'Vater',
+            'parent.parent' => $f ? 'Großmutter' : 'Großvater',
+            'parent.parent.parent' => $f ? 'Urgroßmutter' : 'Urgroßvater',
+            'child' => $f ? 'Tochter' : 'Sohn',
+            'child.child' => $f ? 'Enkelin' : 'Enkel',
+            'child.child.child' => $f ? 'Urenkelin' : 'Urenkel',
+            'parent.child' => $f ? 'Schwester' : 'Bruder',
+            'parent.child.child' => $f ? 'Nichte' : 'Neffe',
+            'parent.parent.child' => $f ? 'Tante' : 'Onkel',
+            'parent.parent.child.child' => $f ? 'Cousine' : 'Cousin',
+            'spouse' => $f ? 'Ehefrau' : 'Ehemann',
+            'spouse.parent' => $f ? 'Schwiegermutter' : 'Schwiegervater',
+            'parent.child.spouse' => $f ? 'Schwägerin' : 'Schwager',
+            'spouse.parent.child' => $f ? 'Schwägerin' : 'Schwager',
+            'child.spouse' => $f ? 'Schwiegertochter' : 'Schwiegersohn',
+        ];
+
+        $key = implode('.', $edges);
+        if (isset($direct[$key])) {
+            return $my($direct[$key]);
+        }
+
+        // Même règle qu'en français : un unique pas « conjoint » en tête ou en queue.
+        if (count($edges) > 1 && ! in_array('spouse', array_slice($edges, 1, -1), true)) {
+            foreach ([['start', array_slice($edges, 1)], ['end', array_slice($edges, 0, -1)]] as [$where, $rest]) {
+                $edge = $where === 'start' ? $edges[0] : end($edges);
+                $restKey = implode('.', $rest);
+                if ($edge !== 'spouse' || ! isset($direct[$restKey])) {
+                    continue;
+                }
+                // Lignée droite sur une génération : Schwieger- ou Stief-.
+                if (count($rest) === 1 && $rest[0] !== 'spouse') {
+                    $inLaw = ($where === 'start') === ($rest[0] === 'parent');
+
+                    return $my(match (true) {
+                        $inLaw && $rest[0] === 'parent' => $f ? 'Schwiegermutter' : 'Schwiegervater',
+                        $inLaw => $f ? 'Schwiegertochter' : 'Schwiegersohn',
+                        $rest[0] === 'parent' => $f ? 'Stiefmutter' : 'Stiefvater',
+                        default => $f ? 'Stieftochter' : 'Stiefsohn',
+                    });
+                }
+
+                return $f ? 'deine angeheiratete '.$direct[$restKey] : 'dein angeheirateter '.$direct[$restKey];
             }
         }
 

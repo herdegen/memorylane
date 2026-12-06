@@ -50,7 +50,7 @@ class LocaleTest extends TestCase
         $this->assertNull($user->fresh()->localePreference());
         $this->assertSame('fr', $user->fresh()->preferredLocale());
 
-        $this->actingAs($user)->postJson('/locale', ['locale' => 'de'])->assertUnprocessable();
+        $this->actingAs($user)->postJson('/locale', ['locale' => 'it'])->assertUnprocessable();
     }
 
     public function test_le_choix_du_membre_l_emporte_sur_le_defaut_du_site(): void
@@ -77,7 +77,7 @@ class LocaleTest extends TestCase
         $user = User::factory()->create();
         $user->setPreference('locale', 'en');
 
-        $this->actingAs($user->fresh())->postJson('/locale', ['locale' => 'de'])
+        $this->actingAs($user->fresh())->postJson('/locale', ['locale' => 'it'])
             ->assertUnprocessable()
             ->assertJsonPath('errors.locale.0', 'The selected locale is invalid.');
     }
@@ -112,7 +112,7 @@ class LocaleTest extends TestCase
             ->assertHeader('Content-Type', 'application/javascript; charset=utf-8')
             ->assertSee('window.__ML_I18N__={"locale":"en","messages":{', false);
         $this->get('/i18n/fr')->assertNotFound();
-        $this->get('/i18n/de')->assertNotFound();
+        $this->get('/i18n/it')->assertNotFound();
     }
 
     public function test_pas_de_dictionnaire_en_francais(): void
@@ -149,6 +149,23 @@ class LocaleTest extends TestCase
         $this->assertSame('2 médias', trans_choice(':count média|:count médias', 2, [], 'fr'));
         $this->assertStringNotContainsString('médias', trans_choice(':count média|:count médias', 2));
         // Messages de validation en espagnol (lang/es/validation.php), pas en français.
+        $this->assertNotSame(__('validation.required', ['attribute' => 'x'], 'fr'), __('validation.required', ['attribute' => 'x']));
+    }
+
+    public function test_allemand(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->postJson('/locale', ['locale' => 'de'])->assertNoContent();
+        $this->assertSame('de', $user->fresh()->preferredLocale());
+
+        $this->actingAs($user->fresh())->get('/dashboard')
+            ->assertSee('<html lang="de"', false)
+            ->assertInertia(fn ($page) => $page->where('i18n.locale', 'de')->has('i18n.available.de')->etc());
+        $this->get('/i18n/de')->assertOk()->assertSee('window.__ML_I18N__={"locale":"de"', false);
+
+        app()->setLocale('de');
+        $this->assertSame('Meine Fotos', __('Mes photos'));
+        $this->assertSame('50er-Jahre', __('Années :decade', ['decade' => '50']));
         $this->assertNotSame(__('validation.required', ['attribute' => 'x'], 'fr'), __('validation.required', ['attribute' => 'x']));
     }
 }

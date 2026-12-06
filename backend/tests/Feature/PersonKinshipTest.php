@@ -201,4 +201,52 @@ class PersonKinshipTest extends TestCase
             }
         }
     }
+
+    public function test_libelles_allemands(): void
+    {
+        app()->setLocale('de');
+
+        $cases = [
+            [['parent'], 'F', 'deine Mutter'],
+            [['parent'], 'M', 'dein Vater'],
+            [['parent', 'parent', 'parent'], 'M', 'dein Urgroßvater'],
+            [['child', 'child'], 'F', 'deine Enkelin'],
+            [['parent', 'child', 'child'], 'M', 'dein Neffe'],
+            [['parent', 'parent', 'child'], 'F', 'deine Tante'],
+            [['parent', 'parent', 'child', 'child'], 'F', 'deine Cousine'],
+            [['spouse', 'parent'], 'F', 'deine Schwiegermutter'],
+            [['parent', 'child', 'spouse'], 'M', 'dein Schwager'],
+            [['child', 'spouse'], 'M', 'dein Schwiegersohn'],
+            [['parent', 'spouse'], 'F', 'deine Stiefmutter'],
+            [['spouse', 'child'], 'M', 'dein Stiefsohn'],
+            [['spouse', 'parent', 'parent'], 'F', 'deine angeheiratete Großmutter'],
+            [['parent', 'parent', 'child', 'spouse'], 'M', 'dein angeheirateter Onkel'],
+            [['parent', 'child'], null, 'dein Bruder'],
+        ];
+        foreach ($cases as [$edges, $gender, $expected]) {
+            $this->assertSame($expected, GenealogyService::relationLabel($edges, $gender), implode('.', $edges));
+        }
+        $this->assertSame('deine Ururgroßmutter', GenealogyService::ancestorLabel(4, 'F'));
+
+        // Null aux mêmes endroits que le français.
+        $grow = [[]];
+        for ($i = 0; $i < 4; $i++) {
+            $next = [];
+            foreach ($grow as $p) {
+                foreach (['parent', 'child', 'spouse'] as $e) {
+                    $next[] = [...$p, $e];
+                }
+            }
+            foreach ($next as $path) {
+                foreach (['F', 'M', null] as $gender) {
+                    app()->setLocale('fr');
+                    $fr = GenealogyService::relationLabel($path, $gender);
+                    app()->setLocale('de');
+                    $de = GenealogyService::relationLabel($path, $gender);
+                    $this->assertSame($fr === null, $de === null, implode('.', $path));
+                }
+            }
+            $grow = $next;
+        }
+    }
 }

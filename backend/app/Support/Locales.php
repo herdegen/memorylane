@@ -15,6 +15,7 @@ class Locales
         'fr' => 'Français',
         'en' => 'English',
         'es' => 'Español',
+        'de' => 'Deutsch',
     ];
 
     public static function supports(mixed $locale): bool
@@ -37,6 +38,7 @@ class Locales
         return match ($locale) {
             'en' => 'en-GB',
             'es' => 'es-ES',
+            'de' => 'de-DE',
             default => 'fr-FR',
         };
     }
