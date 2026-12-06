@@ -76,7 +76,7 @@
           <button
             v-if="s.ids.length > mobileCount(s)"
             type="button"
-            class="sm:hidden aspect-square grid place-items-center bg-surface-900 text-snow font-bold"
+            class="sm:hidden aspect-square grid place-items-center bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 font-bold"
             @click="$emit('filter', { label: s.title, ids: s.ids })"
           >
             +{{ s.ids.length - mobileCount(s) }}
@@ -84,7 +84,7 @@
           <button
             v-if="s.ids.length > desktopCount(s)"
             type="button"
-            class="hidden sm:grid aspect-square place-items-center bg-surface-900 text-snow font-bold text-lg"
+            class="hidden sm:grid aspect-square place-items-center bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 font-bold text-lg"
             @click="$emit('filter', { label: s.title, ids: s.ids })"
           >
             +{{ s.ids.length - desktopCount(s) }}
@@ -116,13 +116,14 @@
               <span v-if="r.subtitle" class="block text-[13px] text-surface-600 mt-0.5 first-letter:uppercase">{{ r.subtitle }}</span>
               <span class="block text-xs font-medium text-surface-500 mt-0.5">{{ $tc(':count photo|:count photos', r.ids.length) }}</span>
             </button>
-            <div class="grid grid-cols-4 sm:grid-cols-6 gap-1 rounded-lg overflow-hidden self-start">
+            <!-- Toutes les photos de la ligne, en rangée qui défile vers la
+                 droite (4 visibles sur téléphone, 6 sur ordinateur). -->
+            <div class="flex gap-1 overflow-x-auto snap-x snap-mandatory rounded-lg self-start min-w-0 pb-1 sm:[scrollbar-width:thin] [scrollbar-width:none]">
               <button
-                v-for="(m, i) in mediaOf(r.ids).slice(0, r.ids.length > 6 ? 5 : 6)"
+                v-for="m in mediaOf(r.ids).slice(0, ROW_MAX)"
                 :key="m.id"
                 type="button"
-                class="relative aspect-square overflow-hidden bg-surface-100"
-                :class="i >= (r.ids.length > 4 ? 3 : 4) ? 'hidden sm:block' : ''"
+                class="relative shrink-0 snap-start basis-[calc((100%-0.75rem)/4)] sm:basis-[calc((100%-1.25rem)/6)] aspect-square overflow-hidden rounded-sm bg-surface-100"
                 @click="$emit('open', m)"
               >
                 <MediaCard :media="m" fill class="pointer-events-none" />
@@ -130,17 +131,11 @@
                 <span v-if="r.badges?.[m.id]" class="absolute left-1 bottom-1 px-1.5 py-0.5 rounded-md bg-black/60 text-snow text-[10px] font-semibold leading-none pointer-events-none">{{ r.badges[m.id] }}</span>
               </button>
               <button
-                v-if="r.ids.length > 4"
+                v-if="r.ids.length > ROW_MAX"
                 type="button"
-                class="sm:hidden aspect-square grid place-items-center bg-surface-900 text-snow font-bold"
+                class="shrink-0 snap-start basis-[calc((100%-0.75rem)/4)] sm:basis-[calc((100%-1.25rem)/6)] aspect-square grid place-items-center rounded-sm bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 text-sm font-semibold text-center px-2"
                 @click="$emit('filter', { label: rowLabel(r), ids: r.ids })"
-              >+{{ r.ids.length - 3 }}</button>
-              <button
-                v-if="r.ids.length > 6"
-                type="button"
-                class="hidden sm:grid aspect-square place-items-center bg-surface-900 text-snow font-bold"
-                @click="$emit('filter', { label: rowLabel(r), ids: r.ids })"
-              >+{{ r.ids.length - 5 }}</button>
+              >{{ $t('Tout voir (:count)', { count: r.ids.length }) }}</button>
             </div>
           </div>
         </div>
@@ -169,6 +164,9 @@ const props = defineProps({
   canEdit: { type: Boolean, default: false },
 });
 defineEmits(['open', 'filter', 'edit-role']);
+
+// Rangée qui défile : jusqu'à 60 photos, puis « Tout voir ».
+const ROW_MAX = 60;
 
 const byId = computed(() => new Map(props.media.map((m) => [m.id, m])));
 const sections = computed(() => props.highlights?.sections || []);

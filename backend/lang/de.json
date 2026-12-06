@@ -3472,5 +3472,6 @@
     "Télécharger le PDF": "PDF herunterladen",
     "Rechercher ou créer la fiche du conjoint…": "Profil des Ehepartners suchen oder anlegen …",
     "Le couple apparaîtra dans l’arbre, avec la date et le lieu du mariage.": "Das Paar erscheint im Stammbaum, mit Datum und Ort der Hochzeit.",
-    "Peut-être pas un visage (détection sûre à :percent%)": "Vielleicht kein Gesicht (Erkennung zu :percent% sicher)"
+    "Peut-être pas un visage (détection sûre à :percent%)": "Vielleicht kein Gesicht (Erkennung zu :percent% sicher)",
+    "Tout voir (:count)": "Alle ansehen (:count)"
 }
