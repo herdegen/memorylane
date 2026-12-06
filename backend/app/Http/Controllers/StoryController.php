@@ -9,9 +9,11 @@ use App\Models\Story;
 use App\Models\StoryChapter;
 use App\Models\StoryNote;
 use App\Models\StoryQuestion;
+use App\Models\StoryVersion;
 use App\Models\User;
 use App\Services\GenealogyService;
 use App\Services\MediaService;
+use App\Services\StoryVersions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -27,6 +29,7 @@ class StoryController extends Controller
     public function __construct(
         private GenealogyService $genealogy,
         private MediaService $mediaService,
+        private StoryVersions $versions,
     ) {}
 
     public function index(Request $request)
@@ -155,6 +158,7 @@ class StoryController extends Controller
         $story = DB::transaction(function () use ($data, $user) {
             $story = Story::create(['user_id' => $user->id] + $this->attributes($data));
             $this->sync($story, $data);
+            $this->versions->record($story, $user);
 
             return $story;
         });
@@ -186,7 +190,14 @@ class StoryController extends Controller
                         : $b)->all(),
                 ])->all(),
                 'questions' => $story->questions->map(fn (StoryQuestion $q) => ['id' => $q->id, 'text' => $q->text])->all(),
+                'author' => $story->user?->name,
+                'editors' => $story->editors()->pluck('users.id')->all(),
             ],
+            'canManageEditors' => $story->canManageEditors($user),
+            'editorCandidates' => $story->canManageEditors($user)
+                ? $this->editorCandidates($story)->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name])->all()
+                : [],
+            'versionsCount' => max(1, $story->versions()->count()),
         ]);
     }
 
@@ -196,9 +207,16 @@ class StoryController extends Controller
         abort_unless($story->canEdit($user), 403);
         $data = $this->validated($request, $user, $story);
 
-        DB::transaction(function () use ($story, $data) {
+        DB::transaction(function () use ($story, $data, $user) {
+            // Version d'avant gardée (histoire écrite avant l'historique),
+            // puis la nouvelle : rien n'est perdu, même à plusieurs.
+            $this->versions->ensureBaseline($story);
             $story->update($this->attributes($data, $story));
             $this->sync($story, $data);
+            $this->versions->record($story, $user);
+            if ($story->canManageEditors($user) && array_key_exists('editors', $data)) {
+                $this->syncEditors($story, $data['editors'] ?? [], $user);
+            }
         });
 
         return redirect()->route('stories.show', $story)->with('success', __('Histoire enregistrée'));
@@ -210,6 +228,74 @@ class StoryController extends Controller
         $story->delete();
 
         return redirect()->route('stories.index')->with('success', __('Histoire supprimée'));
+    }
+
+    /** Historique : chaque version enregistrée, ce qui a changé, qui l'a fait. */
+    public function history(Request $request, Story $story)
+    {
+        $user = $request->user();
+        abort_unless($story->canEdit($user) && $story->isVisibleTo($user), 403);
+        $versions = $story->versions()->with('user:id,name')->get();
+        if ($versions->isEmpty()) {
+            $this->versions->ensureBaseline($story);
+            $versions = $story->versions()->with('user:id,name')->get();
+        }
+        $list = $versions->values();
+
+        return Inertia::render('Stories/History', [
+            'story' => ['id' => $story->id, 'title' => $story->title],
+            'versions' => $list->map(fn (StoryVersion $v, int $i) => [
+                'id' => $v->id,
+                'created_at' => $v->created_at?->toIso8601String(),
+                'user' => $v->user?->name,
+                'reason' => $v->reason,
+                'restored_from' => $v->restored_from_id
+                    ? $list->firstWhere('id', $v->restored_from_id)?->created_at?->toIso8601String()
+                    : null,
+                'current' => $i === 0,
+                'words' => $this->versions->words($v->snapshot),
+                'chapters_count' => count($v->snapshot['chapters'] ?? []),
+                'changes' => $this->versions->changes($list->get($i + 1)?->snapshot, $v->snapshot),
+                'snapshot' => [
+                    'title' => $v->snapshot['title'] ?? '',
+                    'summary' => $v->snapshot['summary'] ?? null,
+                    'chapters' => collect($v->snapshot['chapters'] ?? [])->map(fn ($c) => [
+                        'title' => $c['title'],
+                        'when_label' => $c['when_label'] ?? null,
+                        // Aperçu en texte : les documents sont résumés par leur légende.
+                        'blocks' => collect($c['blocks'] ?? [])->map(fn ($b) => match ($b['type'] ?? null) {
+                            'media' => ['type' => 'media', 'text' => $b['caption'] ?? null],
+                            default => ['type' => $b['type'] ?? 'text', 'text' => $b['text'] ?? '', 'cite' => $b['cite'] ?? null],
+                        })->all(),
+                    ])->all(),
+                ],
+            ])->all(),
+        ]);
+    }
+
+    /** Revenir à une version : elle redevient l'histoire, la version actuelle reste dans l'historique. */
+    public function restore(Request $request, Story $story, StoryVersion $version)
+    {
+        $user = $request->user();
+        abort_unless($story->canEdit($user) && $version->story_id === $story->id, 403);
+        $data = $version->snapshot;
+        // Fiches supprimées depuis : retirées ; la publication ne change pas.
+        $data['people'] = collect($data['people'] ?? [])->filter(fn ($p) => Person::whereKey($p['id'])->exists())->values()->all();
+        abort_if($data['people'] === [], 422, __('Les personnes de cette version n’existent plus.'));
+        $data['publish'] = $story->published_at !== null;
+        $data['album_id'] = ! empty($data['album_id']) && Album::whereKey($data['album_id'])->exists() ? $data['album_id'] : null;
+        $data['questions'] = collect($data['questions'] ?? [])
+            ->map(fn ($q) => ['id' => ! empty($q['id']) && $story->questions()->whereKey($q['id'])->exists() ? $q['id'] : null, 'text' => $q['text']])
+            ->all();
+
+        DB::transaction(function () use ($story, $data, $user, $version) {
+            $this->versions->ensureBaseline($story);
+            $story->update($this->attributes($data, $story));
+            $this->sync($story, $data);
+            $this->versions->record($story, $user, 'restore', $version);
+        });
+
+        return redirect()->route('stories.history', $story)->with('success', __('Version rétablie : la précédente reste dans l’historique.'));
     }
 
     /** « Je sais quelque chose » : un ajout signé, lisible par tous les lecteurs. */
@@ -265,6 +351,9 @@ class StoryController extends Controller
             'questions' => 'array|max:30',
             'questions.*.id' => 'nullable|uuid',
             'questions.*.text' => 'required|string|max:500',
+            // Co-auteurs (choisis par l'auteur ou un admin).
+            'editors' => 'sometimes|array|max:20',
+            'editors.*' => 'uuid|distinct',
         ], [], [
             'people' => __('personnes'),
         ]);
@@ -334,6 +423,26 @@ class StoryController extends Controller
             $keep[] = $question->id;
         }
         $story->questions()->whereNotIn('id', $keep)->delete();
+    }
+
+    /** Co-auteurs : seulement des membres qui voient la personne principale (jamais l'auteur lui-même). */
+    private function syncEditors(Story $story, array $ids, User $by): void
+    {
+        $allowed = $this->editorCandidates($story)->pluck('id')->intersect($ids)->reject(fn ($id) => $id === $story->user_id);
+        $story->editors()->sync($allowed->mapWithKeys(fn ($id) => [$id => ['added_by' => $by->id]])->all());
+    }
+
+    /** Membres qui peuvent devenir co-auteurs : ceux qui voient la personne principale. */
+    private function editorCandidates(Story $story)
+    {
+        $main = $story->mainPerson();
+        if (! $main) {
+            return collect();
+        }
+
+        return User::whereHas('households')->orderBy('name')->get()
+            ->filter(fn (User $u) => $u->id !== $story->user_id && ! $u->isGuest() && Person::visibleTo($u)->whereKey($main->id)->exists())
+            ->values();
     }
 
     // ------------------------------------------------------------------ affichage

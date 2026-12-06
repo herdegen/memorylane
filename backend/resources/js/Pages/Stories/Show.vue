@@ -7,6 +7,7 @@
         <Link href="/stories" class="text-surface-500 hover:text-brand-700">← {{ $t('Histoires') }}</Link>
         <div v-if="canEdit" class="flex items-center gap-2">
           <span v-if="!story.published" class="px-2 py-0.5 rounded-full bg-surface-100 text-surface-600 text-xs font-semibold">{{ $t('Brouillon') }}</span>
+          <Link :href="`/stories/${story.id}/history`" class="text-surface-500 hover:text-brand-700" :title="$t('Historique des versions')">🕘 <span class="hidden sm:inline">{{ $t('Historique') }}</span></Link>
           <Link :href="`/stories/${story.id}/edit`" class="btn-secondary btn-sm">{{ $t('Modifier') }}</Link>
         </div>
       </div>

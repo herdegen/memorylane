@@ -4,7 +4,12 @@
     <div class="max-w-3xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8 pb-48 sm:pb-32 flex flex-col gap-8">
       <div class="flex items-center justify-between gap-3 text-sm">
         <Link :href="story.id ? `/stories/${story.id}` : '/stories'" class="text-surface-500 hover:text-brand-700">← {{ story.id ? $t('Retour à l’histoire') : $t('Histoires') }}</Link>
-        <span v-if="!story.published" class="px-2 py-0.5 rounded-full bg-surface-100 text-surface-600 text-xs font-semibold">{{ $t('Brouillon') }}</span>
+        <span class="flex items-center gap-3">
+          <Link v-if="story.id" :href="`/stories/${story.id}/history`" class="text-surface-500 hover:text-brand-700">
+            🕘 {{ $tc('Historique (:count version)|Historique (:count versions)', versionsCount) }}
+          </Link>
+          <span v-if="!story.published" class="px-2 py-0.5 rounded-full bg-surface-100 text-surface-600 text-xs font-semibold">{{ $t('Brouillon') }}</span>
+        </span>
       </div>
 
       <!-- L'histoire -->
@@ -184,6 +189,28 @@
         </div>
       </section>
 
+      <!-- Co-auteurs : ils modifient l'histoire comme son auteur. Chaque
+           enregistrement est gardé dans l'historique. -->
+      <section v-if="story.id && canManageEditors" class="flex flex-col gap-3">
+        <h2 class="font-display text-xl font-bold text-surface-900">{{ $t('Écrire à plusieurs') }}</h2>
+        <p class="text-sm text-surface-600">
+          {{ $t('Les co-auteurs peuvent modifier l’histoire. Chaque version est gardée dans l’historique : on peut toujours revenir en arrière.') }}
+        </p>
+        <p v-if="story.author" class="text-sm text-surface-700">{{ $t('Auteur : :name', { name: story.author }) }}</p>
+        <div v-if="editorCandidates.length" class="flex flex-wrap gap-2">
+          <label
+            v-for="u in editorCandidates"
+            :key="u.id"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm cursor-pointer select-none"
+            :class="form.editors.includes(u.id) ? 'border-brand-400 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-200' : 'border-surface-200 text-surface-700'"
+          >
+            <input v-model="form.editors" type="checkbox" :value="u.id" class="rounded border-surface-300 text-brand-600" />
+            {{ u.name }}
+          </label>
+        </div>
+        <p v-else class="text-sm text-surface-500">{{ $t('Personne d’autre ne voit encore la personne principale de cette histoire.') }}</p>
+      </section>
+
       <button v-if="story.id" type="button" class="self-start text-sm text-red-600 hover:underline" @click="destroy">{{ $t('Supprimer cette histoire') }}</button>
     </div>
 
@@ -225,7 +252,12 @@ import { t } from '@/i18n';
 import { searchPeople } from '@/utils/personSearch';
 import { STORY_KINDS, storyKindLabel, storyKindHint } from '@/utils/stories';
 
-const props = defineProps({ story: { type: Object, required: true } });
+const props = defineProps({
+  story: { type: Object, required: true },
+  canManageEditors: { type: Boolean, default: false },
+  editorCandidates: { type: Array, default: () => [] },
+  versionsCount: { type: Number, default: 1 },
+});
 
 let seq = 0;
 const uid = () => `k${++seq}`;
@@ -245,6 +277,7 @@ const form = useForm({
   people: (props.story.people || []).map((p) => ({ ...p, role: p.role || '' })),
   chapters: (props.story.chapters || []).map((c) => ({ key: uid(), title: c.title, when_label: c.when_label || '', blocks: withKeys(c.blocks) })),
   questions: (props.story.questions || []).map((q) => ({ key: uid(), id: q.id, text: q.text })),
+  editors: [...(props.story.editors || [])],
 });
 if (!form.chapters.length) form.chapters.push({ key: uid(), title: '', when_label: '', blocks: withKeys([{ type: 'text' }]) });
 
@@ -318,6 +351,8 @@ const save = (publish) => {
           : b.type === 'quote' ? { type: 'quote', text: b.text, cite: b.cite || null } : { type: 'text', text: b.text })),
       })),
       questions: data.questions.filter((q) => q.text.trim()).map((q) => ({ id: q.id, text: q.text })),
+      // Co-auteurs : envoyés seulement par qui peut les choisir.
+      ...(props.canManageEditors ? { editors: data.editors } : { editors: undefined }),
     }));
   if (props.story.id) form.put(`/stories/${props.story.id}`, { preserveScroll: true });
   else form.post('/stories', { preserveScroll: true });

@@ -483,6 +483,8 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::post('/', 'store')->name('store');
         Route::get('/{story}', 'show')->name('show');
         Route::get('/{story}/edit', 'edit')->name('edit');
+        Route::get('/{story}/history', 'history')->name('history');
+        Route::post('/{story}/versions/{version}/restore', 'restore')->name('versions.restore');
         Route::put('/{story}', 'update')->name('update');
         Route::delete('/{story}', 'destroy')->name('destroy');
         Route::post('/{story}/notes', 'storeNote')->middleware('throttle:30,1')->name('notes.store');

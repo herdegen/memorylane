@@ -56,6 +56,18 @@ class Story extends Model
         return $this->hasMany(StoryQuestion::class)->orderBy('position');
     }
 
+    /** Versions enregistrées, de la plus récente à la plus ancienne. */
+    public function versions()
+    {
+        return $this->hasMany(StoryVersion::class)->orderByDesc('created_at')->orderByDesc('id');
+    }
+
+    /** Co-auteurs : ils modifient l'histoire comme son auteur. */
+    public function editors()
+    {
+        return $this->belongsToMany(User::class, 'story_editors')->withPivot('added_by')->withTimestamps();
+    }
+
     public function notes()
     {
         return $this->hasMany(StoryNote::class)->orderBy('created_at');
@@ -69,7 +81,8 @@ class Story extends Model
         }
 
         return $query
-            ->where(fn ($q) => $q->whereNotNull('published_at')->orWhere('user_id', $user->id))
+            ->where(fn ($q) => $q->whereNotNull('published_at')->orWhere('user_id', $user->id)
+                ->orWhereHas('editors', fn ($e) => $e->where('users.id', $user->id)))
             ->whereHas('people', fn ($p) => $p->where('story_person.is_main', true)->visibleTo($user));
     }
 
@@ -83,7 +96,8 @@ class Story extends Model
     public function scopeInContext($query, User $user)
     {
         return $query
-            ->where(fn ($q) => $q->whereNotNull('published_at')->orWhere('user_id', $user->id))
+            ->where(fn ($q) => $q->whereNotNull('published_at')->orWhere('user_id', $user->id)
+                ->orWhereHas('editors', fn ($e) => $e->where('users.id', $user->id)))
             ->whereHas('people', fn ($p) => $p->where('story_person.is_main', true)->inContext($user));
     }
 
@@ -92,8 +106,15 @@ class Story extends Model
         return $user !== null && static::visibleTo($user)->whereKey($this->id)->exists();
     }
 
-    /** L'auteur et les admins modifient l'histoire. */
+    /** L'auteur, ses co-auteurs et les admins modifient l'histoire. */
     public function canEdit(?User $user): bool
+    {
+        return $user !== null && ($user->isAdmin() || $this->user_id === $user->id
+            || $this->editors()->whereKey($user->id)->exists());
+    }
+
+    /** Choisir les co-auteurs : l'auteur et les admins. */
+    public function canManageEditors(?User $user): bool
     {
         return $user !== null && ($user->isAdmin() || $this->user_id === $user->id);
     }
