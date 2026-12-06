@@ -34,9 +34,30 @@
           </button>
         </div>
 
+        <!-- Document (lettre, acte, journal, PDF) : la liseuse, page et texte
+             côte à côte ; le reste de la fiche passe dessous. -->
+        <template v-if="reader">
+          <DocumentReader
+            :media="media"
+            :reader="reader"
+            :can-edit="canEditFaces"
+            :viewer-pages="docPages"
+            @details="scrollToDetails"
+          />
+          <h2 id="doc-details" class="mt-8 mb-4 font-display text-2xl font-semibold text-surface-900 scroll-mt-20">{{ $t('À propos de ce document') }}</h2>
+          <div v-if="stories.length" class="mb-6 rounded-xl border border-surface-200 bg-white p-4">
+            <p class="text-sm font-semibold text-surface-900 mb-2">{{ $t('Cité dans les histoires') }}</p>
+            <ul class="space-y-1">
+              <li v-for="s in stories" :key="s.id">
+                <Link :href="`/stories/${s.id}`" class="text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300">📖 {{ s.title }}</Link>
+              </li>
+            </ul>
+          </div>
+        </template>
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <!-- Media preview (left side - 2 columns) -->
-          <div class="lg:col-span-2">
+          <div v-if="!reader" class="lg:col-span-2">
             <div class="bg-white rounded-lg shadow-xs overflow-hidden">
               <!-- Image with face detection overlay -->
               <div v-if="media.type === 'photo'" class="relative bg-black" data-tour="faces">
@@ -265,7 +286,7 @@
           <!-- Media info (right side - 1 column).
                Téléphone : Personnes, souvenirs racontés, tags, géolocalisation,
                puis Informations (repliées) et le reste — via `order-*`. -->
-          <div class="flex flex-col gap-4 sm:gap-6">
+          <div class="flex flex-col gap-4 sm:gap-6" :class="{ 'lg:col-span-3 lg:block lg:columns-2 lg:gap-6 lg:*:mb-6 lg:*:break-inside-avoid': reader }">
             <!-- Basic info with editor -->
             <MediaInfoEditor data-tour="info" class="order-6 sm:order-none" :media="media" :can-edit="canEditFaces" :edit-on-open="editOnOpen" @updated="handleMediaUpdated" />
 
@@ -536,6 +557,7 @@ import FichePanel from '@/Components/FichePanel.vue';
 import GeolocationEditor from '@/Components/GeolocationEditor.vue';
 import MediaHistory from '@/Components/MediaHistory.vue';
 import MediaInfoEditor from '@/Components/MediaInfoEditor.vue';
+import DocumentReader from '@/Components/DocumentReader.vue';
 import FaceDetectionOverlay from '@/Components/FaceDetectionOverlay.vue';
 import FaceMatchPanel from '@/Components/FaceMatchPanel.vue';
 import OriginalViewer from '@/Components/OriginalViewer.vue';
@@ -616,6 +638,16 @@ const props = defineProps({
   },
   // Vidéo découpée : personnes de tous ses clips [{ id, name, avatar_url, clips_count }]
   clipPeople: {
+    type: Array,
+    default: () => [],
+  },
+  // Document : texte découpé (pages, langues), doutes, versions (DocumentTextController::reader).
+  reader: {
+    type: Object,
+    default: null,
+  },
+  // Histoires qui citent ce document [{ id, title }].
+  stories: {
     type: Array,
     default: () => [],
   },
@@ -730,6 +762,11 @@ const photoUrl = computed(() => displayUrl(props.media));
 const pdfPages = computed(() => (props.media.conversions || [])
   .filter((c) => c.conversion_name?.startsWith('page-') && c.url)
   .sort((a, b) => a.conversion_name.localeCompare(b.conversion_name)));
+// Liseuse : les pages du PDF, ou l'image du document elle-même.
+const docPages = computed(() => (pdfPages.value.length
+  ? pdfPages.value.map((c, i) => ({ n: i + 1, url: c.url }))
+  : (props.media.type === 'photo' && photoUrl.value ? [{ n: 1, url: photoUrl.value }] : [])));
+const scrollToDetails = () => document.getElementById('doc-details')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 // Photo retouchée : afficher le scan d'origine plutôt que la retouche.
 const showScan = ref(false);
 const shownPhotoUrl = computed(() => (showScan.value && props.media.retouched ? `/media/${props.media.id}/file/scan` : photoUrl.value));

@@ -96,6 +96,7 @@ class MediaHistory
                 'geolocated', 'geolocation_removed' => $this->restorePosition($media, $diff['before'] ?? null),
                 'face_identified', 'face_reset', 'face_dismissed' => $this->restoreFace($diff['before'] ?? []),
                 'face_added' => $this->removeAddedFace($diff['face_id'] ?? null),
+                'text_edited' => $this->restoreParagraph($media, $diff),
             };
             $change->forceFill(['reverted_at' => now(), 'reverted_by' => $by->id])->save();
         });
@@ -106,6 +107,14 @@ class MediaHistory
         $value = $media->{$field};
 
         return $value instanceof \DateTimeInterface ? $value->format('Y-m-d H:i:s') : ($value === '' ? null : $value);
+    }
+
+    /** Paragraphe corrigé : on remet son texte d'avant, s'il n'a pas rebougé depuis. */
+    private function restoreParagraph(Media $media, array $diff): void
+    {
+        $text = DocumentText::replace($media->transcription, (int) ($diff['index'] ?? -1), (string) ($diff['after'] ?? ''), (string) ($diff['before'] ?? ''));
+        abort_if($text === null, 409, __('Ce paragraphe a été modifié depuis : rétablissez la version voulue depuis le document.'));
+        $media->update(['transcription' => $text]);
     }
 
     private function restorePosition(Media $media, ?array $before): void

@@ -137,6 +137,7 @@ class Media extends Model
             'is_source' => 'boolean',
             'is_document' => 'boolean',
             'text_checked_at' => 'datetime',
+            'text_reviewed_at' => 'datetime',
             'converting_since' => 'datetime',
             'retouched_at' => 'datetime',
         ];

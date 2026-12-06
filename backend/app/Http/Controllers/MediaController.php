@@ -312,6 +312,19 @@ class MediaController extends Controller
             'can' => ['edit_details' => Gate::allows('editDetails', $media)],
             'history' => \App\Http\Controllers\MediaChangeController::payload($media, $viewer),
             'ficheRequest' => $ficheRequest,
+            // Document (lettre, acte, journal, PDF) : la liseuse (texte découpé
+            // en pages et langues, versions, doutes) et les histoires qui le citent.
+            'reader' => ($isDocument = $media->is_document || $media->mime_type === 'application/pdf')
+                ? DocumentTextController::reader($media, $viewer)
+                : null,
+            'stories' => $isDocument
+                ? \App\Models\Story::visibleTo($viewer)
+                    ->whereHas('chapters', fn ($q) => $q->whereRaw('blocks::jsonb @> ?::jsonb', [json_encode([['media_id' => $media->id]])]))
+                    ->orderBy('title')
+                    ->get(['id', 'title'])
+                    ->map(fn ($s) => ['id' => $s->id, 'title' => $s->title])
+                    ->values()
+                : [],
             // Vidéo découpée : les personnes de tous ses clips (calculées, donc à jour).
             'clipPeople' => $media->clips->isEmpty() ? [] : \App\Models\Person::visibleTo($viewer)
                 ->whereHas('media', fn ($q) => $q->whereIn('media.id', $media->clips->pluck('id')))
@@ -365,7 +378,7 @@ class MediaController extends Controller
             'title' => 'nullable|string|max:255',
             'description' => 'nullable|string|max:2000',
             // Texte d'un document (coupure de presse, lettre…), cherchable.
-            'transcription' => 'nullable|string|max:50000',
+            'transcription' => 'nullable|string|max:1000000',
             // Rangé dans « Documents » (classement à la main : définitif).
             'is_document' => 'sometimes|boolean',
             'taken_at' => 'nullable|date',
