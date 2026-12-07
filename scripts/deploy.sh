@@ -79,7 +79,7 @@ artisan optimize
 step "Conteneurs"
 # Les workers démarrés après cet instant tournent avec le nouveau code.
 DEPLOY_START=$(date +%s)
-if changed docker-compose.yml docker-compose.prod.yml docker/app docker/nginx; then
+if changed docker-compose.yml docker-compose.prod.yml docker/app docker/nginx docker/faces; then
     # Workers arrêtés d'abord : sinon ils perdent Redis/Postgres pendant leur
     # recréation et remplissent le journal d'erreurs de connexion.
     docker compose stop horizon scheduler

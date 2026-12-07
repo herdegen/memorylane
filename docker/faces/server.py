@@ -45,6 +45,25 @@ def face_json(f):
     }
 
 
+def detect_padded(img, pct=0.3):
+    """Portrait très serré : un visage qui remplit presque toute l'image échappe
+    au détecteur. Seconde tentative avec une marge grise autour de l'image,
+    positions ramenées dans l'image d'origine (et bornées à ses bords)."""
+    h, w = img.shape[:2]
+    pw, ph = int(w * pct), int(h * pct)
+    padded = cv2.copyMakeBorder(img, ph, ph, pw, pw, cv2.BORDER_CONSTANT, value=(128, 128, 128))
+    out = []
+    for f in app.get(padded):
+        j = face_json(f)
+        x1, y1, x2, y2 = j['box']
+        j['box'] = [round(max(0.0, x1 - pw), 1), round(max(0.0, y1 - ph), 1),
+                    round(min(float(w), x2 - pw), 1), round(min(float(h), y2 - ph), 1)]
+        if 'kps' in j:
+            j['kps'] = [[round(x - pw, 1), round(y - ph, 1)] for x, y in j['kps']]
+        out.append(j)
+    return out
+
+
 def iou(a, b):
     ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
     iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
@@ -130,6 +149,8 @@ class Handler(BaseHTTPRequestHandler):
             with lock:
                 if url.path == '/analyze':
                     faces = [face_json(f) for f in app.get(img)]
+                    if not faces:
+                        faces = detect_padded(img)
                     return self.reply(200, {'width': w, 'height': h, 'faces': faces})
                 if url.path == '/embed-many':
                     # Plusieurs zones d'une même photo en un envoi : boxes=[[x1,y1,x2,y2],…]
