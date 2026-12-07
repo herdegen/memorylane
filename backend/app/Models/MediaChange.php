@@ -16,7 +16,7 @@ class MediaChange extends Model
     public const UPDATED_AT = null;
 
     /** Corrections qu'on sait défaire. */
-    public const REVERTIBLE = ['updated', 'geolocated', 'geolocation_removed', 'face_identified', 'face_reset', 'face_dismissed', 'face_added'];
+    public const REVERTIBLE = ['updated', 'geolocated', 'geolocation_removed', 'face_identified', 'face_reset', 'face_dismissed', 'face_added', 'text_edited'];
 
     protected $fillable = ['media_id', 'user_id', 'action', 'diff'];
 

@@ -293,6 +293,12 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::post('/{media}/fiche-decision', [\App\Http\Controllers\MediaFicheController::class, 'decide'])->name('fiches.decide');
         // Annuler une correction (date, lieu, visage) de l'historique de la photo
         Route::post('/changes/{mediaChange}/revert', [\App\Http\Controllers\MediaChangeController::class, 'revert'])->name('changes.revert');
+        // Liseuse des documents : corriger un paragraphe, signaler un doute, marquer relu.
+        Route::put('/{media}/text/paragraphs/{index}', [\App\Http\Controllers\DocumentTextController::class, 'updateParagraph'])->whereNumber('index')->name('text.paragraph');
+        Route::post('/{media}/text/review', [\App\Http\Controllers\DocumentTextController::class, 'review'])->name('text.review');
+        Route::post('/{media}/text/notes', [\App\Http\Controllers\DocumentTextController::class, 'storeNote'])->name('text.notes.store');
+        Route::patch('/text-notes/{note}', [\App\Http\Controllers\DocumentTextController::class, 'resolveNote'])->name('text.notes.resolve');
+        Route::delete('/text-notes/{note}', [\App\Http\Controllers\DocumentTextController::class, 'destroyNote'])->name('text.notes.destroy');
     });
 
     // Tag routes

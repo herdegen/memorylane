@@ -162,6 +162,7 @@ class GenerateMediaConversions implements ShouldQueue
             // Pages lisibles.
             foreach ($pages as $i => $page) {
                 $name = sprintf('page-%03d', $i + 1);
+                self::trimMargins($page);
                 [$width, $height] = getimagesize($page) ?: [null, null];
                 $path = $this->uploadConversionToS3($s3Service, $page, $name);
                 MediaConversion::updateOrCreate(
@@ -181,6 +182,112 @@ class GenerateMediaConversions implements ShouldQueue
             @rmdir($dir);
             @unlink($pdf);
         }
+    }
+
+    /**
+     * Page scannée : retire les grandes marges blanches autour de la zone
+     * imprimée (la liseuse montre la page à côté du texte, chaque pixel
+     * compte). On mesure l'encre ligne par ligne sur une version réduite et on
+     * garde le plus gros bloc d'encre : une mention isolée (« Scanné avec
+     * CamScanner »), une tache ou un bord sombre ne comptent pas. Petite marge
+     * gardée ; sans effet si la page est déjà pleine.
+     */
+    public static function trimMargins(string $path): void
+    {
+        if (! class_exists(\Imagick::class)) {
+            return;
+        }
+        try {
+            $img = new \Imagick($path);
+            $w = $img->getImageWidth();
+            $h = $img->getImageHeight();
+            $probe = clone $img;
+            $sw = min(400, $w);
+            $sh = max(1, (int) round($h * $sw / $w));
+            $probe->resizeImage($sw, $sh, \Imagick::FILTER_BOX, 1);
+            $probe->setImageColorspace(\Imagick::COLORSPACE_GRAY);
+            $px = $probe->exportImagePixels(0, 0, $sw, $sh, 'I', \Imagick::PIXEL_CHAR);
+            $probe->clear();
+
+            $ink = fn (int $v) => $v < 150;
+            $rows = array_fill(0, $sh, 0);
+            for ($y = 0; $y < $sh; $y++) {
+                for ($x = 0; $x < $sw; $x++) {
+                    $rows[$y] += $ink($px[$y * $sw + $x]) ? 1 : 0;
+                }
+            }
+            [$y0, $y1] = self::mainBand($rows, 0.02 * $sw, (int) ceil(0.04 * $sh));
+            if ($y0 === null) {
+                $img->clear();
+
+                return;
+            }
+            $cols = array_fill(0, $sw, 0);
+            for ($y = $y0; $y <= $y1; $y++) {
+                for ($x = 0; $x < $sw; $x++) {
+                    $cols[$x] += $ink($px[$y * $sw + $x]) ? 1 : 0;
+                }
+            }
+            [$x0, $x1] = self::mainBand($cols, 0.02 * ($y1 - $y0 + 1), (int) ceil(0.04 * $sw));
+            if ($x0 === null) {
+                $img->clear();
+
+                return;
+            }
+
+            $k = $w / $sw;
+            $pad = (int) round(0.015 * max($w, $h));
+            $cx = max(0, (int) floor($x0 * $k) - $pad);
+            $cy = max(0, (int) floor($y0 * $k) - $pad);
+            $cw = min($w, (int) ceil(($x1 + 1) * $k) + $pad) - $cx;
+            $ch = min($h, (int) ceil(($y1 + 1) * $k) + $pad) - $cy;
+            // Rien à gagner, ou rognage suspect (page presque vide).
+            if ($cw * $ch > 0.92 * $w * $h || $cw < 0.3 * $w || $ch < 0.3 * $h) {
+                $img->clear();
+
+                return;
+            }
+            $img->cropImage($cw, $ch, $cx, $cy);
+            $img->setImagePage(0, 0, 0, 0);
+            $img->setImageCompressionQuality(82);
+            $img->writeImage($path);
+            $img->clear();
+        } catch (\Throwable $e) {
+            Log::info('GenerateMediaConversions : page non rognée', ['error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Le plus gros bloc de lignes (ou colonnes) encrées : on regroupe celles
+     * qui dépassent $min en tolérant des trous de $gap, et on garde le groupe
+     * qui a le plus d'encre. [début, fin] ou [null, null].
+     */
+    private static function mainBand(array $counts, float $min, int $gap): array
+    {
+        $best = [null, null, 0];
+        $start = null;
+        $last = null;
+        $sum = 0;
+        foreach ($counts as $i => $c) {
+            if ($c <= $min) {
+                continue;
+            }
+            if ($start !== null && $i - $last > $gap) {
+                if ($sum > $best[2]) {
+                    $best = [$start, $last, $sum];
+                }
+                $start = null;
+                $sum = 0;
+            }
+            $start ??= $i;
+            $last = $i;
+            $sum += $c;
+        }
+        if ($start !== null && $sum > $best[2]) {
+            $best = [$start, $last, $sum];
+        }
+
+        return [$best[0], $best[1]];
     }
 
     /**

@@ -57,8 +57,21 @@ class MediaChangeController extends Controller
             'face_reset' => __('Identification retirée : :name', ['name' => $d['before']['person_name'] ?? '?']),
             'face_dismissed' => __('Cadre ignoré (pas un visage)'),
             'face_added' => __('Visage ajouté à la main'),
+            'text_edited' => self::textSummary($d),
+            'text_reviewed' => ! empty($d['reviewed']) ? __('Texte marqué comme relu') : __('Texte remis « à relire »'),
             default => $c->action,
         };
+    }
+
+    /** « Texte, page 3 (traduction) : « … » → « … » » */
+    private static function textSummary(array $d): string
+    {
+        $where = isset($d['page']) ? __('Texte, page :n', ['n' => $d['page']]) : __('Texte');
+        if (($d['lang'] ?? null) === 'translation') {
+            $where .= ' ('.__('traduction').')';
+        }
+
+        return __(':field : :old → :new', ['field' => $where, 'old' => self::text($d['before'] ?? null), 'new' => self::text($d['after'] ?? null)]);
     }
 
     /** « Date : années 1970 → 12 mars 1972 · Titre : … » */
