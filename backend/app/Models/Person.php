@@ -20,8 +20,13 @@ class Person extends Model
     {
         return [
             'name' => $this->name,
+            // « Marie HOFE » : une femme se cherche aussi par son nom de jeune
+            // fille. Champ calculé : seulement pour Meilisearch (le moteur
+            // « database » des tests cherche dans les colonnes réelles).
+            ...(config('scout.driver') === 'meilisearch' ? ['birth_name' => $this->birthName()] : []),
             'first_name' => $this->first_name,
             'last_name' => $this->last_name,
+            'maiden_name' => $this->maiden_name,
             'notes' => $this->notes ?? null,
         ];
     }
@@ -32,7 +37,15 @@ class Person extends Model
      */
     public function searchIndexShouldBeUpdated(): bool
     {
-        return $this->wasRecentlyCreated || $this->wasChanged(['name', 'first_name', 'last_name', 'notes']);
+        return $this->wasRecentlyCreated || $this->wasChanged(['name', 'first_name', 'last_name', 'maiden_name', 'notes']);
+    }
+
+    /** Prénom + nom de jeune fille (« Marie HOFE »), null sans nom de jeune fille. */
+    public function birthName(): ?string
+    {
+        $maiden = trim((string) $this->maiden_name);
+
+        return $maiden !== '' ? trim($this->first_name.' '.$maiden) : null;
     }
 
     protected $table = 'people';

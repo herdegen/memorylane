@@ -115,8 +115,9 @@ class SearchController extends Controller
 
         return $people
             ->sort(function (Person $a, Person $b) use ($distance, $normalizedQuery) {
-                $ta = $this->relevanceTier($a->name, $normalizedQuery);
-                $tb = $this->relevanceTier($b->name, $normalizedQuery);
+                // Nom d'usage ou nom de naissance : le meilleur des deux.
+                $ta = min($this->relevanceTier($a->name, $normalizedQuery), $this->relevanceTier($a->birthName() ?? '', $normalizedQuery));
+                $tb = min($this->relevanceTier($b->name, $normalizedQuery), $this->relevanceTier($b->birthName() ?? '', $normalizedQuery));
                 if ($ta !== $tb) {
                     return $ta <=> $tb;
                 }
@@ -144,29 +145,37 @@ class SearchController extends Controller
     }
 
     /**
-     * Niveau de pertinence textuelle (plus bas = meilleur) : 0 exact, 1 commence
-     * par la requête, 2 tous les mots présents, 3 sinon. Insensible aux accents
-     * et à la casse (cohérent avec Meilisearch et le helper client).
+     * Niveau de pertinence textuelle (plus bas = meilleur) : 0 exact, 1 tous les
+     * mots de la requête sont des mots entiers du nom (« hofe » dans « marie
+     * hofe »), 2 commence par la requête, 3 tous les mots présents, 4 sinon.
+     * Insensible aux accents et à la casse (cohérent avec Meilisearch et le
+     * helper client).
      */
     private function relevanceTier(string $name, string $normalizedQuery): int
     {
         $n = $this->normalize($name);
-
+        if ($n === '') {
+            return 4;
+        }
         if ($n === $normalizedQuery) {
             return 0;
         }
-        if (str_starts_with($n, $normalizedQuery)) {
+
+        $tokens = array_values(array_filter(explode(' ', $normalizedQuery), fn ($t) => $t !== ''));
+        $words = explode(' ', $n);
+        if ($tokens && ! array_diff($tokens, $words)) {
             return 1;
         }
-
-        $tokens = array_filter(explode(' ', $normalizedQuery), fn ($t) => $t !== '');
+        if (str_starts_with($n, $normalizedQuery)) {
+            return 2;
+        }
         foreach ($tokens as $token) {
             if (! str_contains($n, $token)) {
-                return 3;
+                return 4;
             }
         }
 
-        return $tokens ? 2 : 3;
+        return $tokens ? 3 : 4;
     }
 
     /**

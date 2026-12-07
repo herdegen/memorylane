@@ -87,8 +87,15 @@ export function searchPeople(query, items, getName = (p) => p?.name ?? '') {
   for (const item of items) {
     const t = normalize(getName(item));
     if (!t) continue;
-    const dist = fuzzySubstringDistance(q, t);
-    if (dist <= budget) scored.push({ item, dist, len: t.length });
+    let dist = fuzzySubstringDistance(q, t);
+    let len = t.length;
+    // Nom de jeune fille : « Marie Hofe » trouve Marie CHRIST née HOFE.
+    if (item?.maiden_name) {
+      const b = normalize(`${item.first_name || ''} ${item.maiden_name}`);
+      const db = fuzzySubstringDistance(q, b);
+      if (db < dist) { dist = db; len = b.length; }
+    }
+    if (dist <= budget) scored.push({ item, dist, len });
   }
   // Distance croissante, puis nom le plus court (correspondance la plus serrée).
   scored.sort((a, b) => a.dist - b.dist || a.len - b.len);

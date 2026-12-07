@@ -150,7 +150,9 @@ return [
             // rattraper « matieu » → « matthieu » (2 fautes dès 6 caractères).
             // Meilisearch est déjà insensible aux accents par défaut.
             'people' => [
-                'searchableAttributes' => ['name', 'first_name', 'last_name', 'notes'],
+                // Ordre = poids : le nom, puis le nom de naissance (prénom + nom
+                // de jeune fille), avant les champs isolés et les notes.
+                'searchableAttributes' => ['name', 'birth_name', 'first_name', 'last_name', 'maiden_name', 'notes'],
                 'typoTolerance' => [
                     'minWordSizeForTypos' => ['oneTypo' => 4, 'twoTypos' => 6],
                 ],
