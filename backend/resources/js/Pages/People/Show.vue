@@ -271,6 +271,9 @@
       <p v-else class="text-sm text-surface-500">{{ $t('Une anecdote, un souvenir, une affaire de famille : racontez ce qu’on sait de :name.', { name: personLabel(person) }) }}</p>
     </section>
 
+    <!-- ================= Questions ouvertes (questions de recherche) ================= -->
+    <ResearchQuestions v-if="!isFriends" :questions="researchQuestions" />
+
     <!-- ================= Sa vie (frise horizontale) ================= -->
     <!-- Amis : « Vos souvenirs ensemble » à la place de la frise de vie -->
     <FriendshipTimeline v-if="isFriends" :person-id="person.id" :person-name="personLabel(person)" />
@@ -442,6 +445,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import ResearchQuestions from '@/Components/ResearchQuestions.vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -536,6 +540,8 @@ const props = defineProps({
     type: Object,
     default: null,
   },
+  // Questions de recherche ouvertes sur la fiche (cf. ResearchQuestion::payloadFor)
+  researchQuestions: { type: Array, default: () => [] },
   // Histoires où la personne apparaît : [{ id, title, summary, kind, published, role }]
   stories: {
     type: Array,

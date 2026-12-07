@@ -50,7 +50,7 @@
         <!-- Question + saisie -->
         <div class="flex-1 min-w-0 flex flex-col gap-3">
           <div>
-            <div class="text-xs font-semibold uppercase tracking-widest text-brand-700">{{ $t('Le saviez-vous ?') }}</div>
+            <div class="text-xs font-semibold uppercase tracking-widest text-brand-700">{{ question.type === 'research_question' ? $t('Qui sait ?') : $t('Le saviez-vous ?') }}</div>
             <div class="font-display text-xl font-semibold text-surface-900 mt-1">{{ question.prompt }}</div>
             <Link
               v-if="question.person"
@@ -64,6 +64,16 @@
               {{ $t('Une question de l’histoire') }}
               <Link :href="question.story.url" class="font-semibold text-brand-700 hover:underline">« {{ question.story.title }} »</Link>
             </p>
+            <!-- « Tu sais ? » : ce qu'on sait déjà, et les documents en cause -->
+            <div v-if="question.research" class="mt-1 space-y-2">
+              <p v-if="question.research.details" class="text-sm text-surface-600 whitespace-pre-line">{{ question.research.details }}</p>
+              <div v-if="question.research.documents?.length" class="flex flex-wrap gap-2">
+                <Link v-for="d in question.research.documents" :key="d.id" :href="`/media/${d.id}`" class="flex items-center gap-2 rounded-lg border border-surface-200 pr-2 hover:border-brand-400 max-w-[16rem]">
+                  <img :src="d.thumbnail_url" alt="" class="w-10 h-10 rounded-l-lg object-cover shrink-0" loading="lazy" />
+                  <span class="text-xs text-surface-700 line-clamp-2">{{ d.title }}</span>
+                </Link>
+              </div>
+            </div>
             <!-- D'où vient la photo : album(s), date, qui l'a envoyée -->
             <p v-if="originText" class="text-xs text-surface-500 mt-0.5">
               📁 <template v-for="(a, i) in origin.albums" :key="a.id"><Link :href="`/albums/${a.id}`" class="hover:text-brand-700 hover:underline">{{ a.name }}</Link><span v-if="i < origin.albums.length - 1">, </span></template>
@@ -507,6 +517,7 @@ const UI_KINDS = {
   media_geo: 'media_geo',
   how_met: 'how_met',
   story_question: 'story',
+  research_question: 'story',
 };
 
 const uiKind = computed(() => UI_KINDS[question.value?.type]);

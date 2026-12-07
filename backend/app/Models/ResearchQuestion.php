@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Une question que les archives laissent ouverte (« Qui est la fillette
@@ -45,6 +46,57 @@ class ResearchQuestion extends Model
     public function media(): BelongsToMany
     {
         return $this->belongsToMany(Media::class, 'research_question_media');
+    }
+
+    public function replies(): HasMany
+    {
+        return $this->hasMany(ResearchQuestionReply::class)->orderBy('created_at');
+    }
+
+    /**
+     * Questions ouvertes qu'un membre peut voir et auxquelles il peut
+     * répondre : TOUTES leurs fiches lui sont visibles (le texte parle
+     * d'elles) et au moins une est dans son cercle courant.
+     */
+    public function scopeOpenFor($query, User $user)
+    {
+        return $query->where('status', 'open')
+            ->whereHas('people')
+            ->whereDoesntHave('people', fn ($p) => $p->whereNotIn('people.id', Person::visibleTo($user)->select('people.id')))
+            ->whereHas('people', fn ($p) => $p->whereIn('people.id', Person::inContext($user)->select('people.id')));
+    }
+
+    public function isOpenFor(User $user): bool
+    {
+        return static::openFor($user)->whereKey($this->getKey())->exists();
+    }
+
+    /**
+     * Ce qu'en voit un membre : la question, ce qu'on sait, les documents
+     * qu'il peut ouvrir, et ce que la famille a déjà répondu.
+     */
+    public function payloadFor(User $user): array
+    {
+        $media = $this->media()->accessibleBy($user)->get();
+        $service = app(\App\Services\MediaService::class);
+
+        return [
+            'id' => $this->id,
+            'question' => $this->question,
+            'details' => $this->details,
+            'documents' => $media->map(fn (Media $m) => [
+                'id' => $m->id,
+                'title' => $m->title ?: $m->original_name,
+                'thumbnail_url' => $service->thumbnailUrl($m),
+            ])->values(),
+            'replies' => $this->replies->map(fn (ResearchQuestionReply $r) => [
+                'id' => $r->id,
+                'body' => $r->body,
+                'author' => $r->user?->name,
+                'mine' => $r->user_id === $user->id,
+                'date' => $r->created_at?->toDateString(),
+            ])->values(),
+        ];
     }
 
     public function author(): BelongsTo

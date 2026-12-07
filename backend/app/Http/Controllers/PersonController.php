@@ -342,6 +342,14 @@ class PersonController extends Controller
             // « votre fille », « votre tante »… depuis la fiche « moi » du visiteur
             'relationLabel' => $this->viewerRelationLabel($request->user(), $person),
             // Histoires où la personne apparaît (lisibles par le visiteur).
+            // Questions de recherche ouvertes sur cette fiche (« Je sais quelque chose »).
+            'researchQuestions' => \App\Models\ResearchQuestion::openFor($request->user())
+                ->whereHas('people', fn ($q) => $q->where('people.id', $person->id))
+                ->with('replies.user')
+                ->orderBy('created_at')
+                ->get()
+                ->map(fn (\App\Models\ResearchQuestion $q) => $q->payloadFor($request->user()))
+                ->values(),
             'stories' => \App\Models\Story::visibleTo($request->user())
                 ->whereHas('people', fn ($q) => $q->where('people.id', $person->id))
                 ->with(['people' => fn ($q) => $q->where('people.id', $person->id)])

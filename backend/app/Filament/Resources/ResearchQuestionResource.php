@@ -66,6 +66,7 @@ class ResearchQuestionResource extends Resource
                     ->searchable(query: UnaccentSearch::columns(['question', 'details', 'answer'])),
                 TextColumn::make('people.name')->label('Fiches')->badge()->limitList(3)->expandableLimitedList(),
                 TextColumn::make('media_count')->label('Documents')->counts('media'),
+                TextColumn::make('replies_count')->label('Réponses')->counts('replies')->badge()->color(fn ($state) => $state ? 'success' : 'gray'),
                 TextColumn::make('status')->label('État')->badge()
                     ->formatStateUsing(fn (string $state) => ResearchQuestion::STATUSES[$state] ?? $state)
                     ->color(fn (string $state) => match ($state) { 'open' => 'warning', 'answered' => 'success', default => 'gray' }),
@@ -75,6 +76,11 @@ class ResearchQuestionResource extends Resource
                 SelectFilter::make('status')->label('État')->options(ResearchQuestion::STATUSES)->default('open'),
             ])
             ->recordActions([EditAction::make()]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [ResearchQuestionResource\RelationManagers\RepliesRelationManager::class];
     }
 
     public static function getPages(): array

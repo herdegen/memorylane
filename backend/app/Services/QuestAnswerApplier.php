@@ -103,6 +103,8 @@ class QuestAnswerApplier
             QuestType::MediaGeo => $this->applyMediaGeo($subject, $payload['latitude'], $payload['longitude']),
             QuestType::HowMet => $this->applyHowMet($user, $subject, $payload),
             // « Je sais quelque chose » : un ajout signé sous la question de l'histoire.
+            // « Tu sais ? » : une réponse signée sous la question de recherche.
+            QuestType::ResearchQuestion => $subject->replies()->create(['user_id' => $user->id, 'body' => trim($payload['value'])]),
             QuestType::StoryQuestion => $subject->story->notes()->create([
                 'user_id' => $user->id, 'question_id' => $subject->id, 'body' => trim($payload['value']),
             ]),

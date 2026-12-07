@@ -34,6 +34,7 @@ enum QuestType: string
     case MediaGeo = 'media_geo';
     case HowMet = 'how_met';                // mode amis : « comment as-tu connu X ? »
     case StoryQuestion = 'story_question';  // question ouverte d'une histoire de famille
+    case ResearchQuestion = 'research_question';  // « Tu sais ? » : question que les archives ne tranchent pas
 
     /** Classe Eloquent du sujet de la question. */
     public function subjectClass(): string
@@ -42,6 +43,7 @@ enum QuestType: string
             self::FaceIdentify => DetectedFace::class,
             self::MediaDate, self::MediaGeo => Media::class,
             self::StoryQuestion => \App\Models\StoryQuestion::class,
+            self::ResearchQuestion => \App\Models\ResearchQuestion::class,
             default => Person::class,
         };
     }
@@ -53,7 +55,7 @@ enum QuestType: string
     public function perUser(): bool
     {
         // Chacun peut savoir quelque chose sur une histoire : on demande à chacun.
-        return $this === self::HowMet || $this === self::StoryQuestion;
+        return $this === self::HowMet || $this === self::StoryQuestion || $this === self::ResearchQuestion;
     }
 
     /**
@@ -147,7 +149,7 @@ enum QuestType: string
                 'latitude' => 'required|numeric|between:-90,90',
                 'longitude' => 'required|numeric|between:-180,180',
             ],
-            self::StoryQuestion => ['value' => 'required|string|max:5000'],
+            self::StoryQuestion, self::ResearchQuestion => ['value' => 'required|string|max:5000'],
             self::HowMet => [
                 'context' => 'required|in:'.implode(',', array_keys(\App\Models\PersonLink::CONTEXTS)),
                 'via_person_id' => ['nullable', 'uuid', new VisiblePerson],

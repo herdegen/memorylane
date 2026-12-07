@@ -147,6 +147,10 @@ class QuestService
             QuestType::MediaDate => $subject->taken_at === null,
             QuestType::MediaGeo => $subject->metadata()->whereNotNull('latitude')->doesntExist(),
             // Histoire lisible, pas la sienne, et pas encore d'ajout de sa part sur cette question.
+            // Question encore ouverte, visible, et pas encore de réponse de sa part.
+            QuestType::ResearchQuestion => $user !== null
+                && $subject->isOpenFor($user)
+                && ! $subject->replies()->where('user_id', $user->id)->exists(),
             QuestType::StoryQuestion => $user !== null
                 && $subject->story !== null
                 && $subject->story->published_at !== null
@@ -192,6 +196,7 @@ class QuestService
                     $this->detectFaceGaps($user),
                     $this->detectMediaGaps($user),
                     $this->detectStoryQuestionGaps($user),
+                    $this->detectResearchQuestionGaps($user, $circle),
                 );
             }
 
@@ -404,6 +409,33 @@ class QuestService
             ->limit(6)
             ->pluck('id')
             ->map(fn ($id) => ['type' => QuestType::StoryQuestion->value, 'subject_id' => $id, 'distance' => 2])
+            ->all();
+    }
+
+    /**
+     * « Tu sais ? » : les questions de recherche ouvertes qui touchent son
+     * cercle proche. Peu de gens peuvent répondre : on les pose d'abord à
+     * ceux qui sont le plus près des fiches concernées (distance = la plus
+     * courte vers l'une d'elles), jamais au-delà du cercle proche.
+     *
+     * @param  array<string,int>  $circle  fiche → distance de parenté
+     */
+    private function detectResearchQuestionGaps(User $user, array $circle): array
+    {
+        if ($circle === []) {
+            return [];
+        }
+
+        return \App\Models\ResearchQuestion::openFor($user)
+            ->whereHas('people', fn ($p) => $p->whereIn('people.id', array_keys($circle)))
+            ->whereDoesntHave('replies', fn ($r) => $r->where('user_id', $user->id))
+            ->with('people:id')
+            ->get()
+            ->map(fn ($q) => ['type' => QuestType::ResearchQuestion->value, 'subject_id' => $q->id,
+                'distance' => $q->people->map(fn ($p) => $circle[$p->id] ?? PHP_INT_MAX)->min()])
+            ->sortBy('distance')
+            ->take(4)
+            ->values()
             ->all();
     }
 
@@ -882,6 +914,18 @@ class QuestService
                 'title' => $subject->title,
                 'origin' => $this->photoOrigin($user, $subject),
             ];
+        } elseif ($subject instanceof \App\Models\ResearchQuestion) {
+            $question['prompt'] = $subject->question;
+            $question['research'] = [
+                'details' => \Illuminate\Support\Str::limit((string) $subject->details, 400),
+                'documents' => $subject->payloadFor($user)['documents']->take(3),
+            ];
+            // La fiche la plus proche de soi parmi celles concernées.
+            $dist = app(GenealogyService::class)->closeness($user->person_id);
+            $main = $subject->people()->visibleTo($user)->get()->sortBy(fn ($p) => $dist[$p->id] ?? PHP_INT_MAX)->first();
+            if ($main) {
+                $question['person'] = $this->personPayload($main);
+            }
         } elseif ($subject instanceof \App\Models\StoryQuestion) {
             $story = $subject->story;
             $main = $story->load('people')->mainPerson();

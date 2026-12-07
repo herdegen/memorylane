@@ -496,6 +496,9 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::post('/{story}/notes', 'storeNote')->middleware('throttle:30,1')->name('notes.store');
     });
     Route::delete('/story-notes/{note}', [\App\Http\Controllers\StoryController::class, 'destroyNote'])->name('stories.notes.destroy');
+    // Questions de recherche : « Je sais quelque chose » (fiche, accueil)
+    Route::post('/research-questions/{question}/replies', [\App\Http\Controllers\ResearchQuestionReplyController::class, 'store'])->middleware('throttle:30,1')->name('research-questions.replies.store');
+    Route::delete('/research-question-replies/{reply}', [\App\Http\Controllers\ResearchQuestionReplyController::class, 'destroy'])->name('research-questions.replies.destroy');
     // Suggestions de lieux (monde entier) pendant la saisie
     Route::get('/places/suggest', \App\Http\Controllers\PlaceSuggestController::class)->middleware('throttle:120,1')->name('places.suggest');
     Route::get('/life-story-audio/{answer}', [\App\Http\Controllers\LifeStoryController::class, 'audioFile'])->name('lifeStory.audio');
