@@ -212,8 +212,13 @@ let clustered = new Set();
 let treeEdges = new Map(); // personne d'un mini-arbre → bords gauche/droit de l'arbre (px)
 const CLUSTER_MIN = 4;   // à partir de 4 naissances au même lieu : un badge
 const SPREAD_ZOOM = 11;  // zoom « ville » : le badge s'ouvre en mini-arbre
-const ROW = 22;          // écart vertical entre deux générations (px)
-const COL = 20;          // écart horizontal dans une génération (px)
+// Écarts du mini-arbre (px), de plus en plus larges en zoomant.
+const ROW_BASE = 26;     // entre deux générations
+const COL_BASE = 24;     // entre deux personnes d'une génération
+let ROW = ROW_BASE;
+let COL = COL_BASE;
+const LABEL_ZOOM = 12;   // zoom « quartier » : prénoms affichés (écrans tactiles)
+const touch = typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches;
 const SEPARATE_ZOOM = 9;  // à partir du zoom régional, les lieux voisins s'écartent
 function computeOffsets(list) {
   offsets = new Map();
@@ -227,6 +232,9 @@ function computeOffsets(list) {
   }
   const zoom = props.map.getZoom();
   const open = zoom >= SPREAD_ZOOM;
+  const spread = Math.min(3, Math.max(1, 1 + (zoom - SPREAD_ZOOM) * 0.6)) * (touch && zoom >= LABEL_ZOOM ? 1.4 : 1);
+  ROW = ROW_BASE * spread;
+  COL = COL_BASE * spread;
   // Un bloc par lieu : son mini-arbre, son badge ou son point, avec sa
   // place (positions relatives au lieu, en pixels) et son encombrement.
   const blocks = [];
@@ -244,7 +252,9 @@ function computeOffsets(list) {
     const xs = [...rel.values()].map((v) => v.x);
     const ys = [...rel.values()].map((v) => v.y);
     const R = 9; // rayon d'un point + marge
-    blocks.push({ center, people: g, rel, box: [Math.min(...xs) - R, Math.min(...ys) - R, Math.max(...xs) + R, Math.max(...ys) + R] });
+    // Prénoms affichés à droite des points : le bloc prend leur place.
+    const labels = touch && zoom >= LABEL_ZOOM ? 64 : 0;
+    blocks.push({ center, people: g, rel, box: [Math.min(...xs) - R, Math.min(...ys) - R, Math.max(...xs) + R + labels, Math.max(...ys) + R] });
   }
   // Lieux voisins sans lien (Cocheren, Farébersviller, Forbach…) : leurs
   // blocs qui se chevauchent sont écartés juste ce qu'il faut.
@@ -252,7 +262,7 @@ function computeOffsets(list) {
   for (const b of blocks) {
     const moved0 = b.shift || L.point(0, 0);
     if (b.people.length > 1 && !clustered.has(b.people[0].id)) {
-      const edges = { left: b.center.x + moved0.x + b.box[0], right: b.center.x + moved0.x + b.box[2] };
+      const edges = { left: b.center.x + moved0.x + b.box[0], right: b.center.x + moved0.x + b.box[2], row: ROW };
       b.people.forEach((p) => treeEdges.set(p.id, edges));
     }
     for (const p of b.people) {
@@ -435,8 +445,15 @@ async function draw({ refit = true, animate = refit } = {}) {
       className: `ml-origins-g${Math.min(first.generation, 30)}`,
       // Plus on remonte, plus le point est petit.
       radius: isMe ? 10 : Math.max(4, 8 - first.generation * 0.4),
-      color: '#ffffff', weight: 2, fillColor: colorOf(first), fillOpacity: 0.95,
+      color: '#ffffff', weight: 2.5, fillColor: colorOf(first), fillOpacity: 1,
     }).addTo(layer);
+    if (!isCluster) marker.bringToFront();
+    // Écran tactile, zoom quartier : le prénom (et l'année) à côté du point.
+    if (!isCluster && touch && props.map.getZoom() >= LABEL_ZOOM) {
+      marker.bindTooltip(escapeHtml(`${first.first_name || first.name}${first.birth_year ? ` ${first.birth_year}` : ''}`), {
+        permanent: true, direction: 'right', offset: [6, 0], className: 'ml-origins-label',
+      });
+    }
     const zoomBtn = isCluster ? `<button type="button" data-zoom="1" style="margin-top:6px;font-size:12px;font-weight:600;color:#b45309;text-decoration:underline">${escapeHtml(t('Zoomer pour voir chacun'))}</button>` : '';
     const label = escapeHtml(t('Voir sa branche'));
     const rows = group.map((p) => `<li style="margin:2px 0"><a href="/people/${p.id}" class="font-semibold">${escapeHtml(p.name)}</a>${years(p) ? ` <span style="opacity:.7">(${years(p)})</span>` : ''}${p.id === meId.value ? '' : `<br><button type="button" data-branch="${p.id}" style="font-size:12px;color:#b45309;text-decoration:underline">${label}</button>`}</li>`).join('');
@@ -450,7 +467,7 @@ async function draw({ refit = true, animate = refit } = {}) {
         btn.addEventListener('click', () => { branch.value = btn.dataset.branch; props.map.closePopup(); });
       });
     });
-    marker.bindTooltip(escapeHtml(isCluster ? `${shortPlace(first.birth_place)} : ${tc(':count ancêtre|:count ancêtres', group.length)}` : first.name), { direction: 'top', offset: [0, -6] });
+    if (!marker.getTooltip()) marker.bindTooltip(escapeHtml(isCluster ? `${shortPlace(first.birth_place)} : ${tc(':count ancêtre|:count ancêtres', group.length)}` : first.name), { direction: 'top', offset: [0, -6] });
   }
 
 }
@@ -473,15 +490,21 @@ function route(child, parent, side) {
   const b = pos(parent);
   const pa = props.map.latLngToContainerPoint(a);
   const pb = props.map.latLngToContainerPoint(b);
+  // Sortie d'un mini-arbre : un demi-cran vers le haut ou le bas (dans le
+  // couloir libre entre deux rangées), puis à l'horizontale jusqu'au bord de
+  // l'arbre du côté de l'autre lieu. Renvoie les points, du nœud au bord.
   const exit = (id, from, toward) => {
     const e = treeEdges.get(id);
     if (!e) return null;
-    const x = toward.x < from.x ? e.left - 6 : e.right + 6;
-    return props.map.containerPointToLatLng(L.point(x, from.y));
+    const y = from.y + (toward.y < from.y ? -e.row / 2 : e.row / 2);
+    const x = toward.x < from.x ? e.left - 8 : e.right + 8;
+    return [L.point(from.x, y), L.point(x, y)].map((pt) => props.map.containerPointToLatLng(pt));
   };
   const out = exit(child.id, pa, pb);
   const inn = exit(parent.id, pb, pa);
-  return [...(out ? [a] : []), ...arc(out || a, inn || b, side), ...(inn ? [b] : [])];
+  const start = out ? out[out.length - 1] : a;
+  const end = inn ? inn[inn.length - 1] : b;
+  return [...(out ? [a, ...out.slice(0, -1)] : []), ...arc(start, end, side), ...(inn ? [...inn.slice(0, -1).reverse(), b] : [])];
 }
 
 // Arc entre deux points (courbe de Bézier quadratique, calculée en pixels) :
@@ -600,3 +623,16 @@ onBeforeUnmount(() => {
   if (layer) layer.remove();
 });
 </script>
+
+<style>
+.leaflet-tooltip.ml-origins-label {
+  padding: 0 4px;
+  border: 0;
+  background: rgb(255 255 255 / 0.85);
+  box-shadow: none;
+  font-size: 10px;
+  font-weight: 600;
+  color: #1f2937;
+}
+.leaflet-tooltip.ml-origins-label::before { display: none; }
+</style>
