@@ -208,63 +208,34 @@ const chain = computed(() => (branch.value ? pathTo(branch.value).map((id) => by
 // s'empiler ; écarts en pixels, recalculés au zoom.
 let offsets = new Map();
 let clustered = new Set();
-let spreads = [];          // grappes ouvertes : { center, points } pour les « pattes »
-let hoveredPlace = null;   // lieu survolé : sa grappe s'écarte franchement
 const CLUSTER_MIN = 4;   // à partir de 4 naissances au même lieu : un badge
 const SPREAD_ZOOM = 11;  // zoom « ville » : le badge s'ouvre en grappe
-const placeKey = (p) => `${p.latitude},${p.longitude}`;
 function computeOffsets(list) {
   offsets = new Map();
   clustered = new Set();
-  spreads = [];
   const groups = new Map();
   for (const p of list.filter(placed)) {
-    const k = placeKey(p);
+    const k = `${p.latitude},${p.longitude}`;
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(p);
   }
-  const zoom = props.map.getZoom();
-  const open = zoom >= SPREAD_ZOOM;
-  // Plus on se rapproche, plus la grappe se desserre.
-  const zoomFactor = Math.max(1, 1 + (zoom - 8) * 0.45);
-  for (const [k, g] of groups) {
+  const open = props.map.getZoom() >= SPREAD_ZOOM;
+  for (const g of groups.values()) {
     if (g.length < 2) continue;
-    const hovered = k === hoveredPlace;
     // Lieu très peuplé, vu de loin : un seul badge (pas de grappe ni de
-    // fils internes) ; il s'ouvre en zoomant au niveau de la ville, ou au survol.
-    if (g.length >= CLUSTER_MIN && !open && !hovered) {
+    // fils internes) ; il s'ouvre en zoomant au niveau de la ville.
+    if (g.length >= CLUSTER_MIN && !open) {
       g.forEach((p) => clustered.add(p.id));
       continue;
     }
     g.sort((a, b) => a.generation - b.generation || (a.birth_year ?? 0) - (b.birth_year ?? 0));
     const center = props.map.latLngToContainerPoint([g[0].latitude, g[0].longitude]);
-    const step = (hovered ? 26 : 12) * zoomFactor;
-    const points = [];
     g.forEach((p, i) => {
-      const r = step * Math.sqrt(i + 0.6);
+      const r = 11 * Math.sqrt(i + 0.6);
       const a = i * 2.39996; // angle d'or
-      const ll = props.map.containerPointToLatLng(L.point(center.x + r * Math.cos(a), center.y + r * Math.sin(a)));
-      offsets.set(p.id, ll);
-      points.push(ll);
+      offsets.set(p.id, props.map.containerPointToLatLng(L.point(center.x + r * Math.cos(a), center.y + r * Math.sin(a))));
     });
-    if (hovered || open) spreads.push({ key: k, center: L.latLng(g[0].latitude, g[0].longitude), points });
   }
-}
-
-// Survol d'une grappe ou d'un badge : elle s'écarte ; elle se referme un
-// moment après qu'on l'a quittée (le temps d'atteindre un point écarté).
-let unhoverTimer = null;
-function hoverPlace(key) {
-  clearTimeout(unhoverTimer);
-  if (hoveredPlace === key) return;
-  hoveredPlace = key;
-  draw({ refit: false });
-  // Sans survol d'un des points écartés dans la foulée : elle se referme.
-  unhoverTimer = setTimeout(() => { if (hoveredPlace === key) { hoveredPlace = null; draw({ refit: false }); } }, 1600);
-}
-function leavePlace() {
-  clearTimeout(unhoverTimer);
-  unhoverTimer = setTimeout(() => { if (hoveredPlace) { hoveredPlace = null; draw({ refit: false }); } }, 900);
 }
 const pos = (p) => offsets.get(p.id) || L.latLng(p.latitude, p.longitude);
 
@@ -345,14 +316,6 @@ async function draw({ refit = true, animate = refit } = {}) {
   }
   if (animate) grow(lines, list);
 
-  // « Pattes » : chaque point écarté reste relié à son vrai lieu.
-  for (const sp of spreads) {
-    for (const ll of sp.points) {
-      L.polyline([sp.center, ll], { color: '#64748b', weight: 1, opacity: 0.55, interactive: false }).addTo(layer);
-    }
-    L.circleMarker(sp.center, { radius: 2.5, color: '#475569', weight: 1, fillColor: '#475569', fillOpacity: 1, interactive: false }).addTo(layer);
-  }
-
   // Points : un par lieu, avec toutes les naissances de ce lieu.
   const places = new Map();
   for (const p of list.filter(placed)) {
@@ -397,12 +360,6 @@ async function draw({ refit = true, animate = refit } = {}) {
         btn.addEventListener('click', () => { branch.value = btn.dataset.branch; props.map.closePopup(); });
       });
     });
-    // Survol : sa grappe (ou son badge) s'écarte.
-    const shared = list.some((o) => o.id !== first.id && placed(o) && placeKey(o) === placeKey(first));
-    if (shared || isCluster) {
-      marker.on('mouseover', () => hoverPlace(placeKey(first)));
-      marker.on('mouseout', leavePlace);
-    }
     marker.bindTooltip(escapeHtml(isCluster ? `${shortPlace(first.birth_place)} : ${tc(':count ancêtre|:count ancêtres', group.length)}` : first.name), { direction: 'top', offset: [0, -6] });
   }
 
@@ -528,7 +485,6 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   alive = false;
-  clearTimeout(unhoverTimer);
   props.map.off('zoomend', onZoom);
   growTimers.forEach(clearTimeout);
   softenTiles(false);
