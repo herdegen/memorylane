@@ -259,8 +259,15 @@ function layoutTree(g) {
 }
 const pos = (p) => offsets.get(p.id) || L.latLng(p.latitude, p.longitude);
 
+// Centrer un lieu dans la partie visible de la carte (au-dessus du panneau).
+function flyToVisible(latlng, zoom) {
+  const below = (card.value?.offsetHeight || 0) + 24;
+  const target = props.map.unproject(props.map.project(latlng, zoom).add([0, below / 2]), zoom);
+  props.map.flyTo(target, zoom, { duration: 0.8 });
+}
+
 function focusOn(p) {
-  if (placed(p)) props.map.flyTo(pos(p), Math.max(props.map.getZoom(), 9), { duration: 0.8 });
+  if (placed(p)) flyToVisible(L.latLng(p.latitude, p.longitude), Math.max(props.map.getZoom(), 9));
   else toast.info(t('Lieu de naissance inconnu pour :name.', { name: p.name }));
 }
 
@@ -375,7 +382,7 @@ async function draw({ refit = true, animate = refit } = {}) {
     marker.on('popupopen', (e) => {
       e.popup.getElement()?.querySelector('[data-zoom]')?.addEventListener('click', () => {
         props.map.closePopup();
-        props.map.flyTo([first.latitude, first.longitude], SPREAD_ZOOM + 1, { duration: 0.8 });
+        flyToVisible(L.latLng(first.latitude, first.longitude), SPREAD_ZOOM + 1);
       });
       e.popup.getElement()?.querySelectorAll('[data-branch]').forEach((btn) => {
         btn.addEventListener('click', () => { branch.value = btn.dataset.branch; props.map.closePopup(); });
