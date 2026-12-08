@@ -3626,5 +3626,9 @@
     "Pas encore de lieu de naissance connu pour toi ou tes ancêtres : complète les lieux de naissance dans l’arbre.": "Todavía no hay lugar de nacimiento conocido para ti o tus antepasados: completa los lugares de nacimiento en el árbol.",
     "Ton lieu de naissance et ceux de tes ancêtres, reliés de génération en génération : une couleur par nom de famille, ou une seule branche jusqu’au plus ancien.": "Tu lugar de nacimiento y los de tus antepasados, unidos de generación en generación: un color por apellido, o una sola rama hasta el más antiguo.",
     "Tous mes ancêtres (:count lieux de naissance)": "Todos mis antepasados (:count lugares de nacimiento)",
-    "Une branche, de moi jusqu’à…": "Una rama, desde mí hasta…"
+    "Une branche, de moi jusqu’à…": "Una rama, desde mí hasta…",
+    "Côté": "Lado",
+    "Tout": "Todo",
+    "Côté paternel": "Lado paterno",
+    "Côté maternel": "Lado materno"
 }

@@ -3622,5 +3622,9 @@
     "Pas encore de lieu de naissance connu pour toi ou tes ancêtres : complète les lieux de naissance dans l’arbre.": "No known birthplace yet for you or your ancestors: add birthplaces in the family tree.",
     "Ton lieu de naissance et ceux de tes ancêtres, reliés de génération en génération : une couleur par nom de famille, ou une seule branche jusqu’au plus ancien.": "Your birthplace and your ancestors', linked generation by generation: one colour per surname, or a single branch up to the oldest ancestor.",
     "Tous mes ancêtres (:count lieux de naissance)": "All my ancestors (:count birthplaces)",
-    "Une branche, de moi jusqu’à…": "One branch, from me up to…"
+    "Une branche, de moi jusqu’à…": "One branch, from me up to…",
+    "Côté": "Side",
+    "Tout": "All",
+    "Côté paternel": "Father’s side",
+    "Côté maternel": "Mother’s side"
 }

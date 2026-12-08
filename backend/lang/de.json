@@ -3626,5 +3626,9 @@
     "Pas encore de lieu de naissance connu pour toi ou tes ancêtres : complète les lieux de naissance dans l’arbre.": "Noch kein bekannter Geburtsort für dich oder deine Vorfahren: Ergänze die Geburtsorte im Stammbaum.",
     "Ton lieu de naissance et ceux de tes ancêtres, reliés de génération en génération : une couleur par nom de famille, ou une seule branche jusqu’au plus ancien.": "Dein Geburtsort und die deiner Vorfahren, Generation für Generation verbunden: eine Farbe pro Familienname oder ein einzelner Zweig bis zum ältesten Vorfahren.",
     "Tous mes ancêtres (:count lieux de naissance)": "Alle meine Vorfahren (:count Geburtsorte)",
-    "Une branche, de moi jusqu’à…": "Ein Zweig, von mir bis …"
+    "Une branche, de moi jusqu’à…": "Ein Zweig, von mir bis …",
+    "Côté": "Seite",
+    "Tout": "Alle",
+    "Côté paternel": "Väterlicherseits",
+    "Côté maternel": "Mütterlicherseits"
 }

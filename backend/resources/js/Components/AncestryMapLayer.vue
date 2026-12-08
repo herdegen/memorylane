@@ -22,6 +22,21 @@
         </template>
 
         <template v-else-if="state === 'ready'">
+          <!-- Côté : tout, ou seulement les ancêtres de mon père / de ma mère -->
+          <div class="mt-2 inline-flex rounded-full border border-surface-200 p-0.5 text-sm" role="radiogroup" :aria-label="$t('Côté')">
+            <button
+              v-for="opt in sideOptions"
+              :key="opt.value ?? 'all'"
+              type="button"
+              role="radio"
+              :aria-checked="side === opt.value"
+              :disabled="opt.disabled"
+              class="rounded-full px-3 py-1 transition-colors disabled:opacity-40"
+              :class="side === opt.value ? 'bg-brand-600 text-white' : 'text-surface-700 hover:bg-surface-100'"
+              @click="side = opt.value"
+            >{{ opt.label }}</button>
+          </div>
+
           <!-- Toute l'ascendance, ou une seule branche jusqu'à un ancêtre -->
           <label class="mt-2 block text-xs font-medium text-surface-600" for="origins-branch">{{ $t('Afficher') }}</label>
           <select id="origins-branch" v-model="branch" class="form-input mt-1 text-sm">
@@ -68,8 +83,9 @@ import { useToast } from '@/Composables/useToast';
 const props = defineProps({
   map: { type: Object, required: true },
   initialBranch: { type: String, default: null },
+  initialSide: { type: String, default: null }, // 'pere' | 'mere' | null
 });
-const emit = defineEmits(['close', 'update:branch']);
+const emit = defineEmits(['close', 'update:branch', 'update:side']);
 const toast = useToast();
 
 const state = ref('loading');
@@ -78,13 +94,14 @@ const meId = ref(null);
 const pending = ref(0);
 const branch = ref(props.initialBranch);
 const surnameFilter = ref(null);
+const side = ref(['pere', 'mere'].includes(props.initialSide) ? props.initialSide : null);
 let layer = null;
 const card = ref(null);
 
 const byId = computed(() => new Map(people.value.map((p) => [p.id, p])));
 const placed = (p) => p && p.latitude !== null && p.longitude !== null;
-const placedCount = computed(() => people.value.filter(placed).length);
-const missingCount = computed(() => people.value.filter((p) => !placed(p)).length);
+const placedCount = computed(() => people.value.filter((p) => placed(p) && inSide(p)).length);
+const missingCount = computed(() => people.value.filter((p) => !placed(p) && inSide(p)).length);
 const pendingLabel = computed(() => tc(':count lieu est en cours de localisation : il apparaîtra sur la carte dans quelques minutes.|:count lieux sont en cours de localisation : ils apparaîtront sur la carte dans quelques minutes.', pending.value));
 
 // Nom de famille sans accents ni casse : « Eiselé » = « EISELE ».
@@ -103,7 +120,7 @@ const colorOf = (p) => colors.value.get(surnameKey(p?.surname)) || '#64748b';
 
 const legend = computed(() => {
   const counts = new Map();
-  for (const p of people.value) {
+  for (const p of people.value.filter(inSide)) {
     const k = surnameKey(p.surname);
     const e = counts.get(k) || { key: k, label: p.surname || t('Nom inconnu'), count: 0, gen: p.generation };
     e.count++;
@@ -113,9 +130,31 @@ const legend = computed(() => {
   return [...counts.values()].sort((a, b) => a.gen - b.gen || b.count - a.count).map((e) => ({ ...e, color: colors.value.get(e.key) }));
 });
 
+// Ancêtres d'une fiche (elle comprise).
+function ancestorsOf(id, acc = new Set()) {
+  const p = byId.value.get(id);
+  if (!p || acc.has(id)) return acc;
+  acc.add(id);
+  for (const parent of [p.father_id, p.mother_id]) if (parent) ancestorsOf(parent, acc);
+  return acc;
+}
+const me = computed(() => byId.value.get(meId.value));
+// Côté choisi : moi et les ancêtres de mon père ou de ma mère ; sinon tout.
+const sideSet = computed(() => {
+  const parentId = side.value === 'pere' ? me.value?.father_id : side.value === 'mere' ? me.value?.mother_id : null;
+  if (!side.value || !parentId) return null;
+  return ancestorsOf(parentId, new Set([meId.value]));
+});
+const inSide = (p) => !sideSet.value || sideSet.value.has(p.id);
+const sideOptions = computed(() => [
+  { value: null, label: t('Tout') },
+  { value: 'pere', label: t('Côté paternel'), disabled: !me.value?.father_id },
+  { value: 'mere', label: t('Côté maternel'), disabled: !me.value?.mother_id },
+]);
+
 // Ancêtres les plus hauts : sans parent connu dans la liste.
 const tops = computed(() => people.value
-  .filter((p) => p.id !== meId.value && !p.father_id && !p.mother_id)
+  .filter((p) => p.id !== meId.value && !p.father_id && !p.mother_id && inSide(p))
   .sort((a, b) => b.generation - a.generation || (a.birth_year ?? 9999) - (b.birth_year ?? 9999)));
 const years = (p) => [p.birth_year, p.death_year].filter(Boolean).join('-');
 const topLabel = (p) => `${p.name}${years(p) ? ` (${years(p)})` : ''} · ${tc(':count génération|:count générations', p.generation)}`;
@@ -140,9 +179,9 @@ function pathTo(topId) {
 const shown = computed(() => {
   if (branch.value) return new Set(pathTo(branch.value));
   if (surnameFilter.value) {
-    return new Set(people.value.filter((p) => p.id === meId.value || surnameKey(p.surname) === surnameFilter.value).map((p) => p.id));
+    return new Set(people.value.filter((p) => inSide(p) && (p.id === meId.value || surnameKey(p.surname) === surnameFilter.value)).map((p) => p.id));
   }
-  return new Set(people.value.map((p) => p.id));
+  return new Set(people.value.filter(inSide).map((p) => p.id));
 });
 
 // Premiers ancêtres situés en remontant depuis un parent (un parent sans lieu
@@ -203,6 +242,13 @@ async function draw() {
   if (pts.length) props.map.fitBounds(L.latLngBounds(pts), { maxZoom: 10, paddingTopLeft: [24, 72], paddingBottomRight: [24, below] });
 }
 
+watch(side, (v) => {
+  // Une branche ou une lignée hors du côté choisi n'a plus de sens.
+  if (branch.value && !inSide(byId.value.get(branch.value) || {})) branch.value = null;
+  if (surnameFilter.value && !legend.value.some((l) => l.key === surnameFilter.value)) surnameFilter.value = null;
+  emit('update:side', v);
+  if (state.value === 'ready') draw();
+});
 watch([branch, surnameFilter], () => {
   if (branch.value) surnameFilter.value = null;
   emit('update:branch', branch.value);

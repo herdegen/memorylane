@@ -249,7 +249,9 @@
           v-if="originsMode && leafletMap"
           :map="leafletMap"
           :initial-branch="originsBranch"
+          :initial-side="originsSide"
           @update:branch="setOriginsBranch"
+          @update:side="setOriginsSide"
           @close="exitOriginsMode"
         />
 
@@ -796,6 +798,7 @@ const toggleTimeMode = () => (timeMode.value ? exitTimeMode() : enterTimeMode())
 // prêtée au calque, on la retrouve en sortant) ; les deux s'excluent.
 const originsMode = ref(false);
 const originsBranch = ref(urlParams.get('branche') || null);
+const originsSide = ref(urlParams.get('cote') || null);
 let beforeOrigins = null;
 
 function enterOriginsMode() {
@@ -827,12 +830,19 @@ function setOriginsBranch(value) {
   syncOriginsUrl();
 }
 
+function setOriginsSide(value) {
+  originsSide.value = value;
+  syncOriginsUrl();
+}
+
 function syncOriginsUrl() {
   const url = new URL(window.location.href);
   url.searchParams.delete('origines');
   url.searchParams.delete('branche');
+  url.searchParams.delete('cote');
   if (originsMode.value) {
     url.searchParams.set('origines', '1');
+    if (originsSide.value) url.searchParams.set('cote', originsSide.value);
     if (originsBranch.value) url.searchParams.set('branche', originsBranch.value);
   }
   window.history.replaceState(window.history.state, '', url);
