@@ -47,7 +47,20 @@
             </optgroup>
           </select>
 
-          <p class="mt-1 text-xs text-surface-500">{{ $t('Touche un point ou un fil pour ne voir que cette branche et ses ancêtres.') }}</p>
+          <!-- Branche choisie : la chaîne de moi jusqu'à l'ancêtre ; un nom = centrer la carte sur lui -->
+          <div v-if="branch && chain.length > 1" class="mt-2 flex flex-wrap items-center gap-1 text-xs">
+            <template v-for="(p, i) in chain" :key="p.id">
+              <span v-if="i" class="text-surface-400" aria-hidden="true">→</span>
+              <button
+                type="button"
+                class="rounded-full border px-2 py-0.5 hover:bg-surface-100"
+                :class="placed(p) ? 'border-surface-200 text-surface-800' : 'border-dashed border-surface-300 text-surface-500'"
+                :title="placed(p) ? p.birth_place : $t('Lieu de naissance inconnu')"
+                @click="focusOn(p)"
+              >{{ p.first_name || p.name }}</button>
+            </template>
+          </div>
+          <p v-else class="mt-1 text-xs text-surface-500">{{ $t('Touche un point ou un fil pour ne voir que cette branche et ses ancêtres.') }}</p>
 
           <!-- Légende : une couleur par nom de famille ; un nom = sa lignée -->
           <div class="mt-2 flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
@@ -185,6 +198,38 @@ function pathTo(topId) {
   return path.reverse();
 }
 
+const chain = computed(() => (branch.value ? pathTo(branch.value).map((id) => byId.value.get(id)).filter(Boolean) : []));
+
+// Position affichée : dans une branche, deux personnes nées au même endroit
+// (« Paris » et « Paris-Xème » tombent au même point) sont écartées de
+// quelques pixels autour du lieu, pour qu'on voie le chemin passer par chacune.
+let offsets = new Map();
+function computeOffsets(list) {
+  offsets = new Map();
+  if (!branch.value) return;
+  const groups = new Map();
+  for (const p of list.filter(placed)) {
+    const k = `${p.latitude},${p.longitude}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(p);
+  }
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    g.sort((a, b) => a.generation - b.generation);
+    const center = props.map.latLngToContainerPoint([g[0].latitude, g[0].longitude]);
+    g.forEach((p, i) => {
+      const angle = (2 * Math.PI * i) / g.length - Math.PI / 2;
+      offsets.set(p.id, props.map.containerPointToLatLng(L.point(center.x + 16 * Math.cos(angle), center.y + 16 * Math.sin(angle))));
+    });
+  }
+}
+const pos = (p) => offsets.get(p.id) || L.latLng(p.latitude, p.longitude);
+
+function focusOn(p) {
+  if (placed(p)) props.map.flyTo(pos(p), Math.max(props.map.getZoom(), 9), { duration: 0.8 });
+  else toast.info(t('Lieu de naissance inconnu pour :name.', { name: p.name }));
+}
+
 // Fiches montrées : tout, une branche, ou une lignée (un nom de famille, et moi).
 const shown = computed(() => {
   // Branche : le chemin de moi jusqu'à l'ancêtre, puis toute son ascendance.
@@ -206,20 +251,27 @@ function placedAbove(id, set, depth = 0) {
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-async function draw() {
+async function draw({ refit = true } = {}) {
   // Le panneau doit être affiché pour qu'on sache quelle place il prend.
   await nextTick();
   if (layer) layer.remove();
   layer = L.layerGroup().addTo(props.map);
   const set = shown.value;
   const list = people.value.filter((p) => set.has(p.id));
+  if (refit) {
+    const pts0 = list.filter(placed).map((p) => [p.latitude, p.longitude]);
+    props.map.invalidateSize();
+    const below0 = (card.value?.offsetHeight || 0) + 24;
+    if (pts0.length) props.map.fitBounds(L.latLngBounds(pts0), { maxZoom: 10, paddingTopLeft: [24, 72], paddingBottomRight: [24, below0], animate: false });
+  }
+  computeOffsets(list);
 
   // Fils : de chaque enfant situé vers ses premiers ancêtres situés, à la couleur de leur nom.
   for (const child of list.filter(placed)) {
     for (const pid of [child.father_id, child.mother_id].filter(Boolean)) {
       for (const parent of placedAbove(pid, set)) {
-        if (parent.latitude === child.latitude && parent.longitude === child.longitude) continue;
-        L.polyline([[child.latitude, child.longitude], [parent.latitude, parent.longitude]], {
+        if (pos(parent).equals(pos(child))) continue;
+        L.polyline([pos(child), pos(parent)], {
           color: colorOf(parent), weight: 3, opacity: 0.8, dashArray: pid === parent.id ? null : '6 6',
         })
           .bindTooltip(escapeHtml(parent.name), { sticky: true })
@@ -232,7 +284,8 @@ async function draw() {
   // Points : un par lieu, avec toutes les naissances de ce lieu.
   const places = new Map();
   for (const p of list.filter(placed)) {
-    const k = `${p.latitude},${p.longitude}`;
+    // Dans une branche, chacun son point (écarté) ; sinon un point par lieu.
+    const k = offsets.has(p.id) ? p.id : `${p.latitude},${p.longitude}`;
     if (!places.has(k)) places.set(k, []);
     places.get(k).push(p);
   }
@@ -240,7 +293,7 @@ async function draw() {
     group.sort((a, b) => a.generation - b.generation);
     const first = group[0];
     const isMe = group.some((p) => p.id === meId.value);
-    const marker = L.circleMarker([first.latitude, first.longitude], {
+    const marker = L.circleMarker(pos(first), {
       radius: isMe ? 10 : Math.min(6 + group.length, 12),
       color: '#ffffff', weight: 2, fillColor: colorOf(first), fillOpacity: 0.95,
     }).addTo(layer);
@@ -255,12 +308,10 @@ async function draw() {
     marker.bindTooltip(escapeHtml(group.length > 1 ? `${first.name} + ${group.length - 1}` : first.name), { direction: 'top', offset: [0, -6] });
   }
 
-  const pts = list.filter(placed).map((p) => [p.latitude, p.longitude]);
-  props.map.invalidateSize();
-  // Cadrage sur les points, au-dessus du panneau (qui couvre le bas de la carte).
-  const below = (card.value?.offsetHeight || 0) + 24;
-  if (pts.length) props.map.fitBounds(L.latLngBounds(pts), { maxZoom: 10, paddingTopLeft: [24, 72], paddingBottomRight: [24, below] });
 }
+
+// Les écarts sont en pixels : à refaire quand on zoome (sans recadrer).
+const onZoom = () => { if (state.value === 'ready' && branch.value) draw({ refit: false }); };
 
 watch(side, (v) => {
   // Une branche ou une lignée hors du côté choisi n'a plus de sens.
@@ -277,6 +328,7 @@ watch([branch, surnameFilter], () => {
 watch(surnameFilter, (v) => { if (v) branch.value = null; });
 
 onMounted(async () => {
+  props.map.on('zoomend', onZoom);
   try {
     const { data } = await axios.get('/map/origins');
     people.value = data.people || [];
@@ -292,6 +344,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  props.map.off('zoomend', onZoom);
   if (layer) layer.remove();
 });
 </script>

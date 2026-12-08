@@ -3632,5 +3632,7 @@
     "Côté paternel": "Lado paterno",
     "Côté maternel": "Lado materno",
     "Touche un point ou un fil pour ne voir que cette branche et ses ancêtres.": "Toca un punto o un hilo para ver solo esa rama y sus antepasados.",
-    "Voir sa branche": "Ver su rama"
+    "Voir sa branche": "Ver su rama",
+    "Lieu de naissance inconnu": "Lugar de nacimiento desconocido",
+    "Lieu de naissance inconnu pour :name.": "Lugar de nacimiento desconocido para :name."
 }

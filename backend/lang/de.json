@@ -3632,5 +3632,7 @@
     "Côté paternel": "Väterlicherseits",
     "Côté maternel": "Mütterlicherseits",
     "Touche un point ou un fil pour ne voir que cette branche et ses ancêtres.": "Tippe auf einen Punkt oder eine Linie, um nur diesen Zweig und seine Vorfahren zu sehen.",
-    "Voir sa branche": "Diesen Zweig zeigen"
+    "Voir sa branche": "Diesen Zweig zeigen",
+    "Lieu de naissance inconnu": "Geburtsort unbekannt",
+    "Lieu de naissance inconnu pour :name.": "Geburtsort von :name unbekannt."
 }

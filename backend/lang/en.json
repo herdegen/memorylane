@@ -3628,5 +3628,7 @@
     "Côté paternel": "Father’s side",
     "Côté maternel": "Mother’s side",
     "Touche un point ou un fil pour ne voir que cette branche et ses ancêtres.": "Tap a point or a line to see only that branch and its ancestors.",
-    "Voir sa branche": "See this branch"
+    "Voir sa branche": "See this branch",
+    "Lieu de naissance inconnu": "Unknown birthplace",
+    "Lieu de naissance inconnu pour :name.": "Unknown birthplace for :name."
 }
