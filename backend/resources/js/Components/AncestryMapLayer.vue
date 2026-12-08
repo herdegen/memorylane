@@ -41,10 +41,13 @@
           <label class="mt-2 block text-xs font-medium text-surface-600" for="origins-branch">{{ $t('Afficher') }}</label>
           <select id="origins-branch" v-model="branch" class="form-input mt-1 text-sm">
             <option :value="null">{{ $t('Tous mes ancêtres (:count lieux de naissance)', { count: placedCount }) }}</option>
+            <option v-if="branch && !tops.some((t) => t.id === branch)" :value="branch">{{ $t('Branche de :name', { name: byId.get(branch)?.name || '' }) }}</option>
             <optgroup :label="$t('Une branche, de moi jusqu’à…')">
               <option v-for="top in tops" :key="top.id" :value="top.id">{{ topLabel(top) }}</option>
             </optgroup>
           </select>
+
+          <p class="mt-1 text-xs text-surface-500">{{ $t('Touche un point ou un fil pour ne voir que cette branche et ses ancêtres.') }}</p>
 
           <!-- Légende : une couleur par nom de famille ; un nom = sa lignée -->
           <div class="mt-2 flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
@@ -177,7 +180,8 @@ function pathTo(topId) {
 
 // Fiches montrées : tout, une branche, ou une lignée (un nom de famille, et moi).
 const shown = computed(() => {
-  if (branch.value) return new Set(pathTo(branch.value));
+  // Branche : le chemin de moi jusqu'à l'ancêtre, puis toute son ascendance.
+  if (branch.value) return new Set([...pathTo(branch.value), ...ancestorsOf(branch.value)]);
   if (surnameFilter.value) {
     return new Set(people.value.filter((p) => inSide(p) && (p.id === meId.value || surnameKey(p.surname) === surnameFilter.value)).map((p) => p.id));
   }
@@ -210,7 +214,10 @@ async function draw() {
         if (parent.latitude === child.latitude && parent.longitude === child.longitude) continue;
         L.polyline([[child.latitude, child.longitude], [parent.latitude, parent.longitude]], {
           color: colorOf(parent), weight: 3, opacity: 0.8, dashArray: pid === parent.id ? null : '6 6',
-        }).addTo(layer);
+        })
+          .bindTooltip(escapeHtml(parent.name), { sticky: true })
+          .on('click', () => { branch.value = parent.id; })
+          .addTo(layer);
       }
     }
   }
@@ -230,8 +237,14 @@ async function draw() {
       radius: isMe ? 10 : Math.min(6 + group.length, 12),
       color: '#ffffff', weight: 2, fillColor: colorOf(first), fillOpacity: 0.95,
     }).addTo(layer);
-    const rows = group.map((p) => `<li><a href="/people/${p.id}" class="font-semibold">${escapeHtml(p.name)}</a>${years(p) ? ` <span style="opacity:.7">(${years(p)})</span>` : ''}</li>`).join('');
-    marker.bindPopup(`<div style="min-width:180px"><div style="font-weight:600;margin-bottom:4px">${escapeHtml(first.birth_place)}</div><ul style="margin:0;padding-left:16px">${rows}</ul></div>`);
+    const label = escapeHtml(t('Voir sa branche'));
+    const rows = group.map((p) => `<li style="margin:2px 0"><a href="/people/${p.id}" class="font-semibold">${escapeHtml(p.name)}</a>${years(p) ? ` <span style="opacity:.7">(${years(p)})</span>` : ''}${p.id === meId.value ? '' : `<br><button type="button" data-branch="${p.id}" style="font-size:12px;color:#b45309;text-decoration:underline">${label}</button>`}</li>`).join('');
+    marker.bindPopup(`<div style="min-width:190px"><div style="font-weight:600;margin-bottom:4px">${escapeHtml(first.birth_place)}</div><ul style="margin:0;padding-left:16px">${rows}</ul></div>`);
+    marker.on('popupopen', (e) => {
+      e.popup.getElement()?.querySelectorAll('[data-branch]').forEach((btn) => {
+        btn.addEventListener('click', () => { branch.value = btn.dataset.branch; props.map.closePopup(); });
+      });
+    });
     marker.bindTooltip(escapeHtml(group.length > 1 ? `${first.name} + ${group.length - 1}` : first.name), { direction: 'top', offset: [0, -6] });
   }
 

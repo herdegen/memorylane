@@ -24,7 +24,7 @@
     "Autres histoires": "Other stories",
     "Avec leurs conjoints (mari, femme, compagnon)": "Including their partners (husband, wife, partner)",
     "Branche": "Branch",
-    "Branche de :name": ":name's branch",
+    "Branche de :name": "Branch of :name",
     "Branche de la famille": "Family branch",
     "C’est réglé": "Resolved",
     "Ce paragraphe a été modifié depuis : rétablissez la version voulue depuis le document.": "This paragraph has changed since: restore the version you want from the document.",
@@ -3626,5 +3626,7 @@
     "Côté": "Side",
     "Tout": "All",
     "Côté paternel": "Father’s side",
-    "Côté maternel": "Mother’s side"
+    "Côté maternel": "Mother’s side",
+    "Touche un point ou un fil pour ne voir que cette branche et ses ancêtres.": "Tap a point or a line to see only that branch and its ancestors.",
+    "Voir sa branche": "See this branch"
 }
