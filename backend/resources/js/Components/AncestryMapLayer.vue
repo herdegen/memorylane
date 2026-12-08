@@ -213,6 +213,7 @@ const CLUSTER_MIN = 4;   // à partir de 4 naissances au même lieu : un badge
 const SPREAD_ZOOM = 11;  // zoom « ville » : le badge s'ouvre en mini-arbre
 const ROW = 22;          // écart vertical entre deux générations (px)
 const COL = 20;          // écart horizontal dans une génération (px)
+const SEPARATE_ZOOM = 9;  // à partir du zoom régional, les lieux voisins s'écartent
 function computeOffsets(list) {
   offsets = new Map();
   clustered = new Set();
@@ -222,26 +223,79 @@ function computeOffsets(list) {
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(p);
   }
-  const open = props.map.getZoom() >= SPREAD_ZOOM;
+  const zoom = props.map.getZoom();
+  const open = zoom >= SPREAD_ZOOM;
+  // Un bloc par lieu : son mini-arbre, son badge ou son point, avec sa
+  // place (positions relatives au lieu, en pixels) et son encombrement.
+  const blocks = [];
   for (const g of groups.values()) {
-    if (g.length < 2) continue;
-    // Lieu très peuplé, vu de loin : un seul badge (pas d'arbre ni de
-    // fils internes) ; il s'ouvre en zoomant au niveau de la ville.
+    const center = props.map.latLngToContainerPoint([g[0].latitude, g[0].longitude]);
     if (g.length >= CLUSTER_MIN && !open) {
+      // Lieu très peuplé, vu de loin : un seul badge (pas d'arbre ni de
+      // fils internes) ; il s'ouvre en zoomant au niveau de la ville.
       g.forEach((p) => clustered.add(p.id));
+      const w = 34 + shortPlace(g[0].birth_place).length * 7;
+      blocks.push({ center, people: g, rel: new Map(g.map((p) => [p.id, L.point(0, 0)])), box: [-14, -14, w - 14, 14] });
       continue;
     }
-    layoutTree(g);
+    const rel = g.length > 1 ? layoutTree(g) : new Map([[g[0].id, L.point(0, 0)]]);
+    const xs = [...rel.values()].map((v) => v.x);
+    const ys = [...rel.values()].map((v) => v.y);
+    const R = 9; // rayon d'un point + marge
+    blocks.push({ center, people: g, rel, box: [Math.min(...xs) - R, Math.min(...ys) - R, Math.max(...xs) + R, Math.max(...ys) + R] });
+  }
+  // Lieux voisins sans lien (Cocheren, Farébersviller, Forbach…) : leurs
+  // blocs qui se chevauchent sont écartés juste ce qu'il faut.
+  if (zoom >= SEPARATE_ZOOM && blocks.length > 1) separate(blocks);
+  for (const b of blocks) {
+    for (const p of b.people) {
+      const r = b.rel.get(p.id);
+      const moved = b.shift || L.point(0, 0);
+      if (r.x === 0 && r.y === 0 && moved.x === 0 && moved.y === 0) continue;
+      offsets.set(p.id, props.map.containerPointToLatLng(L.point(b.center.x + moved.x + r.x, b.center.y + moved.y + r.y)));
+    }
+  }
+}
+
+// Écarte les blocs qui se chevauchent (rectangles en pixels), en
+// partageant le déplacement entre les deux, par petites passes.
+function separate(blocks) {
+  const GAP = 6;
+  blocks.forEach((b) => { b.shift = L.point(0, 0); });
+  const rect = (b) => [b.center.x + b.shift.x + b.box[0], b.center.y + b.shift.y + b.box[1], b.center.x + b.shift.x + b.box[2], b.center.y + b.shift.y + b.box[3]];
+  for (let pass = 0; pass < 40; pass++) {
+    let moved = false;
+    for (let i = 0; i < blocks.length; i++) {
+      for (let j = i + 1; j < blocks.length; j++) {
+        const a = rect(blocks[i]);
+        const c = rect(blocks[j]);
+        const ox = Math.min(a[2], c[2]) - Math.max(a[0], c[0]) + GAP;
+        const oy = Math.min(a[3], c[3]) - Math.max(a[1], c[1]) + GAP;
+        if (ox <= 0 || oy <= 0) continue;
+        moved = true;
+        // Sur l'axe où le chevauchement est le plus petit, chacun recule de moitié.
+        if (ox < oy) {
+          const dir = (a[0] + a[2]) <= (c[0] + c[2]) ? -1 : 1;
+          blocks[i].shift = blocks[i].shift.add([dir * ox / 2, 0]);
+          blocks[j].shift = blocks[j].shift.add([-dir * ox / 2, 0]);
+        } else {
+          const dir = (a[1] + a[3]) <= (c[1] + c[3]) ? -1 : 1;
+          blocks[i].shift = blocks[i].shift.add([0, dir * oy / 2]);
+          blocks[j].shift = blocks[j].shift.add([0, -dir * oy / 2]);
+        }
+      }
+    }
+    if (!moved) break;
   }
 }
 
 // Mini-arbre d'un lieu : rangées par génération, de la plus jeune (en bas)
 // à la plus ancienne (en haut) ; dans une rangée, chacun au-dessus de ses
-// enfants du même lieu, sinon par ordre de naissance.
+// enfants du même lieu, sinon par ordre de naissance. Positions relatives au lieu.
 function layoutTree(g) {
-  const center = props.map.latLngToContainerPoint([g[0].latitude, g[0].longitude]);
   const gens = [...new Set(g.map((p) => p.generation))].sort((a, b) => a - b);
   const x = new Map();
+  const rel = new Map();
   gens.forEach((gen, r) => {
     const row = g.filter((p) => p.generation === gen);
     const key = (p) => {
@@ -254,8 +308,9 @@ function layoutTree(g) {
     row.sort((a, b) => { const ka = key(a); const kb = key(b); return ka[0] - kb[0] || ka[1] - kb[1]; });
     row.forEach((p, i) => x.set(p.id, (i - (row.length - 1) / 2) * COL));
     const y = ((gens.length - 1) / 2 - r) * ROW;
-    row.forEach((p) => offsets.set(p.id, props.map.containerPointToLatLng(L.point(center.x + x.get(p.id), center.y + y))));
+    row.forEach((p) => rel.set(p.id, L.point(x.get(p.id), y)));
   });
+  return rel;
 }
 const pos = (p) => offsets.get(p.id) || L.latLng(p.latitude, p.longitude);
 
