@@ -265,9 +265,16 @@ function placedAbove(id, set, depth = 0) {
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Dessins asynchrones : seul le dernier demandé compte, et rien après la
+// sortie du mode (sinon un calque orphelin reste sur la carte).
+let drawSeq = 0;
+let alive = true;
+let fitting = false;
 async function draw({ refit = true, animate = refit } = {}) {
+  const seq = ++drawSeq;
   // Le panneau doit être affiché pour qu'on sache quelle place il prend.
   await nextTick();
+  if (!alive || seq !== drawSeq) return;
   if (layer) layer.remove();
   layer = L.layerGroup().addTo(props.map);
   const set = shown.value;
@@ -276,7 +283,11 @@ async function draw({ refit = true, animate = refit } = {}) {
     const pts0 = list.filter(placed).map((p) => [p.latitude, p.longitude]);
     props.map.invalidateSize();
     const below0 = (card.value?.offsetHeight || 0) + 24;
+    // Recadrage : le zoom qu'il déclenche ne doit pas relancer un dessin
+    // (il effacerait celui-ci et son animation).
+    fitting = true;
     if (pts0.length) props.map.fitBounds(L.latLngBounds(pts0), { maxZoom: 10, paddingTopLeft: [24, 72], paddingBottomRight: [24, below0], animate: false });
+    fitting = false;
   }
   computeOffsets(list);
 
@@ -438,7 +449,7 @@ function softenTiles(on) {
 watch(isDark, () => softenTiles(true));
 
 // Les écarts sont en pixels : à refaire quand on zoome (sans recadrer).
-const onZoom = () => { if (state.value === 'ready') draw({ refit: false }); };
+const onZoom = () => { if (state.value === 'ready' && !fitting) draw({ refit: false }); };
 
 watch(side, (v) => {
   // Une branche ou une lignée hors du côté choisi n'a plus de sens.
@@ -459,6 +470,7 @@ onMounted(async () => {
   softenTiles(true);
   try {
     const { data } = await axios.get('/map/origins');
+    if (!alive) return;
     people.value = data.people || [];
     meId.value = data.me;
     pending.value = Number(data.pending_places) || 0;
@@ -472,6 +484,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  alive = false;
   props.map.off('zoomend', onZoom);
   growTimers.forEach(clearTimeout);
   softenTiles(false);
