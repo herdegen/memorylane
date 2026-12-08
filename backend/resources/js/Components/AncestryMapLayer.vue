@@ -262,7 +262,7 @@ function computeOffsets(list) {
   for (const b of blocks) {
     const moved0 = b.shift || L.point(0, 0);
     if (b.people.length > 1 && !clustered.has(b.people[0].id)) {
-      const edges = { left: b.center.x + moved0.x + b.box[0], right: b.center.x + moved0.x + b.box[2], row: ROW };
+      const edges = { left: b.center.x + moved0.x + b.box[0], right: b.center.x + moved0.x + b.box[2], row: ROW, lanes: {}, exits: {} };
       b.people.forEach((p) => treeEdges.set(p.id, edges));
     }
     for (const p of b.people) {
@@ -493,11 +493,19 @@ function route(child, parent, side) {
   // Sortie d'un mini-arbre : un demi-cran vers le haut ou le bas (dans le
   // couloir libre entre deux rangées), puis à l'horizontale jusqu'au bord de
   // l'arbre du côté de l'autre lieu. Renvoie les points, du nœud au bord.
+  // Chaque fil a son propre couloir : décalé de quelques pixels par fil
+  // déjà passé par le même couloir du même arbre (et sa propre sortie).
   const exit = (id, from, toward) => {
     const e = treeEdges.get(id);
     if (!e) return null;
-    const y = from.y + (toward.y < from.y ? -e.row / 2 : e.row / 2);
-    const x = toward.x < from.x ? e.left - 8 : e.right + 8;
+    const up = toward.y < from.y;
+    const left = toward.x < from.x;
+    const laneY = Math.round(from.y + (up ? -e.row / 2 : e.row / 2));
+    const k = (e.lanes[`${laneY}|${left}`] = (e.lanes[`${laneY}|${left}`] ?? -1) + 1);
+    const step = Math.min(5, e.row / 8);
+    const y = laneY + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * step;
+    const out = (e.exits[left ? 'l' : 'r'] = (e.exits[left ? 'l' : 'r'] ?? -1) + 1);
+    const x = left ? e.left - 8 - out * 5 : e.right + 8 + out * 5;
     return [L.point(from.x, y), L.point(x, y)].map((pt) => props.map.containerPointToLatLng(pt));
   };
   const out = exit(child.id, pa, pb);
