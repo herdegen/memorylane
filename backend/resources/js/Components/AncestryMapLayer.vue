@@ -209,6 +209,7 @@ const chain = computed(() => (branch.value ? pathTo(branch.value).map((id) => by
 // enfants nés au même endroit. Écarts en pixels, recalculés au zoom.
 let offsets = new Map();
 let clustered = new Set();
+let treeEdges = new Map(); // personne d'un mini-arbre → bords gauche/droit de l'arbre (px)
 const CLUSTER_MIN = 4;   // à partir de 4 naissances au même lieu : un badge
 const SPREAD_ZOOM = 11;  // zoom « ville » : le badge s'ouvre en mini-arbre
 const ROW = 22;          // écart vertical entre deux générations (px)
@@ -217,6 +218,7 @@ const SEPARATE_ZOOM = 9;  // à partir du zoom régional, les lieux voisins s'é
 function computeOffsets(list) {
   offsets = new Map();
   clustered = new Set();
+  treeEdges = new Map();
   const groups = new Map();
   for (const p of list.filter(placed)) {
     const k = `${p.latitude},${p.longitude}`;
@@ -248,6 +250,11 @@ function computeOffsets(list) {
   // blocs qui se chevauchent sont écartés juste ce qu'il faut.
   if (zoom >= SEPARATE_ZOOM && blocks.length > 1) separate(blocks);
   for (const b of blocks) {
+    const moved0 = b.shift || L.point(0, 0);
+    if (b.people.length > 1 && !clustered.has(b.people[0].id)) {
+      const edges = { left: b.center.x + moved0.x + b.box[0], right: b.center.x + moved0.x + b.box[2] };
+      b.people.forEach((p) => treeEdges.set(p.id, edges));
+    }
     for (const p of b.people) {
       const r = b.rel.get(p.id);
       const moved = b.shift || L.point(0, 0);
@@ -383,7 +390,7 @@ async function draw({ refit = true, animate = refit } = {}) {
         if (pos(parent).equals(pos(child))) continue;
         const g = parent.generation;
         const samePlace = parent.latitude === child.latitude && parent.longitude === child.longitude;
-        const line = L.polyline(samePlace ? [pos(child), pos(parent)] : arc(pos(child), pos(parent), pid === child.father_id ? 1 : -1), {
+        const line = L.polyline(samePlace ? [pos(child), pos(parent)] : route(child, parent, pid === child.father_id ? 1 : -1), {
           color: colorOf(parent),
           weight: samePlace ? 1.6 : Math.max(1.3, 4.6 - g * 0.32),
           opacity: Math.max(0.4, 0.92 - g * 0.04),
@@ -456,6 +463,25 @@ function dominantColor(group) {
   for (const p of group) n.set(surnameKey(p.surname), (n.get(surnameKey(p.surname)) || 0) + 1);
   const top = [...n.entries()].sort((a, b) => b[1] - a[1])[0][0];
   return colors.value.get(top) || '#64748b';
+}
+
+// Fil entre deux lieux : s'il part (ou arrive) d'un mini-arbre, il en sort
+// d'abord à l'horizontale par le côté tourné vers l'autre lieu, pour ne pas
+// traverser les autres points de l'arbre ; puis l'arc.
+function route(child, parent, side) {
+  const a = pos(child);
+  const b = pos(parent);
+  const pa = props.map.latLngToContainerPoint(a);
+  const pb = props.map.latLngToContainerPoint(b);
+  const exit = (id, from, toward) => {
+    const e = treeEdges.get(id);
+    if (!e) return null;
+    const x = toward.x < from.x ? e.left - 6 : e.right + 6;
+    return props.map.containerPointToLatLng(L.point(x, from.y));
+  };
+  const out = exit(child.id, pa, pb);
+  const inn = exit(parent.id, pb, pa);
+  return [...(out ? [a] : []), ...arc(out || a, inn || b, side), ...(inn ? [b] : [])];
 }
 
 // Arc entre deux points (courbe de Bézier quadratique, calculée en pixels) :
