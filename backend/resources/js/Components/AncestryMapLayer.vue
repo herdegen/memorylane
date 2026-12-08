@@ -8,7 +8,7 @@
         @keydown.esc="emit('close')"
       >
         <div class="flex items-center justify-between gap-2">
-          <p class="font-semibold text-surface-900">🌳 {{ $t('Mes origines') }}</p>
+          <p class="font-semibold text-surface-900">🌳 {{ $t('Mes origines') }}<span v-if="growingYear" class="ml-2 font-display text-brand-700 dark:text-brand-300 tabular-nums">{{ growingYear }}</span></p>
           <button type="button" class="text-surface-400 hover:text-surface-700 p-1" :aria-label="$t('Revenir à la carte')" @click="emit('close')">✕</button>
         </div>
 
@@ -95,6 +95,7 @@ import axios from 'axios';
 import { t, tc } from '@/i18n';
 import { apiError } from '@/utils/apiError';
 import { useToast } from '@/Composables/useToast';
+import { useTheme } from '@/Composables/useTheme';
 
 const props = defineProps({
   map: { type: Object, required: true },
@@ -103,6 +104,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'update:branch', 'update:side']);
 const toast = useToast();
+const { isDark } = useTheme();
 
 const state = ref('loading');
 const people = ref([]);
@@ -252,7 +254,7 @@ function placedAbove(id, set, depth = 0) {
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-async function draw({ refit = true } = {}) {
+async function draw({ refit = true, animate = refit } = {}) {
   // Le panneau doit être affiché pour qu'on sache quelle place il prend.
   await nextTick();
   if (layer) layer.remove();
@@ -267,20 +269,30 @@ async function draw({ refit = true } = {}) {
   }
   computeOffsets(list);
 
-  // Fils : de chaque enfant situé vers ses premiers ancêtres situés, à la couleur de leur nom.
+  // Fils : de chaque enfant situé vers ses premiers ancêtres situés, à la
+  // couleur de leur nom ; en arc (comme des racines), plus fins et plus
+  // pâles en remontant les générations.
+  const lines = [];
   for (const child of list.filter(placed)) {
     for (const pid of [child.father_id, child.mother_id].filter(Boolean)) {
       for (const parent of placedAbove(pid, set)) {
         if (pos(parent).equals(pos(child))) continue;
-        L.polyline([pos(child), pos(parent)], {
-          color: colorOf(parent), weight: 3, opacity: 0.8, dashArray: pid === parent.id ? null : '6 6',
+        const g = parent.generation;
+        const line = L.polyline(arc(pos(child), pos(parent), pid === child.father_id ? 1 : -1), {
+          color: colorOf(parent),
+          weight: Math.max(1.3, 4.6 - g * 0.32),
+          opacity: Math.max(0.4, 0.92 - g * 0.04),
+          dashArray: pid === parent.id ? null : '5 7',
+          lineCap: 'round',
         })
           .bindTooltip(escapeHtml(parent.name), { sticky: true })
           .on('click', () => { branch.value = parent.id; })
           .addTo(layer);
+        lines.push({ line, g, dashed: pid !== parent.id });
       }
     }
   }
+  if (animate) grow(lines, list);
 
   // Points : un par lieu, avec toutes les naissances de ce lieu.
   const places = new Map();
@@ -295,6 +307,7 @@ async function draw({ refit = true } = {}) {
     const first = group[0];
     const isMe = group.some((p) => p.id === meId.value);
     const marker = L.circleMarker(pos(first), {
+      className: `ml-origins-g${Math.min(first.generation, 30)}`,
       // Plus on remonte, plus le point est petit.
       radius: isMe ? 10 : Math.max(4, 8 - first.generation * 0.4),
       color: '#ffffff', weight: 2, fillColor: colorOf(first), fillOpacity: 0.95,
@@ -311,6 +324,79 @@ async function draw({ refit = true } = {}) {
   }
 
 }
+
+// Arc entre deux points (courbe de Bézier quadratique, calculée en pixels) :
+// le côté du père et celui de la mère se courbent en sens opposés.
+function arc(a, b, side) {
+  const pa = props.map.latLngToContainerPoint(a);
+  const pb = props.map.latLngToContainerPoint(b);
+  const dx = pb.x - pa.x;
+  const dy = pb.y - pa.y;
+  const bend = 0.18 * side;
+  const ctrl = L.point((pa.x + pb.x) / 2 - dy * bend, (pa.y + pb.y) / 2 + dx * bend);
+  const pts = [];
+  for (let i = 0; i <= 24; i++) {
+    const t = i / 24;
+    const x = (1 - t) ** 2 * pa.x + 2 * (1 - t) * t * ctrl.x + t ** 2 * pb.x;
+    const y = (1 - t) ** 2 * pa.y + 2 * (1 - t) * t * ctrl.y + t ** 2 * pb.y;
+    pts.push(props.map.containerPointToLatLng(L.point(x, y)));
+  }
+  return pts;
+}
+
+// L'arbre pousse depuis moi : génération après génération, les fils se
+// tracent et les points apparaissent, l'année du plus ancien défile.
+const growingYear = ref(null);
+let growTimers = [];
+function grow(lines, list) {
+  growTimers.forEach(clearTimeout);
+  growTimers = [];
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;
+  const STEP = 260;
+  const maxGen = Math.max(0, ...list.map((p) => p.generation));
+  const yearAt = (g) => list.filter((p) => p.generation === g && p.birth_year).reduce((m, p) => Math.min(m, p.birth_year), Infinity);
+  for (const { line, g, dashed } of lines) {
+    const el = line.getElement();
+    if (!el) continue;
+    if (dashed) {
+      el.style.opacity = '0';
+      growTimers.push(setTimeout(() => { el.style.transition = `opacity ${STEP * 2}ms ease`; el.style.opacity = ''; }, g * STEP));
+      continue;
+    }
+    const len = el.getTotalLength();
+    el.style.strokeDasharray = `${len}`;
+    el.style.strokeDashoffset = `${len}`;
+    growTimers.push(setTimeout(() => {
+      el.style.transition = `stroke-dashoffset ${STEP * 1.6}ms ease-out`;
+      el.style.strokeDashoffset = '0';
+      growTimers.push(setTimeout(() => { el.style.strokeDasharray = ''; el.style.transition = ''; }, STEP * 1.8));
+    }, (g - 1) * STEP));
+  }
+  const root = props.map.getPane('overlayPane');
+  for (let g = 0; g <= maxGen; g++) {
+    root.querySelectorAll(`.ml-origins-g${Math.min(g, 30)}`).forEach((el) => { el.style.opacity = '0'; });
+    growTimers.push(setTimeout(() => {
+      root.querySelectorAll(`.ml-origins-g${Math.min(g, 30)}`).forEach((el) => { el.style.transition = 'opacity 300ms ease'; el.style.opacity = ''; });
+      const y = yearAt(g);
+      if (Number.isFinite(y)) growingYear.value = y;
+    }, g * STEP));
+  }
+  growTimers.push(setTimeout(() => { growingYear.value = null; }, (maxGen + 2) * STEP + 600));
+}
+
+// Fond de carte adouci (tons d'archive) le temps du mode : les couleurs des
+// familles ressortent.
+function softenTiles(on) {
+  const pane = props.map.getPane('tilePane');
+  if (!pane) return;
+  pane.style.transition = 'filter 400ms ease';
+  pane.style.filter = on
+    ? (isDark.value ? 'saturate(0.35) brightness(0.8) contrast(0.95)' : 'saturate(0.3) sepia(0.28) brightness(1.04) contrast(0.88)')
+    : '';
+}
+
+watch(isDark, () => softenTiles(true));
 
 // Les écarts sont en pixels : à refaire quand on zoome (sans recadrer).
 const onZoom = () => { if (state.value === 'ready') draw({ refit: false }); };
@@ -331,6 +417,7 @@ watch(surnameFilter, (v) => { if (v) branch.value = null; });
 
 onMounted(async () => {
   props.map.on('zoomend', onZoom);
+  softenTiles(true);
   try {
     const { data } = await axios.get('/map/origins');
     people.value = data.people || [];
@@ -347,6 +434,8 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   props.map.off('zoomend', onZoom);
+  growTimers.forEach(clearTimeout);
+  softenTiles(false);
   if (layer) layer.remove();
 });
 </script>
