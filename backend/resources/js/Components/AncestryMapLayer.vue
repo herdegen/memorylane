@@ -204,12 +204,15 @@ const chain = computed(() => (branch.value ? pathTo(branch.value).map((id) => by
 
 // Position affichée : chaque personne a son point. Celles nées au même
 // endroit (une grande ville, ou un lieu connu seulement à la région ou au
-// pays) forment une petite grappe autour du lieu, en tournesol, au lieu de
-// s'empiler ; écarts en pixels, recalculés au zoom.
+// pays) sont rangées en mini-arbre autour du lieu : une rangée par
+// génération (la plus ancienne en haut), les parents au-dessus de leurs
+// enfants nés au même endroit. Écarts en pixels, recalculés au zoom.
 let offsets = new Map();
 let clustered = new Set();
 const CLUSTER_MIN = 4;   // à partir de 4 naissances au même lieu : un badge
-const SPREAD_ZOOM = 11;  // zoom « ville » : le badge s'ouvre en grappe
+const SPREAD_ZOOM = 11;  // zoom « ville » : le badge s'ouvre en mini-arbre
+const ROW = 22;          // écart vertical entre deux générations (px)
+const COL = 20;          // écart horizontal dans une génération (px)
 function computeOffsets(list) {
   offsets = new Map();
   clustered = new Set();
@@ -222,20 +225,37 @@ function computeOffsets(list) {
   const open = props.map.getZoom() >= SPREAD_ZOOM;
   for (const g of groups.values()) {
     if (g.length < 2) continue;
-    // Lieu très peuplé, vu de loin : un seul badge (pas de grappe ni de
+    // Lieu très peuplé, vu de loin : un seul badge (pas d'arbre ni de
     // fils internes) ; il s'ouvre en zoomant au niveau de la ville.
     if (g.length >= CLUSTER_MIN && !open) {
       g.forEach((p) => clustered.add(p.id));
       continue;
     }
-    g.sort((a, b) => a.generation - b.generation || (a.birth_year ?? 0) - (b.birth_year ?? 0));
-    const center = props.map.latLngToContainerPoint([g[0].latitude, g[0].longitude]);
-    g.forEach((p, i) => {
-      const r = 11 * Math.sqrt(i + 0.6);
-      const a = i * 2.39996; // angle d'or
-      offsets.set(p.id, props.map.containerPointToLatLng(L.point(center.x + r * Math.cos(a), center.y + r * Math.sin(a))));
-    });
+    layoutTree(g);
   }
+}
+
+// Mini-arbre d'un lieu : rangées par génération, de la plus jeune (en bas)
+// à la plus ancienne (en haut) ; dans une rangée, chacun au-dessus de ses
+// enfants du même lieu, sinon par ordre de naissance.
+function layoutTree(g) {
+  const center = props.map.latLngToContainerPoint([g[0].latitude, g[0].longitude]);
+  const gens = [...new Set(g.map((p) => p.generation))].sort((a, b) => a - b);
+  const x = new Map();
+  gens.forEach((gen, r) => {
+    const row = g.filter((p) => p.generation === gen);
+    const key = (p) => {
+      const kids = g.filter((c) => (c.father_id === p.id || c.mother_id === p.id) && x.has(c.id));
+      const kx = kids.length ? kids.reduce((s, c) => s + x.get(c.id), 0) / kids.length : Infinity;
+      // Le père à gauche, la mère à droite, autour de leur enfant.
+      const side = kids.some((c) => c.mother_id === p.id) ? 0.1 : 0;
+      return [kx + side, p.birth_year ?? 9999];
+    };
+    row.sort((a, b) => { const ka = key(a); const kb = key(b); return ka[0] - kb[0] || ka[1] - kb[1]; });
+    row.forEach((p, i) => x.set(p.id, (i - (row.length - 1) / 2) * COL));
+    const y = ((gens.length - 1) / 2 - r) * ROW;
+    row.forEach((p) => offsets.set(p.id, props.map.containerPointToLatLng(L.point(center.x + x.get(p.id), center.y + y))));
+  });
 }
 const pos = (p) => offsets.get(p.id) || L.latLng(p.latitude, p.longitude);
 
@@ -300,9 +320,10 @@ async function draw({ refit = true, animate = refit } = {}) {
       for (const parent of placedAbove(pid, set)) {
         if (pos(parent).equals(pos(child))) continue;
         const g = parent.generation;
-        const line = L.polyline(arc(pos(child), pos(parent), pid === child.father_id ? 1 : -1), {
+        const samePlace = parent.latitude === child.latitude && parent.longitude === child.longitude;
+        const line = L.polyline(samePlace ? [pos(child), pos(parent)] : arc(pos(child), pos(parent), pid === child.father_id ? 1 : -1), {
           color: colorOf(parent),
-          weight: Math.max(1.3, 4.6 - g * 0.32),
+          weight: samePlace ? 1.6 : Math.max(1.3, 4.6 - g * 0.32),
           opacity: Math.max(0.4, 0.92 - g * 0.04),
           dashArray: pid === parent.id ? null : '5 7',
           lineCap: 'round',
