@@ -3610,5 +3610,17 @@
     "Votre réponse": "Your answer",
     "Merci, c’est noté : on regarde ça de près": "Thank you, it’s noted: we’ll look into it",
     "Réponse retirée": "Answer removed",
-    "Qui sait ?": "Who knows?"
+    "Qui sait ?": "Who knows?",
+    ":count ancêtre sans lieu de naissance connu (pas sur la carte).|:count ancêtres sans lieu de naissance connu (pas sur la carte).": ":count ancestor with no known birthplace (not on the map).|:count ancestors with no known birthplace (not on the map).",
+    ":count lieu est en cours de localisation : il apparaîtra sur la carte dans quelques minutes.|:count lieux sont en cours de localisation : ils apparaîtront sur la carte dans quelques minutes.": ":count place is being located: it will appear on the map in a few minutes.|:count places are being located: they will appear on the map in a few minutes.",
+    "Afficher": "Show",
+    "Impossible de charger tes origines.": "Could not load your origins.",
+    "Mes origines": "My origins",
+    "Ne montrer que la lignée :name": "Show only the :name line",
+    "Nom inconnu": "Unknown name",
+    "On remonte l’arbre…": "Climbing the family tree…",
+    "Pas encore de lieu de naissance connu pour toi ou tes ancêtres : complète les lieux de naissance dans l’arbre.": "No known birthplace yet for you or your ancestors: add birthplaces in the family tree.",
+    "Ton lieu de naissance et ceux de tes ancêtres, reliés de génération en génération : une couleur par nom de famille, ou une seule branche jusqu’au plus ancien.": "Your birthplace and your ancestors', linked generation by generation: one colour per surname, or a single branch up to the oldest ancestor.",
+    "Tous mes ancêtres (:count lieux de naissance)": "All my ancestors (:count birthplaces)",
+    "Une branche, de moi jusqu’à…": "One branch, from me up to…"
 }

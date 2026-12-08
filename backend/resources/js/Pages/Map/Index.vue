@@ -116,6 +116,24 @@
             <p class="mt-1 text-xs text-surface-500">
               {{ $t('Naissances, mariages, lieux de vie et décès : chacun change de lieu à mi-chemin entre deux dates connues. Depuis 1990, mois par mois, avec les voyages en photos.') }}
             </p>
+
+            <!-- « Mes origines » : lieux de naissance de mes ancêtres, reliés
+                 par des fils d'une couleur par nom de famille. -->
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="originsMode"
+              @click="toggleOriginsMode"
+              class="mt-2 w-full flex items-center justify-between px-3 py-2 border border-surface-300 rounded-lg hover:bg-surface-50 transition-colors"
+            >
+              <span class="text-sm text-surface-700">🌳 {{ $t('Mes origines') }}</span>
+              <span :class="['relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors', originsMode ? 'bg-brand-600' : 'bg-surface-300']">
+                <span :class="['absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform', originsMode ? 'translate-x-4.5' : 'translate-x-0.5']"></span>
+              </span>
+            </button>
+            <p class="mt-1 text-xs text-surface-500">
+              {{ $t('Ton lieu de naissance et ceux de tes ancêtres, reliés de génération en génération : une couleur par nom de famille, ou une seule branche jusqu’au plus ancien.') }}
+            </p>
           </template>
         </div>
 
@@ -226,9 +244,30 @@
           @close="exitTimeMode"
         />
 
+        <!-- « Mes origines » : naissances des ancêtres et branches -->
+        <AncestryMapLayer
+          v-if="originsMode && leafletMap"
+          :map="leafletMap"
+          :initial-branch="originsBranch"
+          @update:branch="setOriginsBranch"
+          @close="exitOriginsMode"
+        />
+
         <!-- Téléphone, en haut à droite (le zoom Leaflet occupe le coin
              gauche) : « Dans le temps » d'un geste, et le panneau des filtres. -->
         <div class="md:hidden absolute top-3 right-3 z-[1001] flex items-center gap-2">
+          <button
+            v-if="!isFriends"
+            type="button"
+            @click="toggleOriginsMode"
+            class="w-10 h-10 inline-flex items-center justify-center rounded-full shadow-warm-md border backdrop-blur transition-colors text-lg"
+            :class="originsMode
+              ? 'bg-brand-600 border-brand-600 text-white'
+              : 'bg-white/90 border-surface-200 text-surface-700 dark:bg-surface-100/90'"
+            :aria-label="$t('Mes origines')"
+            :title="$t('Mes origines')"
+            :aria-pressed="originsMode"
+          ><span aria-hidden="true">🌳</span></button>
           <button
             v-if="!isFriends"
             type="button"
@@ -303,6 +342,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PeopleSegments from '@/Components/PeopleSegments.vue';
 import BottomSheet from '@/Components/BottomSheet.vue';
+import AncestryMapLayer from '@/Components/AncestryMapLayer.vue';
 import FamilyTimelinePlayer from '@/Components/FamilyTimelinePlayer.vue';
 import { useCircle } from '@/Composables/useCircle';
 import { formatMediaDate } from '@/utils/format';
@@ -402,7 +442,7 @@ const activeFilterCount = computed(() =>
   + selectedTags.value.length
   // Couche « où vit la famille » : active par défaut, la pastille signale
   // seulement qu'on l'a coupée (ou remplacée par « Dans le temps »).
-  + (heatmapEnabled.value || timeMode.value ? 0 : 1)
+  + (heatmapEnabled.value || timeMode.value || originsMode.value ? 0 : 1)
   + (selectedLocation.value ? 1 : 0));
 
 // Compteur du panneau : médias (et albums) placés sur la carte.
@@ -435,6 +475,7 @@ onMounted(async () => {
   // Lien de la lettre du dimanche ou d'une fiche (/map?temps=1…) : « Dans le
   // temps » d'emblée.
   if (!isFriends.value && urlParams.has('temps')) enterTimeMode();
+  else if (!isFriends.value && urlParams.has('origines')) enterOriginsMode();
 });
 
 onUnmounted(() => {
@@ -728,6 +769,7 @@ const toggleHeatmap = () => (heatmapEnabled.value ? hideHeatmap() : showHeatmap(
 // composant prend la carte (cadrage, calques animés, frise).
 function enterTimeMode() {
   if (timeMode.value || !map) return;
+  if (originsMode.value) exitOriginsMode();
   beforeTimeMode = { heat: heatmapEnabled.value, center: map.getCenter(), zoom: map.getZoom() };
   hideHeatmap();
   map.removeLayer(markersLayer);
@@ -749,6 +791,52 @@ function exitTimeMode() {
 }
 
 const toggleTimeMode = () => (timeMode.value ? exitTimeMode() : enterTimeMode());
+
+// « Mes origines » : même principe que « Dans le temps » (la carte est
+// prêtée au calque, on la retrouve en sortant) ; les deux s'excluent.
+const originsMode = ref(false);
+const originsBranch = ref(urlParams.get('branche') || null);
+let beforeOrigins = null;
+
+function enterOriginsMode() {
+  if (originsMode.value || !map) return;
+  if (timeMode.value) exitTimeMode();
+  beforeOrigins = { heat: heatmapEnabled.value, center: map.getCenter(), zoom: map.getZoom() };
+  hideHeatmap();
+  map.removeLayer(markersLayer);
+  originsMode.value = true;
+  syncOriginsUrl();
+  if (isMobile()) filtersOpen.value = false;
+}
+
+function exitOriginsMode() {
+  if (!originsMode.value) return;
+  originsMode.value = false;
+  syncOriginsUrl();
+  if (!map) return;
+  markersLayer.addTo(map);
+  if (beforeOrigins?.heat) showHeatmap();
+  if (beforeOrigins) map.setView(beforeOrigins.center, beforeOrigins.zoom);
+  beforeOrigins = null;
+}
+
+const toggleOriginsMode = () => (originsMode.value ? exitOriginsMode() : enterOriginsMode());
+
+function setOriginsBranch(value) {
+  originsBranch.value = value;
+  syncOriginsUrl();
+}
+
+function syncOriginsUrl() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('origines');
+  url.searchParams.delete('branche');
+  if (originsMode.value) {
+    url.searchParams.set('origines', '1');
+    if (originsBranch.value) url.searchParams.set('branche', originsBranch.value);
+  }
+  window.history.replaceState(window.history.state, '', url);
+}
 
 function setTimeFocus(value) {
   timeFocus.value = value;

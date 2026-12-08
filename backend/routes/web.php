@@ -326,6 +326,7 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::get('/nearby', [MapController::class, 'getNearbyMedia'])->name('nearby');
         Route::get('/heatmap', [MapController::class, 'heatmap'])->name('heatmap');
         Route::get('/heatmap/timeline', [MapController::class, 'heatmapTimeline'])->name('heatmapTimeline');
+        Route::get('/origins', [MapController::class, 'origins'])->name('origins');
     });
 
     // Album routes

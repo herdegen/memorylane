@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+
 use App\Models\Album;
 use App\Models\Household;
 use App\Models\Media;
@@ -9,6 +10,7 @@ use App\Models\Person;
 use App\Models\User;
 use App\Services\FamilyTimelineService;
 use App\Services\GenealogyService;
+use App\Services\GeocodeService;
 use App\Services\MediaService;
 use App\Support\ExternalHttp;
 use Illuminate\Http\Request;
@@ -205,6 +207,77 @@ class MapController extends Controller
             ] : null,
         ]);
     }
+
+    /**
+     * « Mes origines » : mes ancêtres (père, mère, et ainsi de suite en
+     * remontant) avec leur lieu de naissance, d'après le cache de géocodage
+     * seul (les lieux encore inconnus sont mis en file et comptés). Chaque
+     * fiche donne ses parents présents dans la liste : le navigateur trace les
+     * fils de l'enfant vers ses parents et les branches jusqu'aux plus anciens.
+     */
+    public function origins(GeocodeService $geocoder)
+    {
+        $user = auth()->user();
+        if ($user->mode() === Household::KIND_FRIENDS || ! $user->canSeeFamilyDirectory() || ! $user->person_id) {
+            return response()->json(['me' => null, 'people' => [], 'pending_places' => 0]);
+        }
+
+        $visible = Person::inContext($user)->where('in_family_directory', true);
+        $byId = [];
+        $generation = [$user->person_id => 0];
+        $frontier = [$user->person_id];
+        // Génération par génération (12 au plus : au-delà, l'arbre s'étiole).
+        for ($g = 0; $frontier !== [] && $g <= self::ORIGINS_MAX_GENERATIONS; $g++) {
+            $rows = (clone $visible)->whereIn('people.id', $frontier)
+                ->get(['people.id', 'people.name', 'first_name', 'last_name', 'maiden_name', 'gender', 'father_id', 'mother_id', 'birth_date', 'death_date', 'birth_place']);
+            $frontier = [];
+            foreach ($rows as $p) {
+                $byId[$p->id] = $p;
+                foreach ([$p->father_id, $p->mother_id] as $parent) {
+                    if ($parent && ! isset($generation[$parent])) {
+                        $generation[$parent] = $g + 1;
+                        $frontier[] = $parent;
+                    }
+                }
+            }
+        }
+
+        $coords = $geocoder->cachedCoordinatesMany(collect($byId)->pluck('birth_place')->filter(), $pending);
+        if ($pending) {
+            \App\Jobs\GeocodePendingPlaces::enqueue($pending);
+        }
+
+        $people = collect($byId)->map(function (Person $p) use ($byId, $generation, $coords) {
+            $place = trim((string) $p->birth_place);
+            $c = $place !== '' ? ($coords[$place] ?? null) : null;
+
+            return [
+                'id' => $p->id,
+                'name' => $p->name,
+                'first_name' => $p->first_name,
+                // Nom de famille de naissance : celui de la lignée (nom de jeune fille d'une femme).
+                'surname' => trim((string) ($p->maiden_name ?: $p->last_name)) ?: null,
+                'gender' => $p->gender,
+                'generation' => $generation[$p->id] ?? 0,
+                'birth_year' => $p->birth_date?->year,
+                'death_year' => $p->death_date?->year,
+                'birth_place' => $place !== '' ? $place : null,
+                'latitude' => $c['latitude'] ?? null,
+                'longitude' => $c['longitude'] ?? null,
+                'father_id' => isset($byId[$p->father_id]) ? $p->father_id : null,
+                'mother_id' => isset($byId[$p->mother_id]) ? $p->mother_id : null,
+            ];
+        })->values();
+
+        return response()->json([
+            'me' => $user->person_id,
+            'people' => $people,
+            'pending_places' => count($pending ?? []),
+        ]);
+    }
+
+    /** « Mes origines » : générations remontées au plus. */
+    public const ORIGINS_MAX_GENERATIONS = 14;
 
     /**
      * Fiches de SA famille (parents par le sang et leurs conjoints, plus sa

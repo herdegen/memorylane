@@ -1,0 +1,224 @@
+<template>
+  <!-- Par-dessus la carte : seuls les contrôles captent le pointeur. -->
+  <div class="pointer-events-none absolute inset-0 z-[1000]">
+    <div class="absolute inset-x-0 bottom-3 md:bottom-5 flex justify-center px-3">
+      <div
+        class="pointer-events-auto w-full max-w-xl rounded-2xl border border-surface-200 bg-white/95 p-3 shadow-warm-lg backdrop-blur dark:bg-surface-50/95"
+        @keydown.esc="emit('close')"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <p class="font-semibold text-surface-900">🌳 {{ $t('Mes origines') }}</p>
+          <button type="button" class="text-surface-400 hover:text-surface-700 p-1" :aria-label="$t('Revenir à la carte')" @click="emit('close')">✕</button>
+        </div>
+
+        <p v-if="state === 'loading'" class="mt-1 text-sm text-surface-600">{{ $t('On remonte l’arbre…') }}</p>
+
+        <template v-else-if="state === 'empty'">
+          <p class="mt-1 text-sm text-surface-600">
+            {{ $t('Pas encore de lieu de naissance connu pour toi ou tes ancêtres : complète les lieux de naissance dans l’arbre.') }}
+          </p>
+          <p v-if="pending" class="mt-1 text-xs text-surface-500">{{ pendingLabel }}</p>
+        </template>
+
+        <template v-else-if="state === 'ready'">
+          <!-- Toute l'ascendance, ou une seule branche jusqu'à un ancêtre -->
+          <label class="mt-2 block text-xs font-medium text-surface-600" for="origins-branch">{{ $t('Afficher') }}</label>
+          <select id="origins-branch" v-model="branch" class="form-input mt-1 text-sm">
+            <option :value="null">{{ $t('Tous mes ancêtres (:count lieux de naissance)', { count: placedCount }) }}</option>
+            <optgroup :label="$t('Une branche, de moi jusqu’à…')">
+              <option v-for="top in tops" :key="top.id" :value="top.id">{{ topLabel(top) }}</option>
+            </optgroup>
+          </select>
+
+          <!-- Légende : une couleur par nom de famille ; un nom = sa lignée -->
+          <div class="mt-2 flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+            <button
+              v-for="s in legend"
+              :key="s.key"
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs transition-opacity"
+              :class="[surnameFilter && surnameFilter !== s.key ? 'opacity-40' : '', surnameFilter === s.key ? 'border-surface-500' : 'border-surface-200']"
+              :title="$t('Ne montrer que la lignée :name', { name: s.label })"
+              @click="surnameFilter = surnameFilter === s.key ? null : s.key"
+            >
+              <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: s.color }" aria-hidden="true"></span>
+              {{ s.label }} <span class="text-surface-400">{{ s.count }}</span>
+            </button>
+          </div>
+
+          <p v-if="missingCount || pending" class="mt-2 text-xs text-surface-500">
+            <template v-if="missingCount">{{ tc(':count ancêtre sans lieu de naissance connu (pas sur la carte).|:count ancêtres sans lieu de naissance connu (pas sur la carte).', missingCount) }}</template>
+            <template v-if="pending"> {{ pendingLabel }}</template>
+          </p>
+        </template>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import L from '@/utils/leafletHeat';
+import axios from 'axios';
+import { t, tc } from '@/i18n';
+import { apiError } from '@/utils/apiError';
+import { useToast } from '@/Composables/useToast';
+
+const props = defineProps({
+  map: { type: Object, required: true },
+  initialBranch: { type: String, default: null },
+});
+const emit = defineEmits(['close', 'update:branch']);
+const toast = useToast();
+
+const state = ref('loading');
+const people = ref([]);
+const meId = ref(null);
+const pending = ref(0);
+const branch = ref(props.initialBranch);
+const surnameFilter = ref(null);
+let layer = null;
+
+const byId = computed(() => new Map(people.value.map((p) => [p.id, p])));
+const placed = (p) => p && p.latitude !== null && p.longitude !== null;
+const placedCount = computed(() => people.value.filter(placed).length);
+const missingCount = computed(() => people.value.filter((p) => !placed(p)).length);
+const pendingLabel = computed(() => tc(':count lieu est en cours de localisation : il apparaîtra sur la carte dans quelques minutes.|:count lieux sont en cours de localisation : ils apparaîtront sur la carte dans quelques minutes.', pending.value));
+
+// Nom de famille sans accents ni casse : « Eiselé » = « EISELE ».
+const surnameKey = (s) => (s || '?').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
+const PALETTE = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5', '#0d9488', '#b45309', '#9333ea', '#be123c', '#15803d', '#1d4ed8'];
+// Couleurs attribuées par ordre de proximité (le nom le plus proche de moi en premier).
+const colors = computed(() => {
+  const map = new Map();
+  [...people.value].sort((a, b) => a.generation - b.generation).forEach((p) => {
+    const k = surnameKey(p.surname);
+    if (!map.has(k)) map.set(k, PALETTE[map.size % PALETTE.length]);
+  });
+  return map;
+});
+const colorOf = (p) => colors.value.get(surnameKey(p?.surname)) || '#64748b';
+
+const legend = computed(() => {
+  const counts = new Map();
+  for (const p of people.value) {
+    const k = surnameKey(p.surname);
+    const e = counts.get(k) || { key: k, label: p.surname || t('Nom inconnu'), count: 0, gen: p.generation };
+    e.count++;
+    e.gen = Math.min(e.gen, p.generation);
+    counts.set(k, e);
+  }
+  return [...counts.values()].sort((a, b) => a.gen - b.gen || b.count - a.count).map((e) => ({ ...e, color: colors.value.get(e.key) }));
+});
+
+// Ancêtres les plus hauts : sans parent connu dans la liste.
+const tops = computed(() => people.value
+  .filter((p) => p.id !== meId.value && !p.father_id && !p.mother_id)
+  .sort((a, b) => b.generation - a.generation || (a.birth_year ?? 9999) - (b.birth_year ?? 9999)));
+const years = (p) => [p.birth_year, p.death_year].filter(Boolean).join('-');
+const topLabel = (p) => `${p.name}${years(p) ? ` (${years(p)})` : ''} · ${tc(':count génération|:count générations', p.generation)}`;
+
+// Chemin de moi jusqu'à un ancêtre (enfant → parent), par les liens parentaux.
+function pathTo(topId) {
+  const childOf = new Map();
+  for (const p of people.value) {
+    for (const parent of [p.father_id, p.mother_id]) if (parent && !childOf.has(parent)) childOf.set(parent, p.id);
+  }
+  const path = [];
+  let cur = topId;
+  while (cur) {
+    path.push(cur);
+    if (cur === meId.value) break;
+    cur = childOf.get(cur);
+  }
+  return path.reverse();
+}
+
+// Fiches montrées : tout, une branche, ou une lignée (un nom de famille, et moi).
+const shown = computed(() => {
+  if (branch.value) return new Set(pathTo(branch.value));
+  if (surnameFilter.value) {
+    return new Set(people.value.filter((p) => p.id === meId.value || surnameKey(p.surname) === surnameFilter.value).map((p) => p.id));
+  }
+  return new Set(people.value.map((p) => p.id));
+});
+
+// Premiers ancêtres situés en remontant depuis un parent (un parent sans lieu
+// est « traversé » vers ses propres parents).
+function placedAbove(id, set, depth = 0) {
+  const p = byId.value.get(id);
+  if (!p || depth > 20 || !set.has(id)) return [];
+  if (placed(p)) return [p];
+  return [p.father_id, p.mother_id].filter(Boolean).flatMap((pid) => placedAbove(pid, set, depth + 1));
+}
+
+const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function draw() {
+  if (layer) layer.remove();
+  layer = L.layerGroup().addTo(props.map);
+  const set = shown.value;
+  const list = people.value.filter((p) => set.has(p.id));
+
+  // Fils : de chaque enfant situé vers ses premiers ancêtres situés, à la couleur de leur nom.
+  for (const child of list.filter(placed)) {
+    for (const pid of [child.father_id, child.mother_id].filter(Boolean)) {
+      for (const parent of placedAbove(pid, set)) {
+        if (parent.latitude === child.latitude && parent.longitude === child.longitude) continue;
+        L.polyline([[child.latitude, child.longitude], [parent.latitude, parent.longitude]], {
+          color: colorOf(parent), weight: 3, opacity: 0.8, dashArray: pid === parent.id ? null : '6 6',
+        }).addTo(layer);
+      }
+    }
+  }
+
+  // Points : un par lieu, avec toutes les naissances de ce lieu.
+  const places = new Map();
+  for (const p of list.filter(placed)) {
+    const k = `${p.latitude},${p.longitude}`;
+    if (!places.has(k)) places.set(k, []);
+    places.get(k).push(p);
+  }
+  for (const group of places.values()) {
+    group.sort((a, b) => a.generation - b.generation);
+    const first = group[0];
+    const isMe = group.some((p) => p.id === meId.value);
+    const marker = L.circleMarker([first.latitude, first.longitude], {
+      radius: isMe ? 10 : Math.min(6 + group.length, 12),
+      color: '#ffffff', weight: 2, fillColor: colorOf(first), fillOpacity: 0.95,
+    }).addTo(layer);
+    const rows = group.map((p) => `<li><a href="/people/${p.id}" class="font-semibold">${escapeHtml(p.name)}</a>${years(p) ? ` <span style="opacity:.7">(${years(p)})</span>` : ''}</li>`).join('');
+    marker.bindPopup(`<div style="min-width:180px"><div style="font-weight:600;margin-bottom:4px">${escapeHtml(first.birth_place)}</div><ul style="margin:0;padding-left:16px">${rows}</ul></div>`);
+    marker.bindTooltip(escapeHtml(group.length > 1 ? `${first.name} + ${group.length - 1}` : first.name), { direction: 'top', offset: [0, -6] });
+  }
+
+  const pts = list.filter(placed).map((p) => [p.latitude, p.longitude]);
+  if (pts.length) props.map.fitBounds(L.latLngBounds(pts).pad(0.2), { maxZoom: 10 });
+}
+
+watch([branch, surnameFilter], () => {
+  if (branch.value) surnameFilter.value = null;
+  emit('update:branch', branch.value);
+  if (state.value === 'ready') draw();
+});
+watch(surnameFilter, (v) => { if (v) branch.value = null; });
+
+onMounted(async () => {
+  try {
+    const { data } = await axios.get('/map/origins');
+    people.value = data.people || [];
+    meId.value = data.me;
+    pending.value = Number(data.pending_places) || 0;
+    if (branch.value && !byId.value.has(branch.value)) branch.value = null;
+    state.value = placedCount.value ? 'ready' : 'empty';
+    if (state.value === 'ready') draw();
+  } catch (e) {
+    toast.error(apiError(e, t('Impossible de charger tes origines.')));
+    emit('close');
+  }
+});
+
+onBeforeUnmount(() => {
+  if (layer) layer.remove();
+});
+</script>

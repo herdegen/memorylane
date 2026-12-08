@@ -3614,5 +3614,17 @@
     "Votre réponse": "Ihre Antwort",
     "Merci, c’est noté : on regarde ça de près": "Danke, notiert: wir sehen uns das genau an",
     "Réponse retirée": "Antwort entfernt",
-    "Qui sait ?": "Wer weiß es?"
+    "Qui sait ?": "Wer weiß es?",
+    ":count ancêtre sans lieu de naissance connu (pas sur la carte).|:count ancêtres sans lieu de naissance connu (pas sur la carte).": ":count Vorfahr ohne bekannten Geburtsort (nicht auf der Karte).|:count Vorfahren ohne bekannten Geburtsort (nicht auf der Karte).",
+    ":count lieu est en cours de localisation : il apparaîtra sur la carte dans quelques minutes.|:count lieux sont en cours de localisation : ils apparaîtront sur la carte dans quelques minutes.": ":count Ort wird gerade lokalisiert: Er erscheint in wenigen Minuten auf der Karte.|:count Orte werden gerade lokalisiert: Sie erscheinen in wenigen Minuten auf der Karte.",
+    "Afficher": "Anzeigen",
+    "Impossible de charger tes origines.": "Deine Herkunft konnte nicht geladen werden.",
+    "Mes origines": "Meine Herkunft",
+    "Ne montrer que la lignée :name": "Nur die Linie :name zeigen",
+    "Nom inconnu": "Unbekannter Name",
+    "On remonte l’arbre…": "Wir gehen den Stammbaum hinauf …",
+    "Pas encore de lieu de naissance connu pour toi ou tes ancêtres : complète les lieux de naissance dans l’arbre.": "Noch kein bekannter Geburtsort für dich oder deine Vorfahren: Ergänze die Geburtsorte im Stammbaum.",
+    "Ton lieu de naissance et ceux de tes ancêtres, reliés de génération en génération : une couleur par nom de famille, ou une seule branche jusqu’au plus ancien.": "Dein Geburtsort und die deiner Vorfahren, Generation für Generation verbunden: eine Farbe pro Familienname oder ein einzelner Zweig bis zum ältesten Vorfahren.",
+    "Tous mes ancêtres (:count lieux de naissance)": "Alle meine Vorfahren (:count Geburtsorte)",
+    "Une branche, de moi jusqu’à…": "Ein Zweig, von mir bis …"
 }

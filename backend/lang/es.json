@@ -3614,5 +3614,17 @@
     "Votre réponse": "Tu respuesta",
     "Merci, c’est noté : on regarde ça de près": "Gracias, queda anotado: lo miraremos con atención",
     "Réponse retirée": "Respuesta retirada",
-    "Qui sait ?": "¿Quién sabe?"
+    "Qui sait ?": "¿Quién sabe?",
+    ":count ancêtre sans lieu de naissance connu (pas sur la carte).|:count ancêtres sans lieu de naissance connu (pas sur la carte).": ":count antepasado sin lugar de nacimiento conocido (no aparece en el mapa).|:count antepasados sin lugar de nacimiento conocido (no aparecen en el mapa).",
+    ":count lieu est en cours de localisation : il apparaîtra sur la carte dans quelques minutes.|:count lieux sont en cours de localisation : ils apparaîtront sur la carte dans quelques minutes.": ":count lugar se está localizando: aparecerá en el mapa en unos minutos.|:count lugares se están localizando: aparecerán en el mapa en unos minutos.",
+    "Afficher": "Mostrar",
+    "Impossible de charger tes origines.": "No se han podido cargar tus orígenes.",
+    "Mes origines": "Mis orígenes",
+    "Ne montrer que la lignée :name": "Mostrar solo el linaje :name",
+    "Nom inconnu": "Apellido desconocido",
+    "On remonte l’arbre…": "Subiendo por el árbol…",
+    "Pas encore de lieu de naissance connu pour toi ou tes ancêtres : complète les lieux de naissance dans l’arbre.": "Todavía no hay lugar de nacimiento conocido para ti o tus antepasados: completa los lugares de nacimiento en el árbol.",
+    "Ton lieu de naissance et ceux de tes ancêtres, reliés de génération en génération : une couleur par nom de famille, ou une seule branche jusqu’au plus ancien.": "Tu lugar de nacimiento y los de tus antepasados, unidos de generación en generación: un color por apellido, o una sola rama hasta el más antiguo.",
+    "Tous mes ancêtres (:count lieux de naissance)": "Todos mis antepasados (:count lugares de nacimiento)",
+    "Une branche, de moi jusqu’à…": "Una rama, desde mí hasta…"
 }
