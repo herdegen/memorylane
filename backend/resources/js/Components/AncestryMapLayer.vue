@@ -262,7 +262,7 @@ function computeOffsets(list) {
   for (const b of blocks) {
     const moved0 = b.shift || L.point(0, 0);
     if (b.people.length > 1 && !clustered.has(b.people[0].id)) {
-      const edges = { left: b.center.x + moved0.x + b.box[0], right: b.center.x + moved0.x + b.box[2], row: ROW, lanes: {}, exits: {} };
+      const edges = { left: b.center.x + moved0.x + b.box[0], right: b.center.x + moved0.x + b.box[2], row: ROW, lanes: {}, exits: {}, starts: {} };
       b.people.forEach((p) => treeEdges.set(p.id, edges));
     }
     for (const p of b.people) {
@@ -506,7 +506,10 @@ function route(child, parent, side) {
     const y = laneY + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * step;
     const out = (e.exits[left ? 'l' : 'r'] = (e.exits[left ? 'l' : 'r'] ?? -1) + 1);
     const x = left ? e.left - 8 - out * 5 : e.right + 8 + out * 5;
-    return [L.point(from.x, y), L.point(x, y)].map((pt) => props.map.containerPointToLatLng(pt));
+    // Plusieurs fils d'une même personne : départs verticaux côte à côte.
+    const n = (e.starts[id] = (e.starts[id] ?? -1) + 1);
+    const sx = from.x + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 4;
+    return [L.point(sx, from.y), L.point(sx, y), L.point(x, y)].map((pt) => props.map.containerPointToLatLng(pt));
   };
   const out = exit(child.id, pa, pb);
   const inn = exit(parent.id, pb, pa);
