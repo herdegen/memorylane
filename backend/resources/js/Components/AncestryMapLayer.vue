@@ -109,7 +109,12 @@ const pendingLabel = computed(() => tc(':count lieu est en cours de localisation
 
 // Nom de famille sans accents ni casse : « Eiselé » = « EISELE ».
 const surnameKey = (s) => (s || '?').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
-const PALETTE = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5', '#0d9488', '#b45309', '#9333ea', '#be123c', '#15803d', '#1d4ed8'];
+const PALETTE = [
+  '#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#65a30d',
+  '#ea580c', '#4f46e5', '#0d9488', '#a16207', '#9333ea', '#be123c', '#166534', '#1e40af',
+  '#c026d3', '#0e7490', '#b91c1c', '#4d7c0f', '#6d28d9', '#c2410c', '#0369a1', '#831843',
+  '#15803d', '#92400e', '#475569', '#e11d48', '#059669', '#7e22ce', '#ca8a04', '#1d4ed8',
+];
 // Couleurs attribuées par ordre de proximité (le nom le plus proche de moi en premier).
 const colors = computed(() => {
   const map = new Map();
@@ -123,7 +128,9 @@ const colorOf = (p) => colors.value.get(surnameKey(p?.surname)) || '#64748b';
 
 const legend = computed(() => {
   const counts = new Map();
-  for (const p of people.value.filter(inSide)) {
+  // Avec une branche choisie : seulement les noms de cette branche.
+  const pool = branch.value ? people.value.filter((p) => shown.value.has(p.id)) : people.value.filter(inSide);
+  for (const p of pool) {
     const k = surnameKey(p.surname);
     const e = counts.get(k) || { key: k, label: p.surname || t('Nom inconnu'), count: 0, gen: p.generation };
     e.count++;
