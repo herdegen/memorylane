@@ -58,7 +58,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import L from '@/utils/leafletHeat';
 import axios from 'axios';
 import { t, tc } from '@/i18n';
@@ -156,7 +156,9 @@ function placedAbove(id, set, depth = 0) {
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function draw() {
+async function draw() {
+  // Le panneau doit être affiché pour qu'on sache quelle place il prend.
+  await nextTick();
   if (layer) layer.remove();
   layer = L.layerGroup().addTo(props.map);
   const set = shown.value;
@@ -195,6 +197,7 @@ function draw() {
   }
 
   const pts = list.filter(placed).map((p) => [p.latitude, p.longitude]);
+  props.map.invalidateSize();
   // Cadrage sur les points, au-dessus du panneau (qui couvre le bas de la carte).
   const below = (card.value?.offsetHeight || 0) + 24;
   if (pts.length) props.map.fitBounds(L.latLngBounds(pts), { maxZoom: 10, paddingTopLeft: [24, 72], paddingBottomRight: [24, below] });
