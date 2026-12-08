@@ -3634,5 +3634,7 @@
     "Touche un point ou un fil pour ne voir que cette branche et ses ancêtres.": "Tippe auf einen Punkt oder eine Linie, um nur diesen Zweig und seine Vorfahren zu sehen.",
     "Voir sa branche": "Diesen Zweig zeigen",
     "Lieu de naissance inconnu": "Geburtsort unbekannt",
-    "Lieu de naissance inconnu pour :name.": "Geburtsort von :name unbekannt."
+    "Lieu de naissance inconnu pour :name.": "Geburtsort von :name unbekannt.",
+    "Zoomer pour voir chacun": "Heranzoomen, um alle einzeln zu sehen",
+    ":count ancêtre|:count ancêtres": ":count Vorfahr|:count Vorfahren"
 }

@@ -3630,5 +3630,7 @@
     "Touche un point ou un fil pour ne voir que cette branche et ses ancêtres.": "Tap a point or a line to see only that branch and its ancestors.",
     "Voir sa branche": "See this branch",
     "Lieu de naissance inconnu": "Unknown birthplace",
-    "Lieu de naissance inconnu pour :name.": "Unknown birthplace for :name."
+    "Lieu de naissance inconnu pour :name.": "Unknown birthplace for :name.",
+    "Zoomer pour voir chacun": "Zoom in to see each one",
+    ":count ancêtre|:count ancêtres": ":count ancestor|:count ancestors"
 }

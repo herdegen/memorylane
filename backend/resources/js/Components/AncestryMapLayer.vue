@@ -207,16 +207,27 @@ const chain = computed(() => (branch.value ? pathTo(branch.value).map((id) => by
 // pays) forment une petite grappe autour du lieu, en tournesol, au lieu de
 // s'empiler ; écarts en pixels, recalculés au zoom.
 let offsets = new Map();
+let clustered = new Set();
+const CLUSTER_MIN = 4;   // à partir de 4 naissances au même lieu : un badge
+const SPREAD_ZOOM = 11;  // zoom « ville » : le badge s'ouvre en grappe
 function computeOffsets(list) {
   offsets = new Map();
+  clustered = new Set();
   const groups = new Map();
   for (const p of list.filter(placed)) {
     const k = `${p.latitude},${p.longitude}`;
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(p);
   }
+  const open = props.map.getZoom() >= SPREAD_ZOOM;
   for (const g of groups.values()) {
     if (g.length < 2) continue;
+    // Lieu très peuplé, vu de loin : un seul badge (pas de grappe ni de
+    // fils internes) ; il s'ouvre en zoomant au niveau de la ville.
+    if (g.length >= CLUSTER_MIN && !open) {
+      g.forEach((p) => clustered.add(p.id));
+      continue;
+    }
     g.sort((a, b) => a.generation - b.generation || (a.birth_year ?? 0) - (b.birth_year ?? 0));
     const center = props.map.latLngToContainerPoint([g[0].latitude, g[0].longitude]);
     g.forEach((p, i) => {
@@ -297,8 +308,9 @@ async function draw({ refit = true, animate = refit } = {}) {
   // Points : un par lieu, avec toutes les naissances de ce lieu.
   const places = new Map();
   for (const p of list.filter(placed)) {
-    // Chacun son point (écarté s'il partage son lieu).
-    const k = p.id;
+    // Chacun son point (écarté s'il partage son lieu), sauf un lieu
+    // regroupé en badge.
+    const k = clustered.has(p.id) ? `${p.latitude},${p.longitude}` : p.id;
     if (!places.has(k)) places.set(k, []);
     places.get(k).push(p);
   }
@@ -306,23 +318,50 @@ async function draw({ refit = true, animate = refit } = {}) {
     group.sort((a, b) => a.generation - b.generation);
     const first = group[0];
     const isMe = group.some((p) => p.id === meId.value);
-    const marker = L.circleMarker(pos(first), {
+    const isCluster = group.length > 1;
+    const color = isCluster ? dominantColor(group) : colorOf(first);
+    const marker = isCluster
+      ? L.marker(pos(first), {
+          icon: L.divIcon({
+            className: `ml-origins-g${Math.min(first.generation, 30)}`,
+            html: `<div style="display:flex;align-items:center;gap:4px;padding:2px 8px 2px 3px;border-radius:999px;background:#fff;border:2px solid ${color};box-shadow:0 2px 6px rgba(0,0,0,.25);font:600 12px/1.2 system-ui,sans-serif;color:#1f2937;white-space:nowrap"><span style="display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:999px;background:${color};color:#fff;font-size:11px">${group.length}</span>${escapeHtml(shortPlace(first.birth_place))}</div>`,
+            iconSize: null,
+            iconAnchor: [14, 14],
+          }),
+          riseOnHover: true,
+        }).addTo(layer)
+      : L.circleMarker(pos(first), {
       className: `ml-origins-g${Math.min(first.generation, 30)}`,
       // Plus on remonte, plus le point est petit.
       radius: isMe ? 10 : Math.max(4, 8 - first.generation * 0.4),
       color: '#ffffff', weight: 2, fillColor: colorOf(first), fillOpacity: 0.95,
     }).addTo(layer);
+    const zoomBtn = isCluster ? `<button type="button" data-zoom="1" style="margin-top:6px;font-size:12px;font-weight:600;color:#b45309;text-decoration:underline">${escapeHtml(t('Zoomer pour voir chacun'))}</button>` : '';
     const label = escapeHtml(t('Voir sa branche'));
     const rows = group.map((p) => `<li style="margin:2px 0"><a href="/people/${p.id}" class="font-semibold">${escapeHtml(p.name)}</a>${years(p) ? ` <span style="opacity:.7">(${years(p)})</span>` : ''}${p.id === meId.value ? '' : `<br><button type="button" data-branch="${p.id}" style="font-size:12px;color:#b45309;text-decoration:underline">${label}</button>`}</li>`).join('');
-    marker.bindPopup(`<div style="min-width:190px"><div style="font-weight:600;margin-bottom:4px">${escapeHtml(first.birth_place)}</div><ul style="margin:0;padding-left:16px">${rows}</ul></div>`);
+    marker.bindPopup(`<div style="min-width:190px"><div style="font-weight:600;margin-bottom:4px">${escapeHtml(first.birth_place)}${isCluster ? ` · ${escapeHtml(tc(':count ancêtre|:count ancêtres', group.length))}` : ''}</div><ul style="margin:0;padding-left:16px;max-height:220px;overflow-y:auto">${rows}</ul>${zoomBtn}</div>`);
     marker.on('popupopen', (e) => {
+      e.popup.getElement()?.querySelector('[data-zoom]')?.addEventListener('click', () => {
+        props.map.closePopup();
+        props.map.flyTo([first.latitude, first.longitude], SPREAD_ZOOM + 1, { duration: 0.8 });
+      });
       e.popup.getElement()?.querySelectorAll('[data-branch]').forEach((btn) => {
         btn.addEventListener('click', () => { branch.value = btn.dataset.branch; props.map.closePopup(); });
       });
     });
-    marker.bindTooltip(escapeHtml(group.length > 1 ? `${first.name} + ${group.length - 1}` : first.name), { direction: 'top', offset: [0, -6] });
+    marker.bindTooltip(escapeHtml(isCluster ? `${shortPlace(first.birth_place)} : ${tc(':count ancêtre|:count ancêtres', group.length)}` : first.name), { direction: 'top', offset: [0, -6] });
   }
 
+}
+
+// « Cocheren, 57800, Moselle… » → « Cocheren ».
+const shortPlace = (place) => String(place || '').split(',')[0].trim();
+// Couleur du nom le plus présent parmi les naissances d'un lieu.
+function dominantColor(group) {
+  const n = new Map();
+  for (const p of group) n.set(surnameKey(p.surname), (n.get(surnameKey(p.surname)) || 0) + 1);
+  const top = [...n.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  return colors.value.get(top) || '#64748b';
 }
 
 // Arc entre deux points (courbe de Bézier quadratique, calculée en pixels) :
@@ -373,7 +412,7 @@ function grow(lines, list) {
       growTimers.push(setTimeout(() => { el.style.strokeDasharray = ''; el.style.transition = ''; }, STEP * 1.8));
     }, (g - 1) * STEP));
   }
-  const root = props.map.getPane('overlayPane');
+  const root = props.map.getContainer();
   for (let g = 0; g <= maxGen; g++) {
     root.querySelectorAll(`.ml-origins-g${Math.min(g, 30)}`).forEach((el) => { el.style.opacity = '0'; });
     growTimers.push(setTimeout(() => {

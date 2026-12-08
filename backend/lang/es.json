@@ -3634,5 +3634,7 @@
     "Touche un point ou un fil pour ne voir que cette branche et ses ancêtres.": "Toca un punto o un hilo para ver solo esa rama y sus antepasados.",
     "Voir sa branche": "Ver su rama",
     "Lieu de naissance inconnu": "Lugar de nacimiento desconocido",
-    "Lieu de naissance inconnu pour :name.": "Lugar de nacimiento desconocido para :name."
+    "Lieu de naissance inconnu pour :name.": "Lugar de nacimiento desconocido para :name.",
+    "Zoomer pour voir chacun": "Acercar para ver a cada uno",
+    ":count ancêtre|:count ancêtres": ":count antepasado|:count antepasados"
 }
