@@ -200,13 +200,13 @@ function pathTo(topId) {
 
 const chain = computed(() => (branch.value ? pathTo(branch.value).map((id) => byId.value.get(id)).filter(Boolean) : []));
 
-// Position affichée : dans une branche, deux personnes nées au même endroit
-// (« Paris » et « Paris-Xème » tombent au même point) sont écartées de
-// quelques pixels autour du lieu, pour qu'on voie le chemin passer par chacune.
+// Position affichée : chaque personne a son point. Celles nées au même
+// endroit (une grande ville, ou un lieu connu seulement à la région ou au
+// pays) forment une petite grappe autour du lieu, en tournesol, au lieu de
+// s'empiler ; écarts en pixels, recalculés au zoom.
 let offsets = new Map();
 function computeOffsets(list) {
   offsets = new Map();
-  if (!branch.value) return;
   const groups = new Map();
   for (const p of list.filter(placed)) {
     const k = `${p.latitude},${p.longitude}`;
@@ -215,11 +215,12 @@ function computeOffsets(list) {
   }
   for (const g of groups.values()) {
     if (g.length < 2) continue;
-    g.sort((a, b) => a.generation - b.generation);
+    g.sort((a, b) => a.generation - b.generation || (a.birth_year ?? 0) - (b.birth_year ?? 0));
     const center = props.map.latLngToContainerPoint([g[0].latitude, g[0].longitude]);
     g.forEach((p, i) => {
-      const angle = (2 * Math.PI * i) / g.length - Math.PI / 2;
-      offsets.set(p.id, props.map.containerPointToLatLng(L.point(center.x + 16 * Math.cos(angle), center.y + 16 * Math.sin(angle))));
+      const r = 11 * Math.sqrt(i + 0.6);
+      const a = i * 2.39996; // angle d'or
+      offsets.set(p.id, props.map.containerPointToLatLng(L.point(center.x + r * Math.cos(a), center.y + r * Math.sin(a))));
     });
   }
 }
@@ -284,8 +285,8 @@ async function draw({ refit = true } = {}) {
   // Points : un par lieu, avec toutes les naissances de ce lieu.
   const places = new Map();
   for (const p of list.filter(placed)) {
-    // Dans une branche, chacun son point (écarté) ; sinon un point par lieu.
-    const k = offsets.has(p.id) ? p.id : `${p.latitude},${p.longitude}`;
+    // Chacun son point (écarté s'il partage son lieu).
+    const k = p.id;
     if (!places.has(k)) places.set(k, []);
     places.get(k).push(p);
   }
@@ -294,7 +295,8 @@ async function draw({ refit = true } = {}) {
     const first = group[0];
     const isMe = group.some((p) => p.id === meId.value);
     const marker = L.circleMarker(pos(first), {
-      radius: isMe ? 10 : Math.min(6 + group.length, 12),
+      // Plus on remonte, plus le point est petit.
+      radius: isMe ? 10 : Math.max(4, 8 - first.generation * 0.4),
       color: '#ffffff', weight: 2, fillColor: colorOf(first), fillOpacity: 0.95,
     }).addTo(layer);
     const label = escapeHtml(t('Voir sa branche'));
@@ -311,7 +313,7 @@ async function draw({ refit = true } = {}) {
 }
 
 // Les écarts sont en pixels : à refaire quand on zoome (sans recadrer).
-const onZoom = () => { if (state.value === 'ready' && branch.value) draw({ refit: false }); };
+const onZoom = () => { if (state.value === 'ready') draw({ refit: false }); };
 
 watch(side, (v) => {
   // Une branche ou une lignée hors du côté choisi n'a plus de sens.
