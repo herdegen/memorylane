@@ -3,6 +3,7 @@
   <div class="pointer-events-none absolute inset-0 z-[1000]">
     <div class="absolute inset-x-0 bottom-3 md:bottom-5 flex justify-center px-3">
       <div
+        ref="card"
         class="pointer-events-auto w-full max-w-xl rounded-2xl border border-surface-200 bg-white/95 p-3 shadow-warm-lg backdrop-blur dark:bg-surface-50/95"
         @keydown.esc="emit('close')"
       >
@@ -48,7 +49,7 @@
 
           <p v-if="missingCount || pending" class="mt-2 text-xs text-surface-500">
             <template v-if="missingCount">{{ tc(':count ancêtre sans lieu de naissance connu (pas sur la carte).|:count ancêtres sans lieu de naissance connu (pas sur la carte).', missingCount) }}</template>
-            <template v-if="pending"> {{ pendingLabel }}</template>
+            <template v-if="pending">{{ missingCount ? ' ' : '' }}{{ pendingLabel }}</template>
           </p>
         </template>
       </div>
@@ -78,6 +79,7 @@ const pending = ref(0);
 const branch = ref(props.initialBranch);
 const surnameFilter = ref(null);
 let layer = null;
+const card = ref(null);
 
 const byId = computed(() => new Map(people.value.map((p) => [p.id, p])));
 const placed = (p) => p && p.latitude !== null && p.longitude !== null;
@@ -193,7 +195,9 @@ function draw() {
   }
 
   const pts = list.filter(placed).map((p) => [p.latitude, p.longitude]);
-  if (pts.length) props.map.fitBounds(L.latLngBounds(pts).pad(0.2), { maxZoom: 10 });
+  // Cadrage sur les points, au-dessus du panneau (qui couvre le bas de la carte).
+  const below = (card.value?.offsetHeight || 0) + 24;
+  if (pts.length) props.map.fitBounds(L.latLngBounds(pts), { maxZoom: 10, paddingTopLeft: [24, 72], paddingBottomRight: [24, below] });
 }
 
 watch([branch, surnameFilter], () => {
