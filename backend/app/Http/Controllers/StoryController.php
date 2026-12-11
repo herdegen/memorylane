@@ -440,7 +440,8 @@ class StoryController extends Controller
             return collect();
         }
 
-        return User::whereHas('households')->orderBy('name')->get()
+        // Comptes que l'on connaît déjà (un cercle en commun) : pas d'annuaire.
+        return User::visibleTo(auth()->user())->whereHas('households')->orderBy('name')->get()
             ->filter(fn (User $u) => $u->id !== $story->user_id && ! $u->isGuest() && Person::visibleTo($u)->whereKey($main->id)->exists())
             ->values();
     }

@@ -140,7 +140,7 @@ class SimpleModeController extends Controller
     public function record(Request $request, Media $media)
     {
         Gate::authorize('view', $media);
-        $media->load(['conversions', 'people', 'albums'])->loadCount('voiceNotes');
+        $media->load(['conversions', 'people', 'albums' => self::captionAlbums($request->user())])->loadCount('voiceNotes');
 
         return Inertia::render('Simple/Record', [
             'photo' => $this->photoPayload($media, $request->user()),
@@ -148,12 +148,22 @@ class SimpleModeController extends Controller
         ]);
     }
 
+    /**
+     * Albums dont le nom peut servir de légende : tous sur la tablette d'un
+     * proche (c'est voulu, il n'ouvre pas les albums) ; pour un compte
+     * ordinaire qui ouvrirait ces pages, seulement ceux qu'il voit.
+     */
+    private static function captionAlbums(User $user): \Closure
+    {
+        return fn ($q) => $user->simple_mode ? $q : $q->accessibleBy($user);
+    }
+
     /** Photos visibles par le membre, avec ce qu'il faut pour les légendes. */
     private function photoQuery(User $user)
     {
         return Media::accessibleBy($user)
             ->where('type', 'photo')
-            ->with(['conversions', 'people', 'albums'])
+            ->with(['conversions', 'people', 'albums' => self::captionAlbums($user)])
             ->withCount('voiceNotes');
     }
 

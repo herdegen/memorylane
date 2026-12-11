@@ -414,6 +414,27 @@ class Person extends Model
     }
 
     /**
+     * Adresse postale lisible par ce compte : l'admin, le créateur de la
+     * fiche, ou la FAMILLE (cercle familial commun, jamais entre amis) si la
+     * personne a choisi de la partager.
+     */
+    public function addressVisibleTo(?User $viewer): bool
+    {
+        if ($viewer === null) {
+            return false;
+        }
+        if ($viewer->isAdmin() || $this->user_id === $viewer->id) {
+            return true;
+        }
+
+        $linked = User::where('person_id', $this->id)->first();
+
+        return $linked !== null
+            && $linked->sharesAddressWithHousehold()
+            && array_intersect($linked->familyCircleIds(), $viewer->familyCircleIds()) !== [];
+    }
+
+    /**
      * Fiches du CONTEXTE courant (cercle choisi dans l'en-tête) — filtre
      * d'affichage, toujours inclus dans visibleTo : cercle d'amis courant →
      * ses fiches (+ la sienne) ; sinon → le répertoire familial visible.

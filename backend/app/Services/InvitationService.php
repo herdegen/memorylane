@@ -76,14 +76,30 @@ class InvitationService
     }
 
     /**
+     * Reprendre un compte jamais activé donne ses accès à qui ouvre le lien :
+     * sauf pour l'admin, seulement à l'adresse déjà enregistrée sur ce compte.
+     */
+    private function canTakeOver(User $dormant, ?User $inviter, string $email): bool
+    {
+        return $inviter?->isAdmin() || Str::lower($dormant->email) === Str::lower($email);
+    }
+
+    /**
      * Le compte peut-il inviter cette fiche ? L'admin toujours ; sinon le
      * cercle que rejoindrait l'invité doit être ouvert aux invitations de
-     * ses membres (réglage par cercle).
+     * ses membres (réglage par cercle), et TOUS les cercles de la fiche
+     * aussi : l'invité en reprend l'identité (ses photos, son récit), il ne
+     * suffit pas de la rattacher à un cercle à soi. Le créateur de la fiche
+     * n'a besoin que du premier accord.
      */
     public function canInvite(User $inviter, Person $person): bool
     {
         if ($inviter->isAdmin()) {
             return true;
+        }
+
+        if ($person->user_id !== $inviter->id && $person->circles()->get()->contains(fn (Household $h) => ! $h->allowsInvitesFrom($inviter))) {
+            return false;
         }
 
         $householdId = $this->householdFor($inviter, $person);
@@ -197,6 +213,9 @@ class InvitationService
         }
 
         $dormant = $this->dormantAccountOf($person);
+        if ($dormant && ! $this->canTakeOver($dormant, $inviter, $email)) {
+            throw ValidationException::withMessages(['person_id' => __('Cette personne a déjà un compte.')]);
+        }
         if (User::whereRaw('lower(email) = ?', [$email])->where('id', '!=', $dormant?->id)->exists()) {
             throw ValidationException::withMessages(['email' => __('Un compte existe déjà avec cette adresse.')]);
         }
@@ -292,6 +311,9 @@ class InvitationService
             // Compte jamais activé de la fiche : on le reprend (il garde ses
             // accès, albums partagés compris) au lieu d'en créer un second.
             $dormant = $invitation->person ? $this->dormantAccountOf($invitation->person) : null;
+            if ($dormant && ! $this->canTakeOver($dormant, $invitation->inviter, $invitation->email)) {
+                $dormant = null; // compte neuf, sans cette fiche (déjà prise)
+            }
 
             if (User::whereRaw('lower(email) = ?', [Str::lower($invitation->email)])->where('id', '!=', $dormant?->id)->exists()) {
                 throw ValidationException::withMessages(['email' => __('Un compte existe déjà avec cette adresse : connectez-vous plutôt.')]);

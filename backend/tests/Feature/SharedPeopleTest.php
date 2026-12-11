@@ -320,4 +320,16 @@ class SharedPeopleTest extends TestCase
         $this->actingAs($this->alice)->get("/people/{$this->p['paul']->id}")->assertOk()
             ->assertInertia(fn ($page) => $page->where('shared', null));
     }
+
+    public function test_l_autre_famille_ne_lit_ni_l_adresse_ni_un_parent_invisible(): void
+    {
+        $hidden = Person::factory()->create(['user_id' => $this->alice->id, 'name' => 'Parent Caché']);
+        PersonChange::create(['person_id' => $this->p['marthe']->id, 'user_id' => $this->alice->id, 'action' => 'updated',
+            'diff' => ['address' => [null, '3 rue Secrète'], 'mother_id' => [null, $hidden->id]]]);
+
+        $html = json_encode($this->actingAs($this->bea)->get('/shared-people')->assertOk()->viewData('page')['props'], JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('•••', $html);
+        $this->assertStringNotContainsString('rue Secrète', $html);
+        $this->assertStringNotContainsString('Parent Caché', $html);
+    }
 }

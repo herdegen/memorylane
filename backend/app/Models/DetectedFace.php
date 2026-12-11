@@ -11,11 +11,13 @@ class DetectedFace extends Model
     use HasFactory, HasUuids;
 
     /**
-     * Le descripteur facial (128 floats) est volumineux et inutile côté client :
-     * on ne l'expose jamais dans le JSON des visages.
+     * Les empreintes faciales sont des données biométriques (et volumineuses) :
+     * jamais dans le JSON des visages, quel que soit le moteur.
      */
     protected $hidden = [
         'embedding',
+        'embedding_v2',
+        'auto_rejected_album_id',
     ];
 
     protected $fillable = [
