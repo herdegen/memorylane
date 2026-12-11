@@ -13,6 +13,7 @@ use App\Services\AlbumDiscovery;
 use App\Services\GenealogyService;
 use App\Services\MediaService;
 use App\Services\QuestService;
+use App\Support\PersonRanking;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -457,8 +458,9 @@ class TvController extends Controller
             ->query(fn ($b) => $b->inContext($user)
                 ->whereHas('media', fn ($m) => $m->inContext($user)->whereIn('type', ['photo', 'video']))
                 ->with('avatar')->withMatchedFacesCount())
-            ->take(100)->get());
-        $people = $people->sortBy(fn (Person $p) => str_starts_with($norm($p->name), $nq) || str_contains(' '.$norm($p->name), ' '.$nq) ? 0 : 1)
+            ->take(500)->get());
+        // Les plus proches du compte d'abord, comme sur le site.
+        $people = PersonRanking::sort($people, $q, $this->genealogy->closeness($user->person_id))
             ->take(12)
             ->map(fn (Person $p) => ['id' => $p->id, 'name' => $p->name, 'sub' => $this->lifeLabel($p), 'avatar_url' => $this->avatarUrl($p)])
             ->values();

@@ -8,8 +8,8 @@ use App\Models\Person;
 use App\Models\Tag;
 use App\Services\GenealogyService;
 use App\Services\MediaService;
+use App\Support\PersonRanking;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class SearchController extends Controller
 {
@@ -87,103 +87,33 @@ class SearchController extends Controller
     }
 
     /**
-     * Personnes de la recherche globale, re-classées après Scout :
-     *   1. pertinence textuelle — l'exact avant les voisins fautés (« rene
-     *      kormann » avant « Renée Bormann » ou « Anna Maria ») ;
-     *   2. proximité de parenté au user connecté (les proches d'abord) ;
-     *   3. date de naissance décroissante (familles récentes = + de photos) ;
-     *   4. nom.
-     * On élargit le take() Scout pour avoir assez de candidats à re-trier avant
-     * de couper à 5. La proximité reste un DÉPARTAGE derrière la pertinence :
-     * un proche mal orthographié ne double pas l'exact recherché.
+     * Personnes de la recherche globale, re-classées après Scout : dès que le
+     * texte correspond vraiment, la proximité de parenté décide (voir
+     * PersonRanking). On classe un large lot de fiches légères — un prénom
+     * courant a des dizaines d'homonymes — avant de charger les 5 retenues.
      */
     private function rankedPeople(string $query): \Illuminate\Support\Collection
     {
-        // Fiches visibles seulement (autres cercles exclus) ; take élargi car
-        // le filtre s'applique après Meilisearch.
-        $people = $this->safeSearch(fn () => Person::search($query)
-            // Cercle courant seulement : famille et amis sont deux mondes.
-            ->query(fn ($b) => $b->inContext(auth()->user())->with('avatar.conversions')->withMatchedFacesCount())
-            ->take(60)->get());
+        $user = auth()->user();
+        // Cercle courant seulement : famille et amis sont deux mondes.
+        $candidates = $this->safeSearch(fn () => Person::search($query)
+            ->query(fn ($b) => $b->inContext($user))
+            ->take(500)->get());
 
-        if ($people->isEmpty()) {
+        if ($candidates->isEmpty()) {
             return collect();
         }
 
-        $distance = $this->genealogy->closeness(auth()->user()->person_id);
-        $normalizedQuery = $this->normalize($query);
+        $ids = PersonRanking::sort($candidates, $query, $this->genealogy->closeness($user->person_id))
+            ->take(5)->pluck('id');
+        $people = Person::whereIn('id', $ids)->with('avatar.conversions')->withMatchedFacesCount()->get()->keyBy('id');
 
-        return $people
-            ->sort(function (Person $a, Person $b) use ($distance, $normalizedQuery) {
-                // Nom d'usage ou nom de naissance : le meilleur des deux.
-                $ta = min($this->relevanceTier($a->name, $normalizedQuery), $this->relevanceTier($a->birthName() ?? '', $normalizedQuery));
-                $tb = min($this->relevanceTier($b->name, $normalizedQuery), $this->relevanceTier($b->birthName() ?? '', $normalizedQuery));
-                if ($ta !== $tb) {
-                    return $ta <=> $tb;
-                }
-
-                $pa = $distance[$a->id] ?? PHP_FLOAT_MAX;
-                $pb = $distance[$b->id] ?? PHP_FLOAT_MAX;
-                if ($pa !== $pb) {
-                    return $pa <=> $pb;
-                }
-
-                $da = $a->birth_date?->timestamp ?? PHP_INT_MIN;
-                $db = $b->birth_date?->timestamp ?? PHP_INT_MIN;
-                if ($da !== $db) {
-                    return $db <=> $da; // récent d'abord
-                }
-
-                return strcmp($a->name, $b->name);
-            })
-            ->take(5)
-            ->map(fn ($p) => [
+        return $ids->map(fn ($id) => $people->get($id))->filter()
+            ->map(fn (Person $p) => [
                 'id'         => $p->id,
                 'name'       => $p->name,
                 'avatar_url' => $this->personAvatarUrl($p),
             ])->values();
-    }
-
-    /**
-     * Niveau de pertinence textuelle (plus bas = meilleur) : 0 exact, 1 tous les
-     * mots de la requête sont des mots entiers du nom (« hofe » dans « marie
-     * hofe »), 2 commence par la requête, 3 tous les mots présents, 4 sinon.
-     * Insensible aux accents et à la casse (cohérent avec Meilisearch et le
-     * helper client).
-     */
-    private function relevanceTier(string $name, string $normalizedQuery): int
-    {
-        $n = $this->normalize($name);
-        if ($n === '') {
-            return 4;
-        }
-        if ($n === $normalizedQuery) {
-            return 0;
-        }
-
-        $tokens = array_values(array_filter(explode(' ', $normalizedQuery), fn ($t) => $t !== ''));
-        $words = explode(' ', $n);
-        if ($tokens && ! array_diff($tokens, $words)) {
-            return 1;
-        }
-        if (str_starts_with($n, $normalizedQuery)) {
-            return 2;
-        }
-        foreach ($tokens as $token) {
-            if (! str_contains($n, $token)) {
-                return 4;
-            }
-        }
-
-        return $tokens ? 3 : 4;
-    }
-
-    /**
-     * Minuscules, sans accents (translittération Str::ascii), espaces normalisés.
-     */
-    private function normalize(string $s): string
-    {
-        return preg_replace('/\s+/', ' ', trim(Str::lower(Str::ascii($s))));
     }
 
     /**

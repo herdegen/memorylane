@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Person;
+use App\Services\GenealogyService;
 use App\Services\MediaService;
 use App\Services\Vision\AvatarFacePositionService;
 use Illuminate\Http\Request;
@@ -14,6 +15,7 @@ class FamilyTreeController extends Controller
     public function __construct(
         private MediaService $mediaService,
         private AvatarFacePositionService $avatarPositions,
+        private GenealogyService $genealogy,
     ) {}
 
     public function index(Request $request)
@@ -121,6 +123,14 @@ class FamilyTreeController extends Controller
             ->pluck('person_id')->flip()->all();
     }
 
+    /** Proximité de parenté avec le compte (calculée une fois) : range la recherche de l'arbre. */
+    private ?array $closeness = null;
+
+    private function closeness(): array
+    {
+        return $this->closeness ??= $this->genealogy->closeness(auth()->user()?->person_id);
+    }
+
     private function buildNode(Person $person, array $spouseMap, array $childrenMap, array $facePositions = [], ?array $known = null): array
     {
         // Liens restreints aux fiches renvoyées (pas d'id d'un autre cercle).
@@ -149,6 +159,7 @@ class FamilyTreeController extends Controller
                 // pour les avatars « photo entière », null sinon.
                 'avatar_position' => $facePositions[$person->id] ?? null,
                 'slug' => $person->slug,
+                'proximity' => $this->closeness()[$person->id] ?? null,
                 // Apparaît dans une histoire publiée lisible : petit livre sur la carte.
                 'has_story' => isset($this->storyPeople()[$person->id]),
             ],

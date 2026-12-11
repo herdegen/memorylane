@@ -3,13 +3,15 @@
 // (« matieu » → « Matthieu »). Tout se fait côté client : les listes de
 // personnes sont déjà chargées entièrement (~quelques centaines de fiches).
 
-// Minuscules, sans diacritiques, espaces normalisés.
+// Minuscules, sans diacritiques ; tirets, apostrophes et ponctuation valent une
+// espace (« marie anne » = « Marie-Anne »).
 export function normalize(str) {
   return (str ?? '')
     .toString()
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '') // supprime les diacritiques
     .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }
 
@@ -61,43 +63,54 @@ export function matchesPerson(query, text) {
   return fuzzySubstringDistance(q, normalize(text)) <= typoBudget(q.length);
 }
 
-// Niveau de pertinence textuelle (plus bas = meilleur) : 0 exact, 1 commence
-// par la requête, 2 tous les mots présents, 3 sinon (match flou). Insensible
-// aux accents/casse. Aligné sur le tri serveur (SearchController) : sert à faire
-// PRIMER la pertinence sur la proximité (« loi » → « Loïc » avant un proche qui
-// matche seulement en flou).
-export function relevanceTier(query, text) {
-  const q = normalize(query);
-  const t = normalize(text);
-  if (!q || t === q) return 0;
-  if (t.startsWith(q)) return 1;
-  const tokens = q.split(' ').filter(Boolean);
-  return tokens.every((tok) => t.includes(tok)) ? 2 : 3;
+// Textes cherchables d'une personne : son nom affiché, et prénom + nom de jeune
+// fille (« Marie Hofe » trouve Marie CHRIST née HOFE).
+function searchableNames(person, name) {
+  const names = [normalize(name)];
+  if (person?.maiden_name) names.push(normalize(`${person.first_name || ''} ${person.maiden_name}`));
+  return names.filter(Boolean);
 }
 
-// Filtre + trie une liste par pertinence (meilleure correspondance en tête).
-// `getName` extrait le libellé recherchable d'un item ; les items d'origine sont
-// renvoyés tels quels. Requête vide → liste inchangée.
-export function searchPeople(query, items, getName = (p) => p?.name ?? '') {
+// Correspondance d'une personne avec la recherche, ou null si elle n'en a pas.
+// tier (plus bas = meilleur, aligné sur App\Support\PersonRanking) :
+//   0 chaque mot tapé est un mot du nom ou en commence un (« marie », « marie
+//     an ») : vraie correspondance, c'est la proximité qui départage ;
+//   1 les mots tapés sont contenus ailleurs dans le nom (« anne » → Jeanne) ;
+//   2 à une faute de frappe près.
+export function personMatch(query, person, name = person?.name) {
   const q = normalize(query);
-  if (!q) return items;
-  const budget = typoBudget(q.length);
+  const names = searchableNames(person, name);
+  if (!names.length) return null;
+  if (!q) return { tier: 0, dist: 0, len: names[0].length };
+
+  const tokens = q.split(' ');
+  const words = names.join(' ').split(' ');
+  const len = Math.min(...names.map((n) => Math.abs(n.length - q.length)));
+  if (tokens.every((tok) => words.some((w) => w.startsWith(tok)))) return { tier: 0, dist: 0, len };
+  if (tokens.every((tok) => words.some((w) => w.includes(tok)))) return { tier: 1, dist: 0, len };
+
+  const dist = Math.min(...names.map((n) => fuzzySubstringDistance(q, n)));
+  return dist <= typoBudget(q.length) ? { tier: 2, dist, len } : null;
+}
+
+// Filtre + trie des personnes : les vraies correspondances d'abord, rangées par
+// proximité de parenté avec le compte connecté (`proximity`, plus petit = plus
+// proche) — taper « marie » donne sa grand-mère Marie-Anne avant une lointaine
+// « Marie NEU ». À proximité égale ou inconnue, le nom le plus près du texte
+// tapé. `getName` et `getPerson` s'adaptent aux listes d'une autre forme ; les
+// items d'origine sont renvoyés tels quels. Requête vide → liste inchangée.
+export function searchPeople(query, items, getName = (p) => p?.name ?? '', getPerson = (p) => p) {
+  if (!normalize(query)) return items;
 
   const scored = [];
   for (const item of items) {
-    const t = normalize(getName(item));
-    if (!t) continue;
-    let dist = fuzzySubstringDistance(q, t);
-    let len = t.length;
-    // Nom de jeune fille : « Marie Hofe » trouve Marie CHRIST née HOFE.
-    if (item?.maiden_name) {
-      const b = normalize(`${item.first_name || ''} ${item.maiden_name}`);
-      const db = fuzzySubstringDistance(q, b);
-      if (db < dist) { dist = db; len = b.length; }
-    }
-    if (dist <= budget) scored.push({ item, dist, len });
+    const person = getPerson(item);
+    const match = personMatch(query, person, getName(item));
+    if (match) scored.push({ item, ...match, proximity: person?.proximity ?? Infinity });
   }
-  // Distance croissante, puis nom le plus court (correspondance la plus serrée).
-  scored.sort((a, b) => a.dist - b.dist || a.len - b.len);
+  scored.sort((a, b) => a.tier - b.tier
+    || a.dist - b.dist
+    || (a.proximity === b.proximity ? 0 : a.proximity - b.proximity)
+    || a.len - b.len);
   return scored.map((s) => s.item);
 }

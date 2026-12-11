@@ -7,7 +7,7 @@
 //
 // `photo` = { from, to, face_age } renvoyé par le serveur (années possibles de
 // la photo selon sa précision, âge apparent du visage) ; null si inconnu.
-import { matchesPerson, relevanceTier, normalize } from '@/utils/personSearch';
+import { personMatch, normalize } from '@/utils/personSearch';
 import { t, tc } from '@/i18n';
 
 const yearOf = (date) => {
@@ -121,19 +121,15 @@ export function compareForFace(a, b, photo) {
 
 // Filtre (recherche tolérante) et classe une liste de personnes pour un visage.
 // Avec une recherche : les impossibles en dernier, puis la pertinence du nom
-// (exact, commence par…), puis le plus évident.
+// (vraie correspondance, contenu, faute de frappe), puis le plus évident.
 export function rankForFace(people, query, photo) {
   const q = (query ?? '').trim();
-  const list = q ? people.filter((p) => matchesPerson(q, p.name)) : people.slice();
-  return list.sort((a, b) => {
-    if (q) {
-      const ia = isImpossible(a, photo);
-      const ib = isImpossible(b, photo);
-      if (ia !== ib) return ia ? 1 : -1;
-      const ta = relevanceTier(q, a.name);
-      const tb = relevanceTier(q, b.name);
-      if (ta !== tb) return ta - tb;
-    }
-    return compareForFace(a, b, photo);
-  });
+  if (!q) return people.slice().sort((a, b) => compareForFace(a, b, photo));
+  return people
+    .map((person) => ({ person, match: personMatch(q, person) }))
+    .filter(({ match }) => match)
+    .sort((a, b) => isImpossible(a.person, photo) - isImpossible(b.person, photo)
+      || a.match.tier - b.match.tier
+      || compareForFace(a.person, b.person, photo))
+    .map(({ person }) => person);
 }

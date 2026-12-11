@@ -490,7 +490,7 @@ const introPlayedToday = () => localStorage.getItem(TREE_INTRO_KEY) === new Date
 const filteredPeople = computed(() => {
   if (!searchQuery.value) return [];
   // Recherche insensible aux accents + tolérante aux fautes (helper partagé).
-  return searchPeople(searchQuery.value, treeNodes.value, n => n.data.name).slice(0, 10);
+  return searchPeople(searchQuery.value, treeNodes.value, n => n.data.name, n => n.data).slice(0, 10);
 });
 
 // L'encart mobile ne s'affiche pas pendant la marche du lien de parenté

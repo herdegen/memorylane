@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Household;
 use App\Models\Media;
 use App\Models\Person;
+use App\Services\GenealogyService;
 use App\Services\MediaService;
 use App\Services\PushNotifier;
 use Illuminate\Http\Request;
@@ -197,6 +198,9 @@ class MediaController extends Controller
             ->selectRaw('media_person.person_id, COUNT(DISTINCT media.id) AS media_count')
             ->pluck('media_count', 'person_id');
 
+        // Proximité : la recherche du filtre met les proches en tête.
+        $closeness = app(GenealogyService::class)->closeness($request->user()->person_id);
+
         $people = Person::visibleTo($request->user())
             ->whereIn('people.id', $counts->keys())
             ->get(['people.id', 'people.name', 'people.first_name', 'people.last_name', 'people.maiden_name', 'people.birth_date'])
@@ -208,6 +212,7 @@ class MediaController extends Controller
                 'maiden_name' => $p->maiden_name,
                 'birth_date' => $p->birth_date?->format('Y-m-d'),
                 'media_count' => (int) $counts[$p->id],
+                'proximity' => $closeness[$p->id] ?? null,
             ])
             ->sortByDesc('media_count')
             ->values();
