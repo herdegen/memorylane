@@ -178,10 +178,13 @@ class MultiFamilyIsolationTest extends TestCase
 
     public function test_partager_une_fiche_avec_une_autre_famille_dont_on_est_membre(): void
     {
-        // Carla est des deux familles : elle partage Arthur avec la famille B.
+        // Carla est des deux familles : responsable de la première, elle
+        // partage Arthur avec la famille B (simple membre, elle ne peut pas).
         $carla = User::factory()->create();
         $this->A->members()->attach($carla->id);
         $this->B->members()->attach($carla->id);
+        $this->actingAs($carla)->postJson("/people/{$this->arthur->id}/circles", ['household_id' => $this->B->id])->assertForbidden();
+        $this->A->setRole($carla, Household::ROLE_MANAGER);
 
         $this->actingAs($carla)->postJson("/people/{$this->arthur->id}/circles", ['household_id' => $this->B->id])->assertOk();
 

@@ -37,8 +37,9 @@ class PersonCircleTest extends TestCase
         $this->family->members()->attach([$this->matthieu->id, $this->cousin->id]);
         $this->bande->members()->attach([$this->matthieu->id, $this->aurele->id]);
 
-        $this->marion = Person::factory()->create(['user_id' => $this->admin->id, 'name' => 'Marion Herdegen']);
-        $this->damien = Person::factory()->create(['user_id' => $this->admin->id, 'name' => 'Damien Dussaux', 'in_family_directory' => false]);
+        // Fiches créées par Matthieu : il a la main dessus (Person::attachableBy).
+        $this->marion = Person::factory()->create(['user_id' => $this->matthieu->id, 'name' => 'Marion Herdegen']);
+        $this->damien = Person::factory()->create(['user_id' => $this->matthieu->id, 'name' => 'Damien Dussaux', 'in_family_directory' => false]);
         $this->damien->circles()->attach($this->bande->id);
     }
 

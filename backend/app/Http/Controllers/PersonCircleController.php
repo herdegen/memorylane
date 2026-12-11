@@ -12,7 +12,8 @@ use Illuminate\Http\Request;
  * femme d'un ami dans la bande, un ami dans la famille, une fiche commune à
  * deux familles), ou l'en retirer.
  * Ajouter : quelqu'un qui VOIT la fiche (liaison {person}), membre du cercle
- * visé et qui peut y faire entrer des gens (Household::allowsInvitesFrom).
+ * visé et qui peut y faire entrer des gens (Household::allowsInvitesFrom), et
+ * qui a la main sur la fiche (Person::attachableBy).
  * Retirer : l'admin, ou celui qui l'a ajoutée (cercle d'amis).
  */
 class PersonCircleController extends Controller
@@ -72,7 +73,7 @@ class PersonCircleController extends Controller
             return false;
         }
 
-        return ! $household->people()->whereKey($person->id)->exists();
+        return ! $household->people()->whereKey($person->id)->exists() && $person->attachableBy($user);
     }
 
     /**

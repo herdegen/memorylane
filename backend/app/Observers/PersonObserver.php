@@ -18,6 +18,16 @@ class PersonObserver
         $this->log($person, 'created', ['name' => $person->name]);
     }
 
+    /** Un parent ajouté ouvre des droits : pas par n'importe qui (cf. BranchGuard). */
+    public function updating(Person $person): void
+    {
+        foreach (['father_id', 'mother_id'] as $field) {
+            if ($person->isDirty($field) && $person->{$field}) {
+                app(\App\Services\BranchGuard::class)->parentLink($person, $person->{$field});
+            }
+        }
+    }
+
     public function updated(Person $person): void
     {
         $diff = [];

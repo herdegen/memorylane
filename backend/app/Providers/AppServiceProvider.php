@@ -60,7 +60,8 @@ class AppServiceProvider extends ServiceProvider
         }
 
         // Tableau de bord des tâches de fond (/horizon) : admins seulement.
-        \Laravel\Horizon\Horizon::auth(fn ($request) => (bool) $request->user()?->isAdmin());
+        \Laravel\Horizon\Horizon::auth(fn ($request) => (bool) $request->user()?->isAdmin()
+            && ! ($request->hasSession() && $request->session()->has('tv_device_id')));
 
         Gate::policy(Album::class, AlbumPolicy::class);
         Gate::policy(Media::class, MediaPolicy::class);

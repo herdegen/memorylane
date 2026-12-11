@@ -241,7 +241,7 @@ class Media extends Model
     public function people()
     {
         return $this->belongsToMany(Person::class, 'media_person')
-            ->withPivot('face_coordinates', 'fiche_status', 'fiche_added_by')
+            ->withPivot('face_coordinates', 'fiche_status', 'fiche_added_by', 'self_tag')
             ->withTimestamps();
     }
 
@@ -342,8 +342,10 @@ class Media extends Model
 
             // « Les photos de moi » : on voit les photos où sa fiche est
             // identifiée, où qu'elles soient — mais pas le reste de l'album.
+            // Sauf si elle s'y est mise toute seule (cf. SelfTags).
             if ($user->person_id) {
-                $q->orWhereHas('people', fn ($p) => $p->where('people.id', $user->person_id));
+                $q->orWhereHas('people', fn ($p) => $p->where('people.id', $user->person_id)
+                    ->where(fn ($t) => $t->whereNull('media_person.self_tag')->orWhere('media_person.self_tag', \App\Services\SelfTags::CONFIRMED)));
             }
             if ($branchIds) {
                 $q->orWhereIn('media.id', $branchIds);

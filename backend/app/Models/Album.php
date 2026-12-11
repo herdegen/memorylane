@@ -229,6 +229,7 @@ class Album extends Model
                 ->join('media as m', 'm.id', '=', 'am.media_id')
                 ->whereColumn('am.album_id', 'albums.id')
                 ->where('mp.person_id', $personId)
+                ->whereNull('mp.self_tag') // s'être identifié soi-même n'ouvre rien
                 ->whereNull('m.deleted_at')
                 ->where(fn ($w) => $w
                     ->whereNotExists(fn ($d) => $d->selectRaw('1')->from('detected_faces as df')

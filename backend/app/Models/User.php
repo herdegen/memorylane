@@ -161,7 +161,8 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->isAdmin();
+        // Une télévision reliée au compte d'un admin n'ouvre pas l'administration.
+        return $this->isAdmin() && ! (request()->hasSession() && request()->session()->has('tv_device_id'));
     }
 
     public function person()

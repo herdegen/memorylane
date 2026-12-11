@@ -23,7 +23,10 @@ class PushController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'endpoint' => ['required', 'url', 'max:' . PushSubscription::ENDPOINT_MAX_LENGTH],
+            // Le serveur appelle cette adresse : seulement les services de
+            // notification des navigateurs, jamais un hôte choisi par le compte.
+            'endpoint' => ['required', 'url:https', 'max:' . PushSubscription::ENDPOINT_MAX_LENGTH,
+                fn ($attribute, $value, $fail) => PushSubscription::trustedEndpoint((string) $value) || $fail(__('Service de notification inconnu.'))],
             'keys.p256dh' => ['required', 'string', 'max:255'],
             'keys.auth' => ['required', 'string', 'max:255'],
             'content_encoding' => ['nullable', 'string', 'in:aesgcm,aes128gcm'],

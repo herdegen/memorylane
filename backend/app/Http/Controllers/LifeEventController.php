@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Models\PersonRelationship;
 use App\Rules\VisiblePerson;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -44,9 +45,14 @@ class LifeEventController extends Controller
         $data['person_id'] = $person->id;
         $data['user_id'] = auth()->id();
 
-        $event = LifeEvent::create($data);
-        $this->syncPhotos($event, $photos);
-        $this->linkSpouse($person, $event, $spouseId);
+        // Union refusée (cf. BranchGuard) : le moment n'est pas créé non plus.
+        $event = DB::transaction(function () use ($data, $photos, $person, $spouseId) {
+            $event = LifeEvent::create($data);
+            $this->syncPhotos($event, $photos);
+            $this->linkSpouse($person, $event, $spouseId);
+
+            return $event;
+        });
 
         return response()->json(['message' => __('Moment ajouté'), 'event' => $event], 201);
     }
@@ -75,9 +81,11 @@ class LifeEventController extends Controller
         }
 
         $before = ['date' => $lifeEvent->event_date?->format('Y-m-d'), 'place' => $lifeEvent->place];
-        $lifeEvent->update($data);
-        $this->syncPhotos($lifeEvent, $photos);
-        $this->linkSpouse($lifeEvent->person, $lifeEvent, $spouseId, $before);
+        DB::transaction(function () use ($data, $photos, $lifeEvent, $spouseId, $before) {
+            $lifeEvent->update($data);
+            $this->syncPhotos($lifeEvent, $photos);
+            $this->linkSpouse($lifeEvent->person, $lifeEvent, $spouseId, $before);
+        });
 
         return response()->json(['message' => __('Moment mis à jour'), 'event' => $lifeEvent->fresh()]);
     }

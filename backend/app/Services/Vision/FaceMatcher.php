@@ -353,6 +353,7 @@ class FaceMatcher
             ]);
         }
 
+        $selfTag = \App\Services\SelfTags::stateFor($media, $personId, $verified);
         $face->update([
             'person_id' => $personId,
             'status' => 'matched',
@@ -366,6 +367,7 @@ class FaceMatcher
         $media->people()->syncWithoutDetaching([
             $personId => [
                 'face_coordinates' => json_encode($face->bounding_box),
+                'self_tag' => $selfTag,
             ],
         ]);
     }

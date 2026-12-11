@@ -20,6 +20,16 @@ class PushSubscription extends BasePushSubscription
         'user_agent',
     ];
 
+    /** Services de notification : Chrome/Android, Firefox, Safari, Edge. */
+    private const PUSH_HOSTS = ['fcm.googleapis.com', 'push.services.mozilla.com', 'push.apple.com', 'notify.windows.com'];
+
+    public static function trustedEndpoint(string $url): bool
+    {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+        return collect(self::PUSH_HOSTS)->contains(fn ($h) => $host === $h || str_ends_with($host, '.'.$h));
+    }
+
     /**
      * Libellé « Appareil · Navigateur » déduit du user agent. Volontairement
      * grossier : il sert à reconnaître son téléphone dans une liste de 2-3

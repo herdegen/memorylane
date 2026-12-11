@@ -113,7 +113,7 @@
 
         <!-- Ajouter un membre (admin, ou tout membre si le cercle est ouvert) -->
         <div v-if="household.can_invite" class="bg-white rounded-lg shadow-xs p-4 mb-6">
-          <label class="block text-sm font-medium text-surface-700 mb-2">{{ $t('Ajouter un compte au cercle') }}</label>
+          <label class="block text-sm font-medium text-surface-700 mb-2">{{ $t('Inviter un compte dans le cercle') }}</label>
           <div class="relative">
             <input
               v-model="search"
@@ -136,11 +136,24 @@
                   <span class="font-medium text-surface-800">{{ c.name }}</span>
                   <span class="text-sm text-surface-500 ml-2">{{ c.email }}</span>
                 </span>
-                <span class="text-brand-600 text-sm font-medium">{{ $t('Ajouter') }}</span>
+                <span class="text-brand-600 text-sm font-medium">{{ $t('Inviter') }}</span>
               </li>
             </ul>
           </div>
         </div>
+
+        <!-- Invités qui n'ont pas encore répondu -->
+        <ul v-if="invitations.length" class="mb-6 divide-y divide-surface-100 rounded-lg bg-white shadow-xs">
+          <li v-for="i in invitations" :key="i.id" class="flex items-center justify-between gap-3 px-4 py-3">
+            <span>
+              <span class="font-medium text-surface-800">{{ i.name }}</span>
+              <span class="ml-2 text-sm text-surface-500">{{ $t('Invitation en attente') }}</span>
+            </span>
+            <button v-if="i.can_cancel" type="button" class="text-sm text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-200" @click="cancelInvitation(i)">
+              {{ $t('Annuler') }}
+            </button>
+          </li>
+        </ul>
 
         <!-- Membres -->
         <span id="membres" class="block -mt-2" aria-hidden="true"></span>
@@ -285,6 +298,7 @@ const { confirm } = useConfirm();
 const props = defineProps({
   household: { type: Object, required: true },
   members: { type: Array, default: () => [] },
+  invitations: { type: Array, default: () => [] },
   media: { type: Array, default: () => [] },
   people: { type: Array, default: () => [] },
 });
@@ -327,12 +341,22 @@ const onSearch = () => {
 
 const invite = async (candidate) => {
   try {
-    await axios.post(`/households/${props.household.id}/members`, { user_id: candidate.id });
+    const { data } = await axios.post(`/households/${props.household.id}/members`, { user_id: candidate.id });
+    toast.success(data.message);
     search.value = '';
     candidates.value = [];
     router.reload();
   } catch (error) {
     toast.error(error.response?.data?.message || t("Erreur lors de l'invitation."));
+  }
+};
+
+const cancelInvitation = async (invitation) => {
+  try {
+    await axios.delete(`/households/${props.household.id}/invitations/${invitation.id}`);
+    router.reload({ only: ['invitations'] });
+  } catch (error) {
+    toast.error(error.response?.data?.message || t('Impossible d’annuler l’invitation.'));
   }
 };
 

@@ -133,6 +133,9 @@ class PersonController extends Controller
         abort_unless($this->canSetSelf($person), 403);
 
         $user = auth()->user();
+        if ($user->person_id !== $person->id) {
+            app(\App\Services\BranchGuard::class)->selfLink($user, $person);
+        }
         $user->person_id = $user->person_id === $person->id ? null : $person->id;
         $user->save();
 

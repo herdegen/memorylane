@@ -5,8 +5,8 @@ namespace App\Notifications\Push;
 use Illuminate\Notifications\Notification;
 use NotificationChannels\WebPush\WebPushMessage;
 
-/** « Vous faites maintenant partie du foyer « X » » — à la personne ajoutée. */
-class HouseholdMemberAdded extends PushNotification
+/** « Marie vous invite dans « X » » — au compte invité, qui accepte ou refuse sur son accueil. */
+class CircleInvitationReceived extends PushNotification
 {
     public function __construct(
         public string $actorFirstName,
@@ -22,10 +22,10 @@ class HouseholdMemberAdded extends PushNotification
     public function toWebPush(object $notifiable, Notification $notification): WebPushMessage
     {
         return $this->message(
-            __('Nouveau cercle'),
-            __('Vous faites maintenant partie de « :circle » (ajouté par :name).', ['circle' => $this->householdName, 'name' => $this->actorFirstName]),
-            "/households/{$this->householdId}",
-            "household-added-{$this->householdId}",
+            __('Invitation dans un cercle'),
+            __(':name vous invite dans « :circle ».', ['circle' => $this->householdName, 'name' => $this->actorFirstName]),
+            '/dashboard',
+            "circle-invitation-{$this->householdId}",
         );
     }
 }

@@ -187,7 +187,7 @@ class SplitVideoIntoClips implements ShouldQueue
     {
         // Personnes : présentes dans la vidéo, sans cadre de visage propre au clip.
         $clip->people()->syncWithoutDetaching(
-            $this->media->people()->pluck('people.id')->mapWithKeys(fn ($id) => [$id => ['face_coordinates' => null]])->all()
+            $this->media->people()->get()->mapWithKeys(fn ($p) => [$p->id => ['face_coordinates' => null, 'self_tag' => $p->pivot->self_tag]])->all()
         );
         $clip->households()->syncWithoutDetaching(
             $this->media->households()->get()->mapWithKeys(fn ($h) => [$h->id => ['added_by' => $h->pivot->added_by]])->all()

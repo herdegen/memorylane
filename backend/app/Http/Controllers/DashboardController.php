@@ -35,6 +35,17 @@ class DashboardController extends Controller
             'showGuide' => auth()->user()->dashboard_guide_hidden_at === null,
             // « Une histoire de famille » : la plus récente du mois, sinon une par semaine.
             'story' => $this->storyOfTheWeek(),
+            // Invitations reçues dans un cercle, à accepter ou refuser.
+            'circleInvitations' => \App\Models\CircleInvitation::waitingFor(auth()->user()),
+            // Personnes qui se sont identifiées sur MES photos, à confirmer.
+            'selfTags' => collect(app(\App\Services\SelfTags::class)->pendingFor(auth()->user()))
+                ->map(fn ($i) => [
+                    'media_id' => $i['media_id'],
+                    'person_id' => $i['person_id'],
+                    'name' => $i['name'],
+                    'albums' => $i['albums'],
+                    'thumbnail_url' => app(\App\Services\MediaService::class)->thumbnailUrl($i['media']),
+                ])->values(),
             // Médias ajoutés à SA fiche par d'autres, à valider.
             'fichePending' => app(\App\Services\FichePublisher::class)->pendingFor(auth()->user())
                 ->map(fn ($m) => [
