@@ -1,4 +1,6 @@
-FROM docker.io/library/php:8.3-fpm-alpine
+# Version d'Alpine figée : la 3.25 ne fournit plus postgresql16-client (pg_dump
+# des sauvegardes, même version majeure que le serveur). À relever avec lui.
+FROM docker.io/library/php:8.3-fpm-alpine3.24
 
 # Arguments
 ARG UID=1000
