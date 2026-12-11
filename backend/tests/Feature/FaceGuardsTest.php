@@ -86,6 +86,24 @@ class FaceGuardsTest extends TestCase
             ->assertOk();
     }
 
+    /** « Années 1910 » est rangée au 1er janvier 1910 : elle couvre jusqu'à 1919. */
+    public function test_a_decade_photo_covers_its_whole_decade(): void
+    {
+        $photo = $this->photo('1910-01-01');
+        $photo->forceFill(['taken_at_precision' => 'decade'])->save();
+        $child = $this->person(['birth_date' => '1911-06-25']);
+
+        $this->actingAs($this->user)->postJson("/vision/faces/{$this->face($photo, 0.1)->id}/match", ['person_id' => $child->id])->assertOk();
+
+        $guard = app(\App\Services\Vision\FacePlausibility::class);
+        $this->assertFalse($guard->unlikelySuggestion($child, $photo, 28));
+        $this->assertSame([], $guard->doubts($child, $photo));
+        // Né après la décennie (marge d'un an comprise), ou mort avant : toujours refusé.
+        $this->assertStringContainsString('1910-1919', $guard->impossibility($this->person(['birth_date' => '1922-01-01']), $photo));
+        $this->assertNotNull($guard->impossibility($this->person(['death_date' => '1905-01-01']), $photo));
+        $this->assertTrue($guard->unlikelySuggestion($this->person(['birth_date' => '1860-01-01']), $photo, 15));
+    }
+
     public function test_tagging_a_person_on_a_photo_is_guarded_too(): void
     {
         $media = $this->photo('1917-06-01');

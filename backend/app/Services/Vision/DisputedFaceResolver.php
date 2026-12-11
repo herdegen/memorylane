@@ -40,7 +40,7 @@ class DisputedFaceResolver
         // Photos à la corbeille exclues : invisibles dans l'appli.
         $faces = DetectedFace::query()->where('status', 'matched')->whereNotNull('person_id')->whereNotNull('embedding_v2')
             ->whereHas('media')
-            ->with(['person:id,birth_date', 'media:id,taken_at'])
+            ->with(['person:id,birth_date', 'media:id,taken_at,taken_at_precision'])
             ->get(['id', 'person_id', 'media_id', 'embedding_v2', 'age_estimate', 'verified_at', 'engine'])
             ->filter(fn ($f) => is_array($f->embedding_v2) && count($f->embedding_v2) === 512)->values();
 
@@ -82,7 +82,7 @@ class DisputedFaceResolver
             }
 
             $ageGap = null;
-            if ($f->age_estimate !== null && $f->person?->birth_date && $f->media?->taken_at && $f->person->birth_date->lte($f->media->taken_at)) {
+            if ($f->age_estimate !== null && $f->person?->birth_date && $f->media?->taken_at && $f->media->taken_at_precision !== 'decade' && $f->person->birth_date->lte($f->media->taken_at)) {
                 $real = (int) $f->person->birth_date->diffInYears($f->media->taken_at);
                 if ($real >= 15) {
                     $ageGap = $f->age_estimate - $real;

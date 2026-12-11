@@ -66,13 +66,28 @@ class FacePlausibility
      */
     public function photoContext(Media $media, ?DetectedFace $face = null): array
     {
-        $year = $media->taken_at?->year;
-
         return [
-            'from' => $year,
-            'to' => $year === null ? null : ($media->taken_at_precision === 'decade' ? $year + 9 : $year),
+            'from' => $media->taken_at?->year,
+            'to' => $this->latestDate($media)?->year,
             'face_age' => $face?->age_estimate,
         ];
+    }
+
+    /**
+     * Date la plus tardive possible de la photo. Une date approximative est
+     * rangée au DÉBUT de sa période : « années 1910 » (1er janvier 1910) peut
+     * aller jusqu'à fin 1919.
+     */
+    private function latestDate(Media $media): ?\Carbon\CarbonInterface
+    {
+        $start = $media->taken_at?->copy();
+
+        return match ($start ? $media->taken_at_precision : null) {
+            'decade' => $start->addYears(9)->endOfYear(),
+            'year' => $start->endOfYear(),
+            'month' => $start->endOfMonth(),
+            default => $start,
+        };
     }
 
     /** Raison pour laquelle la personne ne peut pas figurer sur la photo, ou null. */
@@ -84,8 +99,10 @@ class FacePlausibility
         }
 
         $tolerance = self::DATE_TOLERANCE_YEARS;
-        if ($person->birth_date && $person->birth_date->gt($takenAt->copy()->addYears($tolerance))) {
-            $values = ['name' => $person->name, 'year' => $person->birth_date->year, 'photo_year' => $takenAt->year];
+        $latest = $this->latestDate($media);
+        $photoYear = $latest->year === $takenAt->year ? $takenAt->year : $takenAt->year.'-'.$latest->year;
+        if ($person->birth_date && $person->birth_date->gt($latest->copy()->addYears($tolerance))) {
+            $values = ['name' => $person->name, 'year' => $person->birth_date->year, 'photo_year' => $photoYear];
 
             return match ($person->gender) {
                 'F' => __(':name est née en :year : elle ne peut pas figurer sur une photo de :photo_year.', $values),
@@ -94,7 +111,7 @@ class FacePlausibility
             };
         }
         if ($person->death_date && $person->death_date->lt($takenAt->copy()->subYears($tolerance))) {
-            $values = ['name' => $person->name, 'year' => $person->death_date->year, 'photo_year' => $takenAt->year];
+            $values = ['name' => $person->name, 'year' => $person->death_date->year, 'photo_year' => $photoYear];
 
             return match ($person->gender) {
                 'F' => __(':name est décédée en :year : elle ne peut pas figurer sur une photo de :photo_year.', $values),
@@ -135,10 +152,11 @@ class FacePlausibility
         if (! $takenAt) {
             return false;
         }
-        if ($person->birth_date && $person->birth_date->gt($takenAt)) {
+        $latest = $this->latestDate($media);
+        if ($person->birth_date && $person->birth_date->gt($latest)) {
             return true;
         }
-        if ($this->genealogyImplausible($person, $takenAt->year)) {
+        if ($this->genealogyImplausible($person, $takenAt->year, $latest->year)) {
             return true;
         }
         $birthYear = $person->birth_date?->year ?? ($this->birthEstimates()[$person->id] ?? null);
@@ -146,7 +164,11 @@ class FacePlausibility
             return false;
         }
 
-        return abs($faceAge - ($takenAt->year - $birthYear)) >= self::SUGGESTION_AGE_GAP;
+        // Âges possibles sur la photo : une fourchette si la date est approximative.
+        $youngest = $takenAt->year - $birthYear;
+        $oldest = $latest->year - $birthYear;
+
+        return max($youngest - $faceAge, $faceAge - $oldest) >= self::SUGGESTION_AGE_GAP;
     }
 
     /**
@@ -179,8 +201,9 @@ class FacePlausibility
      * tard en X d'après ses descendants datés, donc plus de 100 ans à la date
      * de la photo — ex. un arrière-arrière-grand-parent sur une photo de 2020),
      * ou pas encore né (né au plus tôt en Y d'après ses ascendants datés).
+     * `$latestYear` : dernière année possible d'une photo à date approximative.
      */
-    public function genealogyImplausible(Person $person, int $year): bool
+    public function genealogyImplausible(Person $person, int $year, ?int $latestYear = null): bool
     {
         if ($person->birth_date || $person->death_date) {
             return false;   // dates connues : impossibility() s'en charge
@@ -191,7 +214,7 @@ class FacePlausibility
         }
 
         return ($bounds['latest'] !== null && $year - $bounds['latest'] > self::PRESUMED_MAX_AGE)
-            || ($bounds['earliest'] !== null && $bounds['earliest'] > $year + self::DATE_TOLERANCE_YEARS);
+            || ($bounds['earliest'] !== null && $bounds['earliest'] > ($latestYear ?? $year) + self::DATE_TOLERANCE_YEARS);
     }
 
     /**
@@ -287,7 +310,7 @@ class FacePlausibility
         $doubts = [];
 
         // Choisi à la main malgré tout : on signale ce que dit l'arbre.
-        if ($media->taken_at && $this->genealogyImplausible($person, $media->taken_at->year)) {
+        if ($media->taken_at && $this->genealogyImplausible($person, $media->taken_at->year, $this->latestDate($media)->year)) {
             $bounds = $this->genealogyBounds()[$person->id];
             $female = $person->gender === 'F';
             $doubts[] = ['code' => 'generation', 'label' => $bounds['latest'] !== null && $media->taken_at->year - $bounds['latest'] > self::PRESUMED_MAX_AGE
@@ -297,7 +320,8 @@ class FacePlausibility
                 : ($female ? __('D\'après l\'arbre, pas encore née') : __('D\'après l\'arbre, pas encore né'))];
         }
 
-        if ($media->taken_at && $person->birth_date && $person->birth_date->lte($media->taken_at)) {
+        // Âge exact seulement : à la décennie près, « bébé » ne voudrait rien dire.
+        if ($media->taken_at && $media->taken_at_precision !== 'decade' && $person->birth_date && $person->birth_date->lte($media->taken_at)) {
             $age = (int) $person->birth_date->diffInYears($media->taken_at);
             if ($age < self::BABY_MAX_AGE) {
                 $doubts[] = ['code' => 'baby', 'label' => $age === 0
@@ -360,7 +384,7 @@ class FacePlausibility
             return null;
         }
 
-        $adj = $this->graphAt($media->taken_at?->copy()->addYears(self::DATE_TOLERANCE_YEARS));
+        $adj = $this->graphAt($this->latestDate($media)?->addYears(self::DATE_TOLERANCE_YEARS));
 
         // Départs : les repères présents à la date de la photo. Un repère pas
         // encore né (souvent celui qui envoie une photo d'avant sa naissance)

@@ -25,7 +25,7 @@ class AutoMatchFaces extends Command
         }
 
         $faces = DetectedFace::query()->where('status', 'unmatched')->whereNull('person_id')
-            ->whereHas('media')->with('media:id,user_id,taken_at')->get();
+            ->whereHas('media')->with('media:id,user_id,taken_at,taken_at_precision')->get();
         $matched = 0;
         $byPerson = [];
 
