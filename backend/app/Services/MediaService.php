@@ -55,6 +55,12 @@ class MediaService
     }
 
     /**
+     * Champs techniques jamais envoyés au navigateur. Masqués ici et non dans
+     * Media::$hidden : les formulaires de l'admin (Filament) les affichent.
+     */
+    private const SERVER_ONLY = ['file_path', 'content_hash', 'perceptual_hash', 'similar_group_id'];
+
+    /**
      * Hydrate `->url` sur chaque média ET sur chacune de ses conversions
      * chargées. Point unique de génération des URLs exposées au navigateur :
      * URLs applicatives protégées (cf. fileUrl), plus jamais de présignées
@@ -66,6 +72,7 @@ class MediaService
     {
         foreach ($mediaItems as $item) {
             $item->url = $this->fileUrl($item);
+            $item->makeHidden(self::SERVER_ONLY);
 
             if ($item->relationLoaded('conversions')) {
                 foreach ($item->conversions as $conversion) {
@@ -86,6 +93,7 @@ class MediaService
     {
         foreach ($mediaItems as $item) {
             $item->url = route('albums.shared.file', ['token' => $token, 'media' => $item->id]);
+            $item->makeHidden(self::SERVER_ONLY);
 
             if ($item->relationLoaded('conversions')) {
                 foreach ($item->conversions as $conversion) {

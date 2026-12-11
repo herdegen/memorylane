@@ -42,7 +42,32 @@ class DocumentReader
     public function read(Media $media): ?array
     {
         $source = $this->faces->sourcePath($media);
-        $bytes = $source ? Storage::disk($this->s3->getDisk())->get($source) : null;
+        if (! $source) {
+            return null;
+        }
+        $output = $this->tesseract($source, $error);
+
+        // Original que Tesseract ne sait pas ouvrir (JPEG abîmé, panorama de
+        // téléphone…) : on lit la grande version, refaite par ImageMagick.
+        // Sans cela, la photo était retentée en vain chaque nuit.
+        if ($output === null && $error !== null) {
+            $large = $media->conversions()->where('conversion_name', 'large')->value('file_path');
+            if ($large && $large !== $source) {
+                $output = $this->tesseract($large, $error);
+            }
+        }
+        if ($output === null && $error !== null) {
+            Log::warning('DocumentReader : échec de Tesseract', ['media_id' => $media->id, 'error' => mb_substr($error, 0, 300)]);
+        }
+
+        return $output === null ? null : self::parse($output);
+    }
+
+    /** Sortie brute de Tesseract pour un fichier du stockage, ou null ($error : son message, null si fichier absent). */
+    private function tesseract(string $path, ?string &$error = null): ?string
+    {
+        $error = null;
+        $bytes = Storage::disk($this->s3->getDisk())->get($path);
         if (! $bytes) {
             return null;
         }
@@ -52,13 +77,12 @@ class DocumentReader
         try {
             // psm 1 : découpe automatique avec détection de l'orientation (scans à l'envers).
             $result = Process::timeout(180)->run([self::binary(), $file, 'stdout', '-l', 'fra+deu', '--psm', '1', 'tsv']);
-            if (! $result->successful()) {
-                Log::warning('DocumentReader : échec de Tesseract', ['media_id' => $media->id, 'error' => mb_substr($result->errorOutput(), 0, 300)]);
-
-                return null;
+            if ($result->successful()) {
+                return $result->output();
             }
+            $error = $result->errorOutput() ?: 'code '.$result->exitCode();
 
-            return self::parse($result->output());
+            return null;
         } finally {
             @unlink($file);
         }

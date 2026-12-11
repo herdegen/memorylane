@@ -721,7 +721,8 @@ const useCurrentFrame = async () => {
   if (!ok) return;
   settingFrame.value = true;
   try {
-    const thumbOf = (m) => (m.conversions || []).find((c) => c.conversion_name === 'medium')?.file_path || null;
+    // L'URL porte la version de la miniature (`?v=`) : elle change dès qu'elle est refaite.
+    const thumbOf = (m) => (m.conversions || []).find((c) => c.conversion_name === 'medium')?.url || null;
     const before = thumbOf(props.media);
     const { data } = await axios.post(`/media/${props.media.id}/video-frame`, { time });
     toast.success(data.message);
