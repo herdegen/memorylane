@@ -452,8 +452,10 @@ class InsightFaceTest extends TestCase
         $this->assertSame($live, app(\App\Services\Vision\PersonFaceCandidates::class)->for($tom->id), 'calcul global = calcul par personne');
 
         $this->actingAs($admin);
-        \Livewire\Livewire::test(\App\Filament\Resources\PersonFaceResource\Pages\ListPersonFaces::class)
-            ->assertSeeInOrder(['Tom (2)', 'Léa (1)', 'Aline']);
+        // Filament charge la liste à l'ouverture du champ : on lit ce qu'il enverra.
+        $page = \Livewire\Livewire::test(\App\Filament\Resources\PersonFaceResource\Pages\ListPersonFaces::class)->instance();
+        $options = $page->getTable()->getFiltersForm()->getComponentByStatePath('person.value')->getOptionsForJs();
+        $this->assertSame(['Tom (2)', 'Léa (1)', 'Aline'], array_column($options, 'label'));
     }
 
     public function test_row_actions_confirm_and_not_this_person(): void

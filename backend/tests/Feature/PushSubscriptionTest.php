@@ -24,7 +24,7 @@ class PushSubscriptionTest extends TestCase
         $this->user = User::factory()->create(['preferences' => ['share_address_with_household' => true]]);
     }
 
-    private function payload(string $endpoint = 'https://push.example.org/sub/abc'): array
+    private function payload(string $endpoint = 'https://updates.push.services.mozilla.com/sub/abc'): array
     {
         return [
             'endpoint' => $endpoint,
@@ -87,8 +87,8 @@ class PushSubscriptionTest extends TestCase
     public function test_retirer_un_appareil_le_sien_seulement(): void
     {
         $other = User::factory()->create();
-        $mine = $this->user->updatePushSubscription('https://push.example.org/mine', 'k', 't');
-        $theirs = $other->updatePushSubscription('https://push.example.org/theirs', 'k', 't');
+        $mine = $this->user->updatePushSubscription('https://updates.push.services.mozilla.com/mine', 'k', 't');
+        $theirs = $other->updatePushSubscription('https://updates.push.services.mozilla.com/theirs', 'k', 't');
 
         $this->actingAs($this->user)->deleteJson("/push/subscriptions/{$theirs->id}")->assertNotFound();
         $this->actingAs($this->user)->deleteJson("/push/subscriptions/{$mine->id}")
@@ -124,7 +124,7 @@ class PushSubscriptionTest extends TestCase
         $this->actingAs($this->user)->postJson('/push/test')->assertUnprocessable();
         Notification::assertNothingSent();
 
-        $this->user->updatePushSubscription('https://push.example.org/mine', 'k', 't');
+        $this->user->updatePushSubscription('https://updates.push.services.mozilla.com/mine', 'k', 't');
         $this->actingAs($this->user)->postJson('/push/test')->assertOk();
         Notification::assertSentTo($this->user, TestPush::class);
     }
@@ -138,7 +138,7 @@ class PushSubscriptionTest extends TestCase
     public function test_la_page_profil_expose_la_cle_vapid_et_les_appareils(): void
     {
         config(['webpush.vapid.public_key' => 'BTestKey']);
-        $this->user->updatePushSubscription('https://push.example.org/mine', 'k', 't');
+        $this->user->updatePushSubscription('https://updates.push.services.mozilla.com/mine', 'k', 't');
 
         $this->actingAs($this->user)->get('/profile')
             ->assertOk()

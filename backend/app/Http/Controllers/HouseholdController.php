@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CircleInvitation;
 use App\Models\Household;
 use App\Models\Person;
 use App\Models\User;
-use App\Notifications\Push\HouseholdMemberAdded;
+use App\Notifications\Push\CircleInvitationReceived;
 use App\Notifications\Push\PushNotification;
 use App\Services\PushNotifier;
 use App\Services\MediaService;
@@ -112,8 +113,8 @@ class HouseholdController extends Controller
         $members = $household->members()->orderBy('name')->get()->map(fn (User $u) => [
             'user_id' => $u->id,
             'name' => $u->name,
-            // E-mail des membres : visible de ceux qui gèrent le cercle seulement.
-            'email' => $canManage ? $u->email : null,
+            // E-mail des membres : visible de l'admin seul, comme ailleurs.
+            'email' => $request->user()->isAdmin() ? $u->email : null,
             'is_creator' => $u->id === $household->created_by,
             'is_manager' => $u->pivot->role === Household::ROLE_MANAGER,
         ]);
@@ -154,6 +155,12 @@ class HouseholdController extends Controller
                 'closure_by' => $household->closure_requested_by ? User::find($household->closure_requested_by)?->name : null,
             ],
             'members' => $members,
+            // Comptes invités qui n'ont pas encore répondu.
+            'invitations' => Gate::allows('addMembers', $household)
+                ? CircleInvitation::pending()->where('household_id', $household->id)->with('user:id,name')->oldest()->get()
+                    ->map(fn (CircleInvitation $i) => ['id' => $i->id, 'name' => $i->user->name,
+                        'can_cancel' => $canManage || $i->invited_by === $request->user()->id])
+                : [],
             'media' => $media,
             // Cercle d'amis : ses fiches (visibles de ses membres).
             'people' => $household->isFriends()
@@ -252,7 +259,8 @@ class HouseholdController extends Controller
             return response()->json([]);
         }
 
-        $excluded = $household->members()->pluck('users.id')->all();
+        $excluded = $household->members()->pluck('users.id')
+            ->merge(CircleInvitation::pending()->where('household_id', $household->id)->pluck('user_id'))->all();
         $viewer = $request->user();
 
         // Seulement des personnes qui partagent déjà un cercle avec moi
@@ -270,7 +278,9 @@ class HouseholdController extends Controller
     }
 
     /**
-     * Ajoute un compte au foyer.
+     * Invite un compte existant : il entre dans le cercle quand il accepte
+     * (cf. CircleInvitationController). Une tablette ou un compte « en
+     * mémoire » ne peut pas répondre : seul l'admin l'ajoute, directement.
      */
     public function invite(Request $request, Household $household, PushNotifier $push)
     {
@@ -285,20 +295,29 @@ class HouseholdController extends Controller
         // la recherche de candidats ; l'admin : tous.
         $viewer = $request->user();
         abort_unless($viewer->isAdmin() || User::visibleTo($viewer)->whereKey($invitee->id)->exists(), 404);
-        $alreadyMember = $household->isMember($invitee);
+        if ($household->isMember($invitee)) {
+            return response()->json(['message' => __('Déjà membre du cercle.')]);
+        }
+        if (! User::realPeople()->whereKey($invitee->id)->exists()) {
+            abort_unless($viewer->isAdmin(), 422, __('Seul un administrateur peut ajouter ce compte.'));
+            $household->addMember($invitee, $viewer);
 
-        $this->addMember($household, $invitee, $request->user());
+            return response()->json(['message' => __('Membre ajouté.')], 201);
+        }
 
-        // Push « vous faites partie du foyer » — seulement à un vrai nouvel entrant.
-        if (! $alreadyMember) {
+        $invitation = CircleInvitation::firstOrNew(['household_id' => $household->id, 'user_id' => $invitee->id]);
+        abort_if($invitation->declined_at?->gt(now()->subDays(CircleInvitation::RETRY_DAYS)) && ! $viewer->isAdmin(), 422,
+            __('Cette personne a refusé l’invitation récemment.'));
+        if (! $invitation->exists || $invitation->declined_at) {
+            $invitation->fill(['invited_by' => $viewer->id, 'declined_at' => null])->save();
             $push->social(
                 $invitee,
-                new HouseholdMemberAdded(PushNotification::firstName($request->user()->name), $household->name, $household->id),
+                new CircleInvitationReceived(PushNotification::firstName($request->user()->name), $household->name, $household->id),
                 $request->user(),
             );
         }
 
-        return response()->json(['message' => __('Membre ajouté.')], 201);
+        return response()->json(['message' => __('Invitation envoyée : :name doit accepter.', ['name' => $invitee->name])], 201);
     }
 
     /**
@@ -445,15 +464,6 @@ class HouseholdController extends Controller
     }
 
     /**
-     * Ajoute un compte au cercle. Dans un cercle d'amis, sa fiche « moi » y
-     * est rattachée pour que les autres membres la voient.
-     */
-    private function addMember(Household $household, User $member, User $by): void
-    {
-        $household->addMember($member, $by);
-    }
-
-    /**
      * Fiches existantes rattachables à un cercle d'amis (recherche par nom,
      * hors fiches déjà rattachées). Admin : il voit toutes les fiches.
      */
@@ -489,6 +499,8 @@ class HouseholdController extends Controller
         $validated = $request->validate([
             'person_id' => ['required', 'uuid', new \App\Rules\VisiblePerson],
         ]);
+
+        abort_unless(Person::findOrFail($validated['person_id'])->attachableBy($request->user()), 403, __('Vous ne pouvez pas ajouter cette fiche à ce cercle.'));
 
         $household->people()->syncWithoutDetaching([
             $validated['person_id'] => ['added_by' => $request->user()->id],

@@ -52,7 +52,7 @@ class LifeStoryController extends Controller
             'chapters' => collect($chapters)->map(fn ($c) => [
                 ...$c,
                 'years' => $this->years($birthYear, $c['ages']),
-                'facts' => $this->facts($person, $c['key']),
+                'facts' => $this->facts($person, $c['key'], $user),
             ])->values(),
             'rowTypes' => LifeStory::rowTypes(),
             'events' => $this->events($person, $user, $answers),
@@ -299,7 +299,7 @@ class LifeStoryController extends Controller
      *
      * @return list<string>
      */
-    private function facts(Person $person, string $chapter): array
+    private function facts(Person $person, string $chapter, User $viewer): array
     {
         $date = fn ($d) => $d?->locale(app()->getLocale())->translatedFormat('j F Y');
         $clean = fn (?string $place) => trim(preg_replace('/(\s*,\s*)+$/u', '', preg_replace('/,(\s*,)+/u', ',', (string) $place)));
@@ -309,10 +309,11 @@ class LifeStoryController extends Controller
             'naissance' => $person->birth_date || $person->birth_place
                 ? [__('Naissance').' : '.trim(($date($person->birth_date) ?? '').$at($person->birth_place))]
                 : [],
-            'couple' => $person->spouses->map(fn ($s) => __('Union avec :name', ['name' => $s->name])
+            // Conjoints et enfants d'un autre cercle : pas révélés ici non plus.
+            'couple' => $person->spouses->filter(fn (Person $s) => $s->isVisibleTo($viewer))->map(fn ($s) => __('Union avec :name', ['name' => $s->name])
                 .($s->pivot->start_date ? ', '.$date(\Illuminate\Support\Carbon::parse($s->pivot->start_date)) : '')
                 .$at($s->pivot->start_place ?? null))->values()->all(),
-            'enfants' => Person::where('father_id', $person->id)->orWhere('mother_id', $person->id)->orderBy('birth_date')->get()
+            'enfants' => Person::visibleTo($viewer)->where(fn ($q) => $q->where('father_id', $person->id)->orWhere('mother_id', $person->id))->orderBy('birth_date')->get()
                 ->map(fn ($c) => $c->name.($c->birth_date ? ', '.__('né(e) le :date', ['date' => $date($c->birth_date)]) : '').$at($c->birth_place))
                 ->values()->all(),
             'aujourdhui' => $person->death_date ? [__('Décès').' : '.trim($date($person->death_date).$at($person->death_place))] : [],

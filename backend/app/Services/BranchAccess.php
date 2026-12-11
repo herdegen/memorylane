@@ -34,7 +34,7 @@ class BranchAccess
             return ['direct' => [], 'spouse' => []];
         }
 
-        return $this->memo[$user->person_id] ??= $this->computeRoots($user->person_id);
+        return $this->memo[$user->person_id] ??= $this->rootsOf($user->person_id);
     }
 
     /** Sous-requête des ids partagés (média ou album) visibles de ce compte, ou null s'il n'y en a aucun. */
@@ -101,8 +101,12 @@ class BranchAccess
         ];
     }
 
-    /** @return array{direct: list<string>, spouse: list<string>} */
-    private function computeRoots(string $personId): array
+    /**
+     * Racines de branche qui englobent cette fiche.
+     *
+     * @return array{direct: list<string>, spouse: list<string>}
+     */
+    public function rootsOf(string $personId): array
     {
         [$parents] = $this->parentLinks();
         $ancestors = function (string $id) use ($parents): array {

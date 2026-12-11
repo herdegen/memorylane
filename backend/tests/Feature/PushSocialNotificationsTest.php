@@ -8,7 +8,7 @@ use App\Models\Household;
 use App\Models\Media;
 use App\Models\User;
 use App\Notifications\Push\AlbumAccessGranted;
-use App\Notifications\Push\HouseholdMemberAdded;
+use App\Notifications\Push\CircleInvitationReceived;
 use App\Notifications\Push\MediaSharedToHousehold;
 use App\Services\PushNotifier;
 use Carbon\Carbon;
@@ -69,18 +69,18 @@ class PushSocialNotificationsTest extends TestCase
 
         $this->actingAs($this->actor)->postJson("/households/{$h->id}/members", ['user_id' => $this->member->id])->assertCreated();
 
-        Notification::assertSentTo($this->member, HouseholdMemberAdded::class, function (HouseholdMemberAdded $n) use ($h) {
+        Notification::assertSentTo($this->member, CircleInvitationReceived::class, function (CircleInvitationReceived $n) use ($h) {
             $data = $n->toWebPush($this->member, $n)->toArray();
 
             return $n->actorFirstName === 'Marie'
-                && $data['data']['url'] === "/households/{$h->id}"
+                && $data['data']['url'] === '/dashboard'
                 && str_contains($data['body'], $h->name);
         });
-        Notification::assertNotSentTo($this->actor, HouseholdMemberAdded::class);
+        Notification::assertNotSentTo($this->actor, CircleInvitationReceived::class);
 
-        // Ré-ajouter un membre existant : aucun second push.
+        // Réinviter quelqu'un qui n'a pas encore répondu : aucun second push.
         $this->actingAs($this->actor)->postJson("/households/{$h->id}/members", ['user_id' => $this->member->id])->assertCreated();
-        Notification::assertSentToTimes($this->member, HouseholdMemberAdded::class, 1);
+        Notification::assertSentToTimes($this->member, CircleInvitationReceived::class, 1);
     }
 
     public function test_pas_de_push_sans_abonnement_ou_categorie_fermee(): void
@@ -171,7 +171,7 @@ class PushSocialNotificationsTest extends TestCase
 
         $this->actingAs($this->actor)->postJson("/households/{$h->id}/members", ['user_id' => $this->member->id])->assertCreated();
 
-        Notification::assertSentTo($this->member, HouseholdMemberAdded::class, function (HouseholdMemberAdded $n) {
+        Notification::assertSentTo($this->member, CircleInvitationReceived::class, function (CircleInvitationReceived $n) {
             return $n->delay !== null
                 && Carbon::instance($n->delay)->setTimezone('Europe/Paris')->format('Y-m-d H:i') === '2026-10-08 08:00';
         });

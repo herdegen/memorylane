@@ -337,7 +337,8 @@ class FamilyNewsletterEncartsTest extends TestCase
         LifeEvent::create(['person_id' => $person->id, 'user_id' => $this->me->id, 'type' => 'education', 'title' => 'Lycée Hoche', 'event_date' => '2003-01-01']);
         // Union répondue à une quête par Julien : « marié en 2020 », sans date exacte.
         $this->as($this->julien, function () use ($person, $julienPerson) {
-            PersonRelationship::create(['person1_id' => min($person->id, $julienPerson->id), 'person2_id' => max($person->id, $julienPerson->id), 'type' => 'partner']);
+            // Lien existant d'avant BranchGuard (Julien ne peut plus le créer lui-même).
+            PersonRelationship::withoutEvents(fn () => PersonRelationship::create(['person1_id' => min($person->id, $julienPerson->id), 'person2_id' => max($person->id, $julienPerson->id), 'type' => 'partner']));
             QuestAnswer::create([
                 'user_id' => $this->julien->id, 'question_type' => QuestType::MaritalStatus->value,
                 'question_key' => QuestType::MaritalStatus->key($person->id), 'subject_type' => $person->getMorphClass(), 'subject_id' => $person->id,

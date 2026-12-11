@@ -81,7 +81,9 @@ class BranchShareController extends Controller
         // Seulement ce qu'il voit lui-même, dans le répertoire familial.
         $branch = Person::visibleTo($user)->where('people.in_family_directory', true)
             ->whereIn('people.id', app(GenealogyService::class)->branchOf($person->id, $validated['scope']))
-            ->get(['people.id', 'people.birth_date', 'people.death_date', 'people.death_place']);
+            ->get(['people.id', 'people.user_id', 'people.birth_date', 'people.death_date', 'people.death_place'])
+            // … et sur quoi il a la main (pas la famille d'un autre).
+            ->filter(fn (Person $p) => $p->attachableBy($user))->values();
 
         // Vivant (ou peut-être) : ni décès connu, né il y a moins de 105 ans
         // ou date inconnue — à l'écart sans accord.

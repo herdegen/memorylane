@@ -414,6 +414,50 @@ class Person extends Model
     }
 
     /**
+     * Adresse postale lisible par ce compte : l'admin, le créateur de la
+     * fiche, ou la FAMILLE (cercle familial commun, jamais entre amis) si la
+     * personne a choisi de la partager.
+     */
+    public function addressVisibleTo(?User $viewer): bool
+    {
+        if ($viewer === null) {
+            return false;
+        }
+        if ($viewer->isAdmin() || $this->user_id === $viewer->id) {
+            return true;
+        }
+
+        $linked = User::where('person_id', $this->id)->first();
+
+        return $linked !== null
+            && $linked->sharesAddressWithHousehold()
+            && array_intersect($linked->familyCircleIds(), $viewer->familyCircleIds()) !== [];
+    }
+
+    /**
+     * Ce compte peut-il rattacher la fiche à un autre cercle ? Qui la voit y
+     * garderait accès même exclu du sien : réservé à l'admin, au créateur de
+     * la fiche, à la personne elle-même et sa lignée directe (ascendants,
+     * descendants, conjoint), et au responsable d'un cercle où elle est déjà.
+     */
+    public function attachableBy(User $user): bool
+    {
+        if ($user->isAdmin() || $this->user_id === $user->id) {
+            return true;
+        }
+        if ($user->person_id) {
+            $tree = app(\App\Services\BranchAccess::class);
+            $mine = $tree->rootsOf($user->person_id);
+            if (in_array($this->id, [...$mine['direct'], ...$mine['spouse']], true)
+                || in_array($user->person_id, $tree->rootsOf($this->id)['direct'], true)) {
+                return true;
+            }
+        }
+
+        return $this->circles()->get()->contains(fn (Household $h) => $h->isManagedBy($user));
+    }
+
+    /**
      * Fiches du CONTEXTE courant (cercle choisi dans l'en-tête) — filtre
      * d'affichage, toujours inclus dans visibleTo : cercle d'amis courant →
      * ses fiches (+ la sienne) ; sinon → le répertoire familial visible.

@@ -800,6 +800,7 @@ class AlbumController extends Controller
         $taggedPersonIds = DB::table('media_person as mp')
             ->join('album_media as am', 'am.media_id', '=', 'mp.media_id')
             ->where('am.album_id', $album->id)
+            ->whereNull('mp.self_tag')
             ->where(fn ($w) => $w
                 ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('detected_faces as df')
                     ->whereColumn('df.media_id', 'mp.media_id')->whereColumn('df.person_id', 'mp.person_id'))

@@ -25,6 +25,12 @@ class MediaConversion extends Model
     ];
 
     /**
+     * Le navigateur ne lit que le nom, l'URL et les dimensions. Le reste (dont
+     * le chemin de stockage) pesait plus de la moitié des pages d'album.
+     */
+    protected $hidden = ['id', 'media_id', 'file_path', 'size', 'mime_type', 'created_at', 'updated_at'];
+
+    /**
      * The attributes that should be cast.
      *
      * @var array<string, string>

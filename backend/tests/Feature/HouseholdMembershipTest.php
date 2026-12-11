@@ -34,6 +34,13 @@ class HouseholdMembershipTest extends TestCase
         return $h;
     }
 
+    /** On n'entre dans un cercle qu'en acceptant l'invitation. */
+    private function acceptInvitation(User $user): void
+    {
+        $id = \App\Models\CircleInvitation::where('user_id', $user->id)->sole()->id;
+        $this->actingAs($user)->postJson("/circle-invitations/{$id}/accept")->assertOk();
+    }
+
     public function test_l_admin_cree_un_cercle_et_en_fait_partie(): void
     {
         $this->actingAs($this->admin)
@@ -82,9 +89,11 @@ class HouseholdMembershipTest extends TestCase
         $circle = Household::firstWhere('name', 'Les potes');
 
         $this->actingAs($owner)->postJson("/households/{$circle->id}/members", ['user_id' => $friend->id])->assertCreated();
+        $this->acceptInvitation($friend);
         $this->actingAs($friend)->postJson("/households/{$circle->id}/members", ['user_id' => $other->id])->assertForbidden(); // réservé au responsable
         $this->actingAs($owner)->patchJson("/households/{$circle->id}", ['invite_policy' => 'everyone'])->assertOk();
         $this->actingAs($friend)->postJson("/households/{$circle->id}/members", ['user_id' => $other->id])->assertCreated();
+        $this->acceptInvitation($other);
 
         $this->actingAs($friend)->deleteJson("/households/{$circle->id}/members/{$other->id}")->assertForbidden();
         $this->actingAs($owner)->deleteJson("/households/{$circle->id}/members/{$other->id}")->assertOk();
@@ -155,6 +164,7 @@ class HouseholdMembershipTest extends TestCase
         $this->actingAs($this->admin)
             ->postJson("/households/{$household->id}/members", ['user_id' => $target->id])
             ->assertCreated();
+        $this->acceptInvitation($target);
         $this->assertTrue($household->fresh()->isMember($target));
 
         $this->actingAs($member)
@@ -177,6 +187,7 @@ class HouseholdMembershipTest extends TestCase
         $this->actingAs($this->admin)
             ->postJson("/households/{$household->id}/members", ['user_id' => $friend->id])
             ->assertCreated();
+        $this->acceptInvitation($friend);
 
         $this->assertTrue($household->people()->whereKey($self->id)->exists());
     }

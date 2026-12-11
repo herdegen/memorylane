@@ -19,6 +19,13 @@ services:
       # Pas de valeur par défaut : échoue si DB_PASSWORD n'est pas défini (cf. .env racine)
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini dans le .env racine}
       POSTGRES_INITDB_ARGS: "--encoding=UTF8"
+    # Réglages pour une petite base tenant en mémoire, sur SSD :
+    # - jit=off : PostgreSQL passait 80 ms à compiler des requêtes qui en
+    #   durent 3 (accueil) ;
+    # - random_page_cost : le défaut (4) suppose un disque dur et fait relire
+    #   des tables entières au lieu d'utiliser les index ;
+    # - requêtes de plus de 500 ms notées dans les journaux du conteneur.
+    command: postgres -c jit=off -c random_page_cost=1.1 -c shared_buffers=256MB -c log_min_duration_statement=500 -c log_parameter_max_length=0
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql

@@ -378,9 +378,13 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
     Route::post('/circles/current', [HouseholdController::class, 'switchCurrent'])->name('circles.current');
 
     // Cercles (foyers famille / amis) — appartenance, galerie partagée
+    Route::post('/media/{media}/self-tags/{person}', \App\Http\Controllers\SelfTagController::class)->whereUuid('person')->name('media.self-tags.decide');
+    // Invitations reçues dans un cercle : accepter ou refuser.
+    Route::post('/circle-invitations/{invitation}/accept', [\App\Http\Controllers\CircleInvitationController::class, 'accept'])->name('circle-invitations.accept');
+    Route::post('/circle-invitations/{invitation}/decline', [\App\Http\Controllers\CircleInvitationController::class, 'decline'])->name('circle-invitations.decline');
     Route::prefix('households')->name('households.')->group(function () {
         Route::get('/', [HouseholdController::class, 'index'])->name('index');
-        Route::post('/', [HouseholdController::class, 'store'])->name('store');
+        Route::post('/', [HouseholdController::class, 'store'])->middleware('throttle:10,60,circle-store')->name('store');
         Route::get('/{household}', [HouseholdController::class, 'show'])->name('show');
         Route::patch('/{household}', [HouseholdController::class, 'update'])->name('update');
         Route::delete('/{household}', [HouseholdController::class, 'destroy'])->name('destroy');
@@ -388,12 +392,13 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::post('/{household}/leave', [HouseholdController::class, 'leave'])->name('leave');
 
         Route::get('/{household}/members/candidates', [HouseholdController::class, 'inviteCandidates'])->name('members.candidates');
-        Route::post('/{household}/members', [HouseholdController::class, 'invite'])->name('members.invite');
+        Route::post('/{household}/members', [HouseholdController::class, 'invite'])->middleware('throttle:30,60,circle-members')->name('members.invite');
+        Route::delete('/{household}/invitations/{invitation}', [\App\Http\Controllers\CircleInvitationController::class, 'cancel'])->name('invitations.cancel');
         Route::get('/{household}/members/{user}/removal', [HouseholdController::class, 'removalSummary'])->name('members.removal');
         Route::delete('/{household}/members/{user}', [HouseholdController::class, 'removeMember'])->name('members.remove');
         Route::patch('/{household}/members/{user}/role', [HouseholdController::class, 'setRole'])->name('members.role');
         Route::get('/{household}/branch-candidates', [HouseholdController::class, 'branchCandidates'])->name('branchCandidates');
-        Route::post('/{household}/closure', [HouseholdController::class, 'requestClosure'])->name('closure.request');
+        Route::post('/{household}/closure', [HouseholdController::class, 'requestClosure'])->middleware('throttle:5,60,circle-closure')->name('closure.request');
         Route::delete('/{household}/closure', [HouseholdController::class, 'cancelClosure'])->name('closure.cancel');
         Route::post('/{household}/takeover', [HouseholdController::class, 'takeOver'])->name('takeover');
 

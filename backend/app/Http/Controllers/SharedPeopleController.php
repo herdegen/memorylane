@@ -136,16 +136,16 @@ class SharedPeopleController extends Controller
             'decided_by' => $proposal->decider?->name,
             'source' => $proposal->source,
             'changes' => collect($proposal->changes['fields'] ?? [])
-                ->map(function ($pair, $field) use ($person, $pending) {
+                ->map(function ($pair, $field) use ($person, $pending, $user) {
                     [$old, $new] = $pair + [null, null];
                     $current = PersonChange::normalizeValue($field, $person->getRawOriginal($field));
 
                     return [
                         'label' => __(PersonChange::FIELD_LABELS[$field] ?? $field),
-                        'old' => $this->display($field, $old),
-                        'new' => $this->display($field, $new),
+                        'old' => $this->display($field, $old, $person, $user),
+                        'new' => $this->display($field, $new, $person, $user),
                         // La fiche a changé depuis la proposition.
-                        'current' => $pending && $current !== $old && $current !== $new ? $this->display($field, $current) : null,
+                        'current' => $pending && $current !== $old && $current !== $new ? $this->display($field, $current, $person, $user) : null,
                     ];
                 })->values(),
             'remove_spouse' => $proposal->changes['remove_spouse']['name'] ?? null,
@@ -173,8 +173,8 @@ class SharedPeopleController extends Controller
         $items = $change->action === 'updated'
             ? collect($change->diff ?? [])->map(fn ($pair, $field) => [
                 'label' => __(PersonChange::FIELD_LABELS[$field] ?? $field),
-                'old' => $this->display($field, $pair[0] ?? null),
-                'new' => $this->display($field, $pair[1] ?? null),
+                'old' => $this->display($field, $pair[0] ?? null, $person, $user),
+                'new' => $this->display($field, $pair[1] ?? null, $person, $user),
             ])->values()
             : collect([[
                 'label' => __(PersonChange::ACTION_LABELS[$change->action] ?? $change->action),
@@ -204,14 +204,17 @@ class SharedPeopleController extends Controller
         ];
     }
 
-    private function display(string $field, mixed $value): ?string
+    /** Valeur d'un champ, telle que ce compte a le droit de la lire. */
+    private function display(string $field, mixed $value, Person $person, User $viewer): ?string
     {
         if ($value === null || $value === '') {
             return null;
         }
 
         return match (true) {
-            in_array($field, SharedFiches::PARENT_FIELDS, true) => Person::withTrashed()->find($value)?->name ?? __('Fiche inconnue'),
+            // L'adresse suit les mêmes règles que sur la fiche.
+            $field === 'address' && ! $person->addressVisibleTo($viewer) => '•••',
+            in_array($field, SharedFiches::PARENT_FIELDS, true) => $this->parentName($value, $viewer),
             in_array($field, ['birth_date', 'death_date'], true) => Carbon::parse($value)->locale(app()->getLocale())->translatedFormat('j F Y'),
             $field === 'gender' => match ($value) {
                 'M' => __('Homme'),
@@ -220,6 +223,16 @@ class SharedPeopleController extends Controller
             },
             default => (string) $value,
         };
+    }
+
+    /** Nom d'un parent, sauf s'il n'est que dans des cercles que ce compte ne voit pas. */
+    private function parentName(string $id, User $viewer): string
+    {
+        $parent = Person::withTrashed()->find($id);
+
+        return $parent && ($parent->trashed() ? $viewer->isAdmin() : $parent->isVisibleTo($viewer))
+            ? $parent->name
+            : __('Fiche inconnue');
     }
 
     /**

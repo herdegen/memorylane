@@ -12,6 +12,22 @@ use App\Models\PersonRelationship;
  */
 class PersonRelationshipObserver
 {
+    /** Une union ouvre des droits : pas par n'importe qui (cf. BranchGuard). */
+    public function creating(PersonRelationship $relationship): void
+    {
+        app(\App\Services\BranchGuard::class)->spouseLink($relationship->person1_id, $relationship->person2_id);
+    }
+
+    public function updating(PersonRelationship $relationship): void
+    {
+        // Rouvrir une union terminée revient à la créer.
+        $ended = fn ($date) => $date !== null && \Illuminate\Support\Carbon::parse($date)->lte(today());
+        if ($relationship->isDirty(['person1_id', 'person2_id'])
+            || ($ended($relationship->getOriginal('end_date')) && ! $ended($relationship->end_date))) {
+            app(\App\Services\BranchGuard::class)->spouseLink($relationship->person1_id, $relationship->person2_id);
+        }
+    }
+
     public function created(PersonRelationship $relationship): void
     {
         $this->log($relationship, 'spouse_added');

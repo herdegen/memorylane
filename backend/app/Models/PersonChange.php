@@ -74,6 +74,12 @@ class PersonChange extends Model
         }
     }
 
+    /** Proposition en cours d'application, s'il y en a une. */
+    public static function currentProposal(): ?PersonProposal
+    {
+        return self::$proposalContext ? PersonProposal::find(self::$proposalContext) : null;
+    }
+
     /** Valeur comparable d'un champ suivi : vide = null, date = AAAA-MM-JJ. */
     public static function normalizeValue(string $field, mixed $value): mixed
     {

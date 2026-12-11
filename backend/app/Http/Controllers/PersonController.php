@@ -133,6 +133,9 @@ class PersonController extends Controller
         abort_unless($this->canSetSelf($person), 403);
 
         $user = auth()->user();
+        if ($user->person_id !== $person->id) {
+            app(\App\Services\BranchGuard::class)->selfLink($user, $person);
+        }
         $user->person_id = $user->person_id === $person->id ? null : $person->id;
         $user->save();
 
@@ -1338,24 +1341,7 @@ class PersonController extends Controller
      */
     private function canSeeAddress(Person $person): bool
     {
-        if ($this->isOwnerOrAdmin($person)) {
-            return true;
-        }
-
-        $viewer = auth()->user();
-        if ($viewer === null) {
-            return false;
-        }
-
-        $linkedUser = User::where('person_id', $person->id)->first();
-
-        // L'adresse se partage dans la FAMILLE (cercles familiaux), jamais
-        // entre amis.
-        $familyCircles = fn (User $u) => $u->circles()->where('kind', \App\Models\Household::KIND_FAMILY)->pluck('id')->all();
-
-        return $linkedUser !== null
-            && $linkedUser->sharesAddressWithHousehold()
-            && array_intersect($familyCircles($linkedUser), $familyCircles($viewer)) !== [];
+        return $person->addressVisibleTo(auth()->user());
     }
 
     /**

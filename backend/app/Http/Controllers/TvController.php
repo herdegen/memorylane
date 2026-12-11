@@ -37,7 +37,11 @@ class TvController extends Controller
     private const ITEMS_LIMIT = 1500;
 
     /** Relations chargées pour un média de visionneuse. */
-    private const ITEM_RELATIONS = ['conversions', 'people', 'albums', 'voiceNotes.person', 'voiceNotes.user'];
+    /** Relations d'une photo à l'écran ; seuls les albums que le compte peut ouvrir (leur nom sert de légende). */
+    private static function itemRelations(User $user): array
+    {
+        return ['conversions', 'people', 'albums' => fn ($q) => $q->accessibleBy($user), 'voiceNotes.person', 'voiceNotes.user'];
+    }
 
     /** Rangées par thème de la page Albums (comme les filtres du site). */
     private const THEME_ROWS = [
@@ -126,7 +130,7 @@ class TvController extends Controller
         $user = $request->user();
 
         $media = $album->media()->whereIn('type', ['photo', 'video'])
-            ->with(self::ITEM_RELATIONS)
+            ->with(self::itemRelations($user))
             ->limit(self::ITEMS_LIMIT)->get();
         $dates = $media->pluck('taken_at')->filter();
         $index = $media->pluck('id')->flip();
@@ -207,7 +211,7 @@ class TvController extends Controller
         $person = Person::visibleTo($user)->with('avatar')->withMatchedFacesCount()->findOrFail($person);
 
         $media = $person->media()->inContext($user)->whereIn('type', ['photo', 'video'])
-            ->with(self::ITEM_RELATIONS)
+            ->with(self::itemRelations($user))
             ->orderByRaw('taken_at IS NULL')->orderBy('taken_at')
             ->limit(self::ITEMS_LIMIT)->get();
 
@@ -244,7 +248,7 @@ class TvController extends Controller
         $user = $request->user();
         $today = today();
         $media = $this->onThisDayQuery($user, $today)
-            ->with(self::ITEM_RELATIONS)
+            ->with(self::itemRelations($user))
             ->orderByDesc('taken_at')
             ->limit(self::ITEMS_LIMIT)->get();
 
@@ -369,7 +373,7 @@ class TvController extends Controller
     public function photoSet(Request $request, string $set)
     {
         $user = $request->user();
-        $query = Media::inContext($user)->whereIn('type', ['photo', 'video'])->with(self::ITEM_RELATIONS);
+        $query = Media::inContext($user)->whereIn('type', ['photo', 'video'])->with(self::itemRelations($user));
 
         [$title, $query] = match (true) {
             ctype_digit($set) && strlen($set) === 4 => [$set, $query->whereRaw('extract(year from taken_at) = ?', [(int) $set])->orderBy('taken_at')],
@@ -490,7 +494,7 @@ class TvController extends Controller
     {
         $user = $request->user();
         $media = Media::inContext($user)->where('type', 'photo')
-            ->with(['conversions', 'albums', 'people'])
+            ->with(['conversions', 'people', 'albums' => fn ($q) => $q->accessibleBy($user)])
             ->orderByRaw('(exists (select 1 from detected_faces df where df.media_id = media.id and df.person_id is not null)) desc')
             ->inRandomOrder()
             ->limit(400)->get()
@@ -554,7 +558,7 @@ class TvController extends Controller
             'summary' => $story->summary,
             'kind' => $story->kind,
             'period' => self::storyPeriod($story),
-            'people' => $story->people->map(fn (Person $p) => $p->name)->values(),
+            'people' => $story->people->filter(fn (Person $p) => $p->isVisibleTo($user))->map(fn (Person $p) => $p->name)->values(),
             'credits' => $story->credits,
             'image' => ($c = $media->get($story->mediaIds()[0] ?? '')) ? $this->mediaService->thumbnailUrl($c, ['large', 'medium']) : null,
         ]];
@@ -907,7 +911,7 @@ class TvController extends Controller
     {
         $today = today();
         $media = $this->onThisDayQuery($user, $today)->where('type', 'photo')
-            ->with(['conversions', 'albums'])
+            ->with(['conversions', 'albums' => fn ($q) => $q->accessibleBy($user)])
             ->withCount(['detectedFaces as named_faces' => fn ($q) => $q->whereNotNull('person_id')])
             ->orderByDesc('taken_at')->limit(200)->get();
         if ($media->isEmpty()) {

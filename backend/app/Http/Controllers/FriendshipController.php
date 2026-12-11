@@ -28,7 +28,8 @@ class FriendshipController extends Controller
             ->where('type', 'photo')
             ->whereHas('people', fn ($q) => $q->where('people.id', $person->id))
             ->when($selfId, fn ($q) => $q->whereHas('people', fn ($p) => $p->where('people.id', $selfId)))
-            ->with(['conversions', 'albums:id,name'])
+            // Albums que le visiteur peut ouvrir : le titre d'un autre ne fuite pas.
+            ->with(['conversions', 'albums' => fn ($q) => $q->accessibleBy($user)->select('albums.id', 'albums.name')])
             ->orderByRaw('COALESCE(taken_at, created_at)')
             ->get();
 

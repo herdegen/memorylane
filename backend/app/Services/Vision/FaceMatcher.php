@@ -4,6 +4,7 @@ namespace App\Services\Vision;
 
 use App\Models\DetectedFace;
 use App\Models\Media;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Reconnaissance des personnes à partir des descripteurs faciaux (face-api.js,
@@ -266,40 +267,63 @@ class FaceMatcher
     /** Mémo par requête (plusieurs visages d'une même photo, quêtes…). */
     private static array $referencesMemo = [];
 
-    /**
-     * Visages labellisés du propriétaire : [[face_id, person_id, embedding, media_id]…],
-     * en cache jusqu'à la prochaine modification d'une identification
-     * (version globale, cf. bumpReferences).
-     *
-     * @return array<int, array{0: string, 1: string, 2: array<int, float>, 3: string}>
-     */
     /** Visages de référence du propriétaire (cf. references). */
     public function referencesFor(string $ownerId): array
     {
         return $this->references($ownerId);
     }
 
+    /**
+     * Visages labellisés du propriétaire : [[face_id, person_id, embedding, media_id]…],
+     * en cache jusqu'à la prochaine modification d'une identification
+     * (version globale, cf. bumpReferences).
+     *
+     * Une seule entrée par propriétaire, remplacée à chaque version (la version
+     * est DANS la valeur, pas dans la clé) : une clé par version laissait
+     * s'empiler des copies périmées de 34 Mo, jusqu'à remplir Redis. Les
+     * empreintes sont gardées en binaire (float32), 5 fois plus compactes.
+     *
+     * @return array<int, array{0: string, 1: string, 2: array<int, float>, 3: string}>
+     */
     private function references(string $ownerId): array
     {
-        $version = (int) \Illuminate\Support\Facades\Cache::get('face-refs-version', 0);
-        $engine = $this->engine();
-        $key = "face-refs2:{$engine}:{$ownerId}:v{$version}";
+        $version = (int) Cache::get('face-refs-version', 0);
+        $key = "face-refs3:{$this->engine()}:{$ownerId}";
+        $memoKey = "{$key}:v{$version}";
 
         // Une seule entrée gardée en mémoire : les workers tournent longtemps,
         // les anciennes versions ne doivent pas s'accumuler.
-        if (isset(self::$referencesMemo[$key])) {
-            return self::$referencesMemo[$key];
+        if (isset(self::$referencesMemo[$memoKey])) {
+            return self::$referencesMemo[$memoKey];
         }
 
-        return (self::$referencesMemo = [$key => \Illuminate\Support\Facades\Cache::remember($key, now()->addDay(), fn () => DetectedFace::query()
+        $cached = Cache::get($key);
+        if (($cached['version'] ?? null) !== $version) {
+            $cached = ['version' => $version, 'rows' => $this->loadReferences($ownerId)];
+            Cache::put($key, $cached, now()->addDay());
+        }
+
+        return (self::$referencesMemo = [$memoKey => array_map(
+            fn (array $row) => [$row[0], $row[1], array_values(unpack('g*', $row[2])), $row[3]],
+            $cached['rows'],
+        )])[$memoKey];
+    }
+
+    /**
+     * @return list<array{0: string, 1: string, 2: string, 3: string}> empreintes en binaire
+     */
+    private function loadReferences(string $ownerId): array
+    {
+        return DetectedFace::query()
             ->whereNotNull('person_id')
             ->whereNotNull($this->embeddingColumn())
             ->whereHas('media', fn ($q) => $q->where('user_id', $ownerId))
             ->get(['id', 'media_id', 'person_id', 'embedding', 'embedding_v2'])
             ->map(fn (DetectedFace $f) => [$f->id, $f->person_id, $this->embeddingOf($f), $f->media_id])
-            ->filter(fn ($row) => $row[2] !== null)
+            ->filter(fn ($row) => ! empty($row[2]))
+            ->map(fn ($row) => [$row[0], $row[1], pack('g*', ...$row[2]), $row[3]])
             ->values()
-            ->all())])[$key];
+            ->all();
     }
 
     /**
@@ -307,7 +331,7 @@ class FaceMatcher
      */
     public static function bumpReferences(): void
     {
-        \Illuminate\Support\Facades\Cache::forever('face-refs-version', (int) \Illuminate\Support\Facades\Cache::get('face-refs-version', 0) + 1);
+        Cache::forever('face-refs-version', (int) Cache::get('face-refs-version', 0) + 1);
         self::$referencesMemo = [];
     }
 
@@ -329,6 +353,7 @@ class FaceMatcher
             ]);
         }
 
+        $selfTag = \App\Services\SelfTags::stateFor($media, $personId, $verified);
         $face->update([
             'person_id' => $personId,
             'status' => 'matched',
@@ -342,6 +367,7 @@ class FaceMatcher
         $media->people()->syncWithoutDetaching([
             $personId => [
                 'face_coordinates' => json_encode($face->bounding_box),
+                'self_tag' => $selfTag,
             ],
         ]);
     }

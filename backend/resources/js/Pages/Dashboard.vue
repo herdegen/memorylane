@@ -15,6 +15,12 @@
         <!-- Installer l'application (téléphone, hors appli installée) -->
         <InstallAppBanner />
 
+        <!-- Invitations reçues dans un cercle -->
+        <CircleInvitationsCard :initial-items="circleInvitations" />
+
+        <!-- Personnes qui se sont identifiées sur mes photos -->
+        <SelfTagsCard :initial-items="selfTags" />
+
         <!-- Médias ajoutés à SA fiche par d'autres, à valider -->
         <FichePendingCard :initial-items="fichePending" />
 
@@ -285,6 +291,8 @@ import QuestCard from '@/Components/QuestCard.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import PushPromptCard from '@/Components/PushPromptCard.vue';
 import InstallAppBanner from '@/Components/InstallAppBanner.vue';
+import CircleInvitationsCard from '@/Components/CircleInvitationsCard.vue';
+import SelfTagsCard from '@/Components/SelfTagsCard.vue';
 import FichePendingCard from '@/Components/FichePendingCard.vue';
 import SharedPeopleCard from '@/Components/SharedPeopleCard.vue';
 import { useAuth } from '@/Composables/useAuth';
@@ -317,6 +325,14 @@ const props = defineProps({
   showGuide: {
     type: Boolean,
     default: true,
+  },
+  circleInvitations: {
+    type: Array,
+    default: () => [],
+  },
+  selfTags: {
+    type: Array,
+    default: () => [],
   },
   fichePending: {
     type: Array,
