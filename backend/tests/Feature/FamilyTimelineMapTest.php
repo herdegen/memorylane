@@ -280,7 +280,7 @@ class FamilyTimelineMapTest extends TestCase
         $this->assertCount(1, $this->timeline()['tracks']);
 
         // Sans fiche « moi » : pas de famille définie.
-        $this->assertSame(['tracks' => [], 'range' => null, 'pending_places' => 0, 'focus' => null], $this->timeline(User::factory()->create()));
+        $this->assertSame(['tracks' => [], 'range' => null, 'pending_places' => 0, 'focus' => null, 'origin' => null], $this->timeline(User::factory()->create()));
 
         // Cercle d'amis sélectionné : rien.
         $band = Household::factory()->friends()->create(['created_by' => $this->viewer->id]);
@@ -308,6 +308,39 @@ class FamilyTimelineMapTest extends TestCase
         foreach ($response->json('tracks.0') as $segment) {
             $this->assertSame(['from', 'to', 'lat', 'lng'], array_keys($segment));
         }
+    }
+
+    // ------------------------------------------------------------ région d'origine
+
+    public function test_la_region_d_origine_est_le_pays_de_naissance_du_visiteur(): void
+    {
+        $this->place('Lille, Nord, France', 50.63, 3.06);
+        $this->place('Nice, FRANCE', 43.70, 7.27);
+        $this->place('Brest, Bretagne, France', 48.39, -4.49);
+        $this->place('Strasbourg, Lorraine, FR', 48.57, 7.75);
+        $this->place('Boston, Massachusetts, États-Unis', 42.36, -71.06);
+        $this->me->update(['birth_place' => 'Lille, Nord, France', 'birth_date' => '1988-01-01']);
+        $this->parent(['birth_date' => '1900-01-01', 'birth_place' => 'Nice, FRANCE', 'death_date' => '1980-01-01', 'death_place' => 'Boston, Massachusetts, États-Unis']);
+        $grand = Person::factory()->create(['user_id' => $this->viewer->id, 'birth_date' => '1870-01-01', 'birth_place' => 'Brest, Bretagne, France', 'death_date' => '1950-01-01', 'death_place' => 'Strasbourg, Lorraine, FR']);
+        Person::whereKey($this->me->father_id)->update(['father_id' => $grand->id]);
+
+        $origin = $this->timeline()['origin'];
+
+        // La France de la famille (Boston n'en fait pas partie), et seulement
+        // un nom de pays : aucune ville dans la réponse.
+        $this->assertSame('France', $origin['label']);
+        $this->assertEqualsWithDelta([[43.70, -4.49], [50.63, 7.75]], $origin['bounds'], 0.01);
+        $this->assertSame('États-Unis', FamilyTimelineService::countryOf('Boston, Massachusetts, États-Unis'));
+        $this->assertSame('France', FamilyTimelineService::countryOf('Forbach, 57600, MOSELLE, Lorraine, FR'));
+        $this->assertNull(FamilyTimelineService::countryOf('Bambiderstroff'));
+    }
+
+    public function test_sans_pays_connu_pas_de_region_d_origine(): void
+    {
+        $this->me->update(['birth_place' => 'Paris', 'birth_date' => '1988-01-01']);
+        $this->parent(['birth_date' => '1900-01-01', 'birth_place' => 'Lyon', 'death_date' => '1980-01-01', 'death_place' => 'Marseille']);
+
+        $this->assertNull($this->timeline()['origin']);
     }
 
     // ------------------------------------------------------------ unions, enfants

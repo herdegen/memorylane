@@ -34,6 +34,7 @@
             </span>
           </button>
           <div class="mt-5 flex gap-4" data-tv-row>
+            <button v-if="regions.length > 1" type="button" data-tv class="tv-chip" @click="cycleRegion">🌍 {{ $t('Région : :name', { name: regionLabel }) }}</button>
             <button type="button" data-tv class="tv-chip" @click="toggleFocus">👪 {{ focus ? $t('Mes proches') : $t('Toute ma famille') }}</button>
             <button type="button" data-tv class="tv-chip" @click="toggleTrips">✈️ {{ trips ? $t('Voyages : oui') : $t('Voyages : non') }}</button>
             <button type="button" data-tv class="tv-chip" @click="cycleSpeed">{{ $t('Vitesse :speed×', { speed }) }}</button>
@@ -58,8 +59,8 @@ import TvLayout from '@/Layouts/TvLayout.vue';
 import { onTvKey, focusInitial } from '@/Tv/remote';
 import { L, createTvMap, showAll } from '@/Tv/map';
 import '@/utils/leafletHeat';
-import { tc, intlLocale } from '@/i18n';
-import { createAnimator, createGlowLayer, createTimeScale, dataBounds, timeLabelParts, tripSpans } from '@/utils/familyTimeline';
+import { t, tc, intlLocale } from '@/i18n';
+import { createAnimator, createGlowLayer, createTimeScale, dataBounds, regionsFor, timeLabelParts, tripSpans } from '@/utils/familyTimeline';
 
 defineProps({ tab: String, circle: Object, circles: Array, account: Object, family: Boolean });
 
@@ -77,6 +78,15 @@ const progress = ref(0);
 const year = ref(0);
 const present = ref(0);
 const range = ref({ from: 0, to: 1 });
+// Région cadrée : l'origine du visiteur (« France »), une grande région du
+// monde où la famille a vécu, ou le monde entier. Mémorisée sur l'appareil.
+const regions = ref([]);
+const regionKey = ref(read('ml-tv-timeline-region', 'origin'));
+const region = computed(() => regions.value.find((r) => r.key === regionKey.value) || regions.value[0] || null);
+// Noms des grandes régions (écrits ici en entier pour la traduction).
+const REGION_NAMES = () => ({ europe: t('Europe'), 'north-america': t('Amérique du Nord'), 'south-america': t('Amérique du Sud'),
+  africa: t('Afrique'), asia: t('Asie'), oceania: t('Océanie'), world: t('Monde') });
+const regionLabel = computed(() => (region.value ? (REGION_NAMES()[region.value.key] ?? region.value.label) : ''));
 
 const mapEl = ref(null);
 let map = null;
@@ -105,10 +115,10 @@ const fromLabel = computed(() => yearOnly(range.value.from));
 const toLabel = computed(() => yearOnly(range.value.to));
 const presentLabel = computed(() => tc(':count personne|:count personnes', present.value, { count: numberFormat.format(present.value) }));
 
-// Heatmap des positions du moment, réglée pour de faibles densités ; sur un
-// projecteur, redessinée au plus toutes les 250 ms (les points lumineux, eux,
+// Heatmap sobre (petites zones dorées, jamais de grosse tache rouge) ; sur
+// un projecteur, redessinée au plus toutes les 250 ms (les points, eux,
 // suivent chaque image).
-const HEAT = { radius: 34, blur: 26, maxZoom: 0, max: 3, minOpacity: 0.04, gradient: { 0.2: '#fde68a', 0.4: '#fbbf24', 0.6: '#f97316', 0.8: '#e11d48', 1: '#9f1239' } };
+const HEAT = { radius: 26, blur: 22, maxZoom: 0, max: 6, minOpacity: 0.03, gradient: { 0.25: '#78350f', 0.55: '#d97706', 1: '#fcd34d' } };
 
 function teardown() {
   cancelAnimationFrame(raf);
@@ -142,9 +152,12 @@ async function reload() {
   }
   range.value = { from: Number(data.range.from), to: Number(data.range.to) };
   scale = createTimeScale(range.value, trips.value ? { slowSpans: tripSpans(tracks) } : { secondsPerYear: 0.5 });
-  animator = createAnimator(tracks, { rangeTo: range.value.to });
+  // Rendu sobre : points nets qui glissent, ni onde, ni traînée, ni éclair.
+  animator = createAnimator(tracks, { rangeTo: range.value.to, moveMs: 700, ringMs: 0 });
   heat = L.heatLayer([], HEAT).addTo(map);
-  glow = createGlowLayer(L)({ dark: true }).addTo(map);
+  glow = createGlowLayer(L)({ dark: true, simple: true }).addTo(map);
+  regions.value = regionsFor(tracks, data.origin);
+  fallback = tracks;
   state.value = 'ready';
   // La frise n'existe qu'une fois les données là : on lui donne le focus.
   await nextTick();
@@ -155,12 +168,32 @@ async function reload() {
   // France d'une famille française remplit l'écran, les lointains (Allemagne,
   // Amérique…) apparaissent quand la frise y passe. Marges = hauteur réelle
   // de l'en-tête (≈ 12 %) et du panneau du bas (≈ 34 %).
-  const points = tracks.flatMap((t) => t.filter((s) => !s.trip).map((s) => [Number(s.lat), Number(s.lng)]));
-  const frame = points.length >= 10 ? centralBox(points, 0.08) : (dataBounds(tracks) ?? points);
-  if (frame.length) showAll(map, frame, { top: 0.12, bottom: 0.32, maxZoom: 7.5, animate: false, pad: 0.02 });
+  frameRegion(false);
   seek(0);
   render();
   setTimeout(() => { if (mine === load && state.value === 'ready') play(); }, 1200);
+}
+
+let fallback = [];
+// Cadrage : la région choisie ; sans région connue, le cœur de la famille
+// (8 % des lieux écartés de chaque côté). Marges = en-tête et panneau du bas.
+function frameRegion(animate = true) {
+  const box = region.value?.bounds;
+  let frame = box;
+  if (!frame) {
+    const points = fallback.flatMap((tr) => tr.filter((s) => !s.trip).map((s) => [Number(s.lat), Number(s.lng)]));
+    frame = points.length >= 10 ? centralBox(points, 0.08) : (dataBounds(fallback) ?? points);
+  }
+  if (frame?.length) showAll(map, frame, { top: 0.12, bottom: 0.32, maxZoom: 7.5, animate, pad: box ? 0.06 : 0.02 });
+}
+
+function cycleRegion() {
+  if (regions.value.length < 2) return;
+  const i = regions.value.findIndex((r) => r.key === region.value?.key);
+  regionKey.value = regions.value[(i + 1) % regions.value.length].key;
+  write('ml-tv-timeline-region', regionKey.value);
+  frameRegion();
+  render();
 }
 
 function seek(p) {

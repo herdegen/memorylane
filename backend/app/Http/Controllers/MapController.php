@@ -180,7 +180,7 @@ class MapController extends Controller
         ]);
         $user = auth()->user();
         if ($user->mode() === Household::KIND_FRIENDS || ! $user->canSeeFamilyDirectory() || ! $user->person_id) {
-            return response()->json(['tracks' => [], 'range' => null, 'pending_places' => 0, 'focus' => null]);
+            return response()->json(['tracks' => [], 'range' => null, 'pending_places' => 0, 'focus' => null, 'origin' => null]);
         }
 
         $people = $this->familyPeople($user);
@@ -199,7 +199,14 @@ class MapController extends Controller
                 ->select(['id', 'person_id', 'type', 'place', 'latitude', 'longitude', 'event_date', 'end_date', 'date_precision', 'media_id'])])
             ->get(['people.id', 'father_id', 'mother_id', 'birth_date', 'birth_place', 'death_date', 'death_place', 'address_latitude', 'address_longitude']);
 
-        return response()->json($timeline->build($people, $request->query('voyages') === '0' ? null : $user) + [
+        // Région d'origine du visiteur : le pays de sa naissance, sinon de son
+        // dernier lieu de vie connu.
+        $self = Person::with(['lifeEvents' => fn ($q) => $q->where('type', 'residence')->whereNotNull('place')->orderByDesc('event_date')])
+            ->find($user->person_id, ['id', 'birth_place']);
+        $origin = FamilyTimelineService::countryOf($self?->birth_place)
+            ?? $self?->lifeEvents->map(fn ($e) => FamilyTimelineService::countryOf($e->place))->filter()->first();
+
+        return response()->json($timeline->build($people, $request->query('voyages') === '0' ? null : $user, null, $origin) + [
             'focus' => $focus ? [
                 'id' => $focus->id,
                 'name' => $focus->first_name ?: $focus->name,

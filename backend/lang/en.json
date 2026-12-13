@@ -3656,5 +3656,13 @@
     "Identifications à confirmer": "Identifications to confirm",
     "Ces personnes se sont reconnues sur vos photos. Confirmer leur donne accès à la photo, et à l’album s’il est partagé avec les personnes identifiées.": "These people recognised themselves in your photos. Confirming gives them access to the photo, and to the album if it is shared with the people identified in it.",
     "C’est bien cette personne": "Yes, that’s them",
-    "Non, retirer": "No, remove"
+    "Non, retirer": "No, remove",
+    "Région : :name": "Region: :name",
+    "Europe": "Europe",
+    "Amérique du Nord": "North America",
+    "Amérique du Sud": "South America",
+    "Afrique": "Africa",
+    "Asie": "Asia",
+    "Océanie": "Oceania",
+    "Monde": "World"
 }

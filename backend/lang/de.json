@@ -3660,5 +3660,13 @@
     "Identifications à confirmer": "Identifizierungen bestätigen",
     "Ces personnes se sont reconnues sur vos photos. Confirmer leur donne accès à la photo, et à l’album s’il est partagé avec les personnes identifiées.": "Diese Personen haben sich auf Ihren Fotos erkannt. Wenn Sie bestätigen, erhalten sie Zugriff auf das Foto und auf das Album, sofern es mit den identifizierten Personen geteilt ist.",
     "C’est bien cette personne": "Ja, das ist diese Person",
-    "Non, retirer": "Nein, entfernen"
+    "Non, retirer": "Nein, entfernen",
+    "Région : :name": "Region: :name",
+    "Europe": "Europa",
+    "Amérique du Nord": "Nordamerika",
+    "Amérique du Sud": "Südamerika",
+    "Afrique": "Afrika",
+    "Asie": "Asien",
+    "Océanie": "Ozeanien",
+    "Monde": "Welt"
 }

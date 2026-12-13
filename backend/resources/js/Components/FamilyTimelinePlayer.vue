@@ -185,6 +185,9 @@ const emit = defineEmits(['close', 'update:focus', 'update:trips']);
 const toast = useToast();
 const { isDark } = useTheme();
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+// Téléphone : rendu sobre (points nets, chaleur légère, ni onde ni traînée)
+// et cadrage sur la région d'origine plutôt que sur toute la famille.
+const simple = window.matchMedia?.('(max-width: 639px)').matches ?? false;
 
 const state = ref('loading'); // loading | empty | ready
 const range = ref({ from: 0, to: 1 });
@@ -213,6 +216,15 @@ const HEAT_OPTIONS = {
   minOpacity: 0.04,
   gradient: { 0.2: '#fde68a', 0.4: '#fbbf24', 0.6: '#f97316', 0.8: '#e11d48', 1: '#9f1239' },
 };
+// Version sobre : petites zones dorées, jamais de grosse tache rouge.
+const SIMPLE_HEAT_OPTIONS = {
+  radius: 22,
+  blur: 20,
+  maxZoom: 0,
+  max: 6,
+  minOpacity: 0.02,
+  gradient: { 0.25: '#fef3c7', 0.55: '#fcd34d', 1: '#f59e0b' },
+};
 
 let animator = null;
 let scale = null;
@@ -225,6 +237,7 @@ let heatCost = 0; // durée moyenne d'un rendu de la heatmap (ms)
 let mapMoving = false;
 let autoplayTimer = 0;
 let destroyed = false;
+let origin = null; // région d'origine du visiteur : { label, bounds }
 
 // ---------------------------------------------------------------- libellés
 
@@ -294,6 +307,7 @@ onMounted(async () => {
     if (destroyed) return;
     focused.value = data.focus ?? null;
     pending.value = Number(data.pending_places) || 0;
+    origin = data.origin ?? null;
     const tracks = data.tracks || [];
     if (tracks.length < 2 || !data.range) {
       state.value = 'empty';
@@ -318,12 +332,12 @@ async function start(tracks) {
   monthlyTick.value = props.trips ? scale.monthlyAt : null;
   animator = createAnimator(tracks, {
     rangeTo: range.value.to,
-    moveMs: reduceMotion ? 0 : 900,
+    moveMs: reduceMotion ? 0 : (simple ? 600 : 900),
     fadeMs: reduceMotion ? 0 : 700,
-    ringMs: reduceMotion ? 0 : 1400,
+    ringMs: reduceMotion || simple ? 0 : 1400,
   });
 
-  heat = L.heatLayer([], HEAT_OPTIONS).addTo(map);
+  heat = L.heatLayer([], simple ? SIMPLE_HEAT_OPTIONS : HEAT_OPTIONS).addTo(map);
   // Mesure du coût d'un rendu : sur grand écran on espace les mises à jour
   // de la heatmap, les points lumineux restent, eux, à chaque image.
   const redraw = heat._redraw;
@@ -332,7 +346,7 @@ async function start(tracks) {
     redraw.call(this);
     heatCost = heatCost * 0.8 + (performance.now() - t0) * 0.2;
   };
-  glow = createGlowLayer(L)({ dark: isDark.value }).addTo(map);
+  glow = createGlowLayer(L)({ dark: isDark.value, simple }).addTo(map);
   map.on('movestart', onMoveStart);
   map.on('moveend', onMoveEnd);
 
@@ -341,10 +355,14 @@ async function start(tracks) {
   if (destroyed) return;
 
   // Cadrage sur les lieux de la famille, au-dessus de la frise.
-  const bounds = dataBounds(tracks);
+  // Sur téléphone, la région d'origine (la France pour une famille
+  // française) : les lointains apparaissent en dézoomant.
+  const bounds = (simple && origin?.bounds) || dataBounds(tracks);
   if (bounds) {
     const bottom = (dock.value?.offsetHeight ?? 0) + 24;
-    map.fitBounds(bounds, { paddingTopLeft: [40, 64], paddingBottomRight: [40, bottom], maxZoom: 9 });
+    map.fitBounds(bounds, simple
+      ? { paddingTopLeft: [16, 56], paddingBottomRight: [16, bottom], maxZoom: 7 }
+      : { paddingTopLeft: [40, 64], paddingBottomRight: [40, bottom], maxZoom: 9 });
   }
 
   // Lecture d'office depuis la première année (sauf mouvements réduits :

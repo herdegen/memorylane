@@ -10,6 +10,7 @@ use App\Models\PersonRelationship;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -96,9 +97,14 @@ class FamilyTimelineService
      *     tracks: list<list<array{from: float, to: float, lat: float, lng: float, trip?: bool}>>,
      *     range: array{from: float, to: float}|null,
      *     pending_places: int,
+     *     origin: array{label: string, bounds: array{0: array{0: float, 1: float}, 1: array{0: float, 1: float}}}|null,
      * }
+     *
+     * `$originCountry` : pays d'origine du visiteur (« France ») ; la réponse
+     * donne alors le cadre de ce pays d'après les lieux de la famille, pour
+     * cadrer la carte dessus (téléphone, télévision).
      */
-    public function build(iterable $people, ?User $viewer = null, ?CarbonInterface $now = null): array
+    public function build(iterable $people, ?User $viewer = null, ?CarbonInterface $now = null, ?string $originCountry = null): array
     {
         $today = self::decimalYear($now ?? now());
         $people = collect($people)->keyBy('id');
@@ -162,7 +168,57 @@ class FamilyTimelineService
                 'to' => max(array_map(fn (array $t) => $t[count($t) - 1]['to'], $tracks)),
             ],
             'pending_places' => count($pending),
+            'origin' => $originCountry ? self::countryFrame($originCountry, $coords) : null,
         ];
+    }
+
+    /** Codes de pays parfois saisis à la place du nom (« …, Lorraine, FR »). */
+    private const COUNTRY_CODES = ['fr' => 'France', 'de' => 'Allemagne', 'be' => 'Belgique', 'lu' => 'Luxembourg', 'ch' => 'Suisse',
+        'it' => 'Italie', 'es' => 'Espagne', 'gb' => 'Royaume-Uni', 'uk' => 'Royaume-Uni', 'us' => 'États-Unis', 'usa' => 'États-Unis'];
+
+    /**
+     * Pays d'un lieu saisi « ville, région, pays » : le dernier morceau
+     * (« FRANCE » → « France »), ou null s'il n'y a qu'un morceau.
+     */
+    public static function countryOf(?string $place): ?string
+    {
+        $parts = array_map('trim', explode(',', GeocodeService::cleanPlace($place)));
+        if (count($parts) < 2 || ($last = end($parts)) === '' || preg_match('/\d/', $last)) {
+            return null;
+        }
+
+        return self::COUNTRY_CODES[mb_strtolower($last)]
+            ?? (mb_strtoupper($last) === $last ? mb_convert_case(mb_strtolower($last), MB_CASE_TITLE) : $last);
+    }
+
+    /**
+     * Cadre d'un pays d'après les lieux de la famille qui s'y trouvent (sans
+     * les 2 % les plus excentrés quand il y en a beaucoup), ou null s'il y en
+     * a trop peu pour être sûr.
+     *
+     * @param  array<string, array{latitude: float, longitude: float}>  $coords
+     */
+    private static function countryFrame(string $country, array $coords): ?array
+    {
+        $key = fn (?string $c) => $c === null ? null : Str::lower(Str::ascii($c));
+        $wanted = $key($country);
+        $lats = [];
+        $lngs = [];
+        foreach ($coords as $place => $c) {
+            if ($key(self::countryOf($place)) === $wanted) {
+                $lats[] = (float) $c['latitude'];
+                $lngs[] = (float) $c['longitude'];
+            }
+        }
+        if (count($lats) < 3) {
+            return null;
+        }
+        sort($lats);
+        sort($lngs);
+        $trim = count($lats) >= 20 ? max(1, (int) floor(count($lats) * 0.02)) : 0;
+        $hi = count($lats) - 1 - $trim;
+
+        return ['label' => $country, 'bounds' => [[$lats[$trim], $lngs[$trim]], [$lats[$hi], $lngs[$hi]]]];
     }
 
     /**

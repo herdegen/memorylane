@@ -199,6 +199,44 @@ export function dataBounds(tracks) {
 }
 
 /**
+ * Grandes régions du monde, pour cadrer la carte (télévision) : [[sud, ouest], [nord, est]].
+ * Libellés en français (clés de traduction).
+ */
+export const WORLD_REGIONS = [
+  { key: 'europe', label: 'Europe', bounds: [[35, -11], [61, 32]] },
+  { key: 'north-america', label: 'Amérique du Nord', bounds: [[14, -128], [56, -60]] },
+  { key: 'south-america', label: 'Amérique du Sud', bounds: [[-55, -82], [13, -34]] },
+  { key: 'africa', label: 'Afrique', bounds: [[-35, -18], [37, 52]] },
+  { key: 'asia', label: 'Asie', bounds: [[0, 60], [55, 146]] },
+  { key: 'oceania', label: 'Océanie', bounds: [[-47, 110], [0, 180]] },
+];
+
+const inBox = (box, lat, lng) => lat >= box[0][0] && lat <= box[1][0] && lng >= box[0][1] && lng <= box[1][1];
+
+/**
+ * Régions proposées pour cadrer : la région d'origine du visiteur (envoyée
+ * par le serveur, ex. « France »), puis les grandes régions où la famille a
+ * vécu, puis le monde entier. `label` à traduire (sauf l'origine, déjà un nom).
+ * @returns {Array<{key: string, label: string, bounds: Array, translate: boolean}>}
+ */
+export function regionsFor(tracks, origin = null) {
+  const points = [];
+  for (const track of tracks) for (const s of track) if (!s.trip) points.push([Number(s.lat), Number(s.lng)]);
+  const regions = [];
+  if (origin?.bounds) regions.push({ key: 'origin', label: origin.label, bounds: origin.bounds, translate: false });
+  for (const r of WORLD_REGIONS) {
+    if (points.some(([lat, lng]) => inBox(r.bounds, lat, lng))) regions.push({ ...r, translate: true });
+  }
+  if (points.length) {
+    const lats = points.map((p) => p[0]);
+    const lngs = points.map((p) => p[1]);
+    regions.push({ key: 'world', label: 'Monde', translate: true,
+      bounds: [[Math.min(...lats), Math.min(...lngs)], [Math.max(...lats), Math.max(...lngs)]] });
+  }
+  return regions;
+}
+
+/**
  * Animateur : frame(année, maintenant en ms) renvoie les points à dessiner.
  *
  * @param {Array<Array<{from:number,to:number,lat:number,lng:number,trip?:boolean}>>} tracks
@@ -435,6 +473,9 @@ export function createGlowLayer(L) {
   const GlowLayer = L.Layer.extend({
     initialize(options = {}) {
       this._dark = !!options.dark;
+      // Rendu sobre (téléphone, télévision) : points nets, ni traînée, ni
+      // onde, ni éclair.
+      this._simple = !!options.simple;
       this._dots = [];
       this._dpr = Math.min(2, window.devicePixelRatio || 1);
     },
@@ -519,6 +560,10 @@ export function createGlowLayer(L) {
 
       for (const d of this._dots) {
         const p = at(d.lat, d.lng);
+        if (this._simple) {
+          stamp(p, 8, d.alpha * (this._dark ? 0.8 : 0.95));
+          continue;
+        }
         if (d.trail) {
           // Traînée de comète le long de la courbe, de plus en plus fine et
           // transparente, puis le point, plus gros pendant le voyage.
