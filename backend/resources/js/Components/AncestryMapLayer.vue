@@ -7,9 +7,24 @@
         class="pointer-events-auto w-full max-w-xl rounded-2xl border border-surface-200 bg-white/95 p-3 shadow-warm-lg backdrop-blur dark:bg-surface-50/95"
         @keydown.esc="emit('close')"
       >
-        <div class="flex items-center justify-between gap-2">
-          <p class="font-semibold text-surface-900">🌳 {{ $t('Mes origines') }}<span v-if="growingYear" class="ml-2 font-display text-brand-700 dark:text-brand-300 tabular-nums">{{ growingYear }}</span></p>
-          <button type="button" class="text-surface-400 hover:text-surface-700 p-1" :aria-label="$t('Revenir à la carte')" @click="emit('close')">✕</button>
+        <div class="flex items-center gap-2">
+          <p class="min-w-0 flex-1 truncate font-semibold text-surface-900">
+            🌳 {{ $t('Mes origines') }}<span v-if="growingYear" class="ml-2 font-display text-brand-700 dark:text-brand-300 tabular-nums">{{ growingYear }}</span>
+            <!-- Replié : ce qui est affiché, en une ligne -->
+            <span v-if="collapsed && state === 'ready'" class="ml-1.5 text-sm font-normal text-surface-500">· {{ summary }}</span>
+          </p>
+          <!-- Replier : la carte garde presque tout l'écran (téléphone) -->
+          <button
+            v-if="state === 'ready'"
+            type="button"
+            class="shrink-0 rounded-full p-1 text-surface-400 hover:bg-surface-100 hover:text-surface-700"
+            :aria-expanded="!collapsed"
+            :aria-label="collapsed ? $t('Afficher les réglages') : $t('Masquer les réglages')"
+            @click="toggleCollapsed"
+          >
+            <svg class="h-5 w-5 transition-transform" :class="{ 'rotate-180': collapsed }" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" /></svg>
+          </button>
+          <button type="button" class="shrink-0 text-surface-400 hover:text-surface-700 p-1" :aria-label="$t('Revenir à la carte')" @click="emit('close')">✕</button>
         </div>
 
         <p v-if="state === 'loading'" class="mt-1 text-sm text-surface-600">{{ $t('On remonte l’arbre…') }}</p>
@@ -21,7 +36,7 @@
           <p v-if="pending" class="mt-1 text-xs text-surface-500">{{ pendingLabel }}</p>
         </template>
 
-        <template v-else-if="state === 'ready'">
+        <template v-else-if="state === 'ready' && !collapsed">
           <!-- Côté : tout, ou seulement les ancêtres de mon père / de ma mère -->
           <div class="mt-2 inline-flex rounded-full border border-surface-200 p-0.5 text-sm" role="radiogroup" :aria-label="$t('Côté')">
             <button
@@ -63,7 +78,7 @@
           <p v-else class="mt-1 text-xs text-surface-500">{{ $t('Touche un point ou un fil pour ne voir que cette branche et ses ancêtres.') }}</p>
 
           <!-- Légende : une couleur par nom de famille ; un nom = sa lignée -->
-          <div class="mt-2 flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+          <div class="mt-2 flex flex-wrap gap-1.5 max-h-16 sm:max-h-24 overflow-y-auto">
             <button
               v-for="s in legend"
               :key="s.key"
@@ -113,6 +128,14 @@ const pending = ref(0);
 const branch = ref(props.initialBranch);
 const surnameFilter = ref(null);
 const side = ref(['pere', 'mere'].includes(props.initialSide) ? props.initialSide : null);
+
+// Panneau replié (mémorisé sur l'appareil) : une ligne, la carte respire.
+const COLLAPSED_KEY = 'ml-origins-collapsed';
+const collapsed = ref((() => { try { return localStorage.getItem(COLLAPSED_KEY) === '1'; } catch { return false; } })());
+function toggleCollapsed() {
+  collapsed.value = !collapsed.value;
+  try { localStorage.setItem(COLLAPSED_KEY, collapsed.value ? '1' : '0'); } catch { /* stockage indisponible */ }
+}
 let layer = null;
 const card = ref(null);
 
@@ -176,6 +199,11 @@ const sideOptions = computed(() => [
   { value: 'pere', label: t('Côté paternel'), disabled: !me.value?.father_id },
   { value: 'mere', label: t('Côté maternel'), disabled: !me.value?.mother_id },
 ]);
+
+// Résumé du panneau replié : la branche choisie, sinon le côté.
+const summary = computed(() => (branch.value
+  ? t('Branche de :name', { name: byId.value?.get?.(branch.value)?.name || '' })
+  : sideOptions.value.find((o) => o.value === side.value)?.label));
 
 // Ancêtres les plus hauts : sans parent connu dans la liste.
 const tops = computed(() => people.value
