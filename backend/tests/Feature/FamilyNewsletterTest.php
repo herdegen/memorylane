@@ -174,17 +174,25 @@ class FamilyNewsletterTest extends TestCase
         $this->assertStringContainsString('/map?temps=1', (new FamilyNewsletterMail($this->me, $second))->render());
         NewsletterSend::create(['user_id' => $this->me->id, 'sections' => $second['log'], 'subject' => $second['subject'], 'sent_at' => now()]);
 
-        // Toutes vues : la rotation ordinaire reprend, en fin de lettre.
+        // Puis « Mes origines ».
         Carbon::setTestNow(now()->addWeek());
         $this->featuredPerson('Lucie');
+        $origins = $this->build($this->me);
+        $this->assertSame(['spotlight', 'origines', true], [$origins['sections'][0]['key'], $origins['sections'][0]['ref'], $origins['sections'][0]['new']]);
+        $this->assertStringContainsString('/map?origines=1', (new FamilyNewsletterMail($this->me, $origins))->render());
+        NewsletterSend::create(['user_id' => $this->me->id, 'sections' => $origins['log'], 'subject' => $origins['subject'], 'sent_at' => now()]);
+
+        // Toutes vues : la rotation ordinaire reprend, en fin de lettre.
+        Carbon::setTestNow(now()->addWeek());
+        $this->featuredPerson('Marc');
         $third = $this->build($this->me);
         $last = end($third['sections']);
         $this->assertSame('spotlight', $last['key']);
-        $this->assertNotContains($last['ref'], ['histoires', 'carte_temps']);
+        $this->assertNotContains($last['ref'], ['histoires', 'carte_temps', 'origines']);
         $this->assertFalse($last['new']);
 
         // Passé la période de mise en avant, plus de priorité, même jamais montrée.
-        Carbon::setTestNow('2026-12-06 18:30');
+        Carbon::setTestNow('2027-01-03 18:30');
         $this->featuredPerson('Paul');
         $late = $this->build($this->cousin);
         $this->assertFalse(collect($late['sections'])->firstWhere('key', 'spotlight')['new']);
