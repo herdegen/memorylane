@@ -705,8 +705,9 @@ function updateMarkers() {
     bounds.push([group[0].lat, group[0].lng]);
   }
 
-  // Fit map to show all markers (pas pendant « Dans le temps », qui a son cadrage)
-  if (bounds.length > 0 && !timeMode.value) {
+  // Fit map to show all markers (pas pendant « Dans le temps » ni « Mes
+  // origines », qui ont leur cadrage : les photos arrivent parfois après).
+  if (bounds.length > 0 && !timeMode.value && !originsMode.value) {
     map.fitBounds(bounds, { padding: [50, 50] });
   }
 }
