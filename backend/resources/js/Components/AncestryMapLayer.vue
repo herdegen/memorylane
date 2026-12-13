@@ -245,7 +245,7 @@ const ROW_BASE = 26;     // entre deux générations
 const COL_BASE = 24;     // entre deux personnes d'une génération
 let ROW = ROW_BASE;
 let COL = COL_BASE;
-const LABEL_ZOOM = 12;   // zoom « quartier » : prénoms affichés (écrans tactiles)
+const LABEL_ZOOM = 12;   // zoom « quartier » : noms de famille affichés (écrans tactiles)
 const touch = typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches;
 const SEPARATE_ZOOM = 9;  // à partir du zoom régional, les lieux voisins s'écartent
 function computeOffsets(list) {
@@ -476,9 +476,10 @@ async function draw({ refit = true, animate = refit } = {}) {
       color: '#ffffff', weight: 2.5, fillColor: colorOf(first), fillOpacity: 1,
     }).addTo(layer);
     if (!isCluster) marker.bringToFront();
-    // Écran tactile, zoom quartier : le prénom (et l'année) à côté du point.
+    // Écran tactile, zoom quartier : le nom de famille de naissance (celui de
+    // la légende et de la couleur) et l'année, à côté du point.
     if (!isCluster && touch && props.map.getZoom() >= LABEL_ZOOM) {
-      marker.bindTooltip(escapeHtml(`${first.first_name || first.name}${first.birth_year ? ` ${first.birth_year}` : ''}`), {
+      marker.bindTooltip(escapeHtml(`${first.surname || first.name}${first.birth_year ? ` ${first.birth_year}` : ''}`), {
         permanent: true, direction: 'right', offset: [6, 0], className: 'ml-origins-label',
       });
     }
