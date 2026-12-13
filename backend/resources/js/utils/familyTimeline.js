@@ -224,8 +224,19 @@ export function regionsFor(tracks, origin = null) {
   for (const track of tracks) for (const s of track) if (!s.trip) points.push([Number(s.lat), Number(s.lng)]);
   const regions = [];
   if (origin?.bounds) regions.push({ key: 'origin', label: origin.label, bounds: origin.bounds, translate: false });
+  // Chaque grande région est cadrée sur les lieux de la famille qui s'y
+  // trouvent (au moins 8° de côté), pas sur tout le continent.
+  const MIN_SPAN = 8;
+  const around = (lo, hi) => {
+    const pad = Math.max(0, MIN_SPAN - (hi - lo)) / 2;
+    return [lo - pad, hi + pad];
+  };
   for (const r of WORLD_REGIONS) {
-    if (points.some(([lat, lng]) => inBox(r.bounds, lat, lng))) regions.push({ ...r, translate: true });
+    const inside = points.filter(([lat, lng]) => inBox(r.bounds, lat, lng));
+    if (!inside.length) continue;
+    const [s, n] = around(Math.min(...inside.map((p) => p[0])), Math.max(...inside.map((p) => p[0])));
+    const [w, e] = around(Math.min(...inside.map((p) => p[1])), Math.max(...inside.map((p) => p[1])));
+    regions.push({ ...r, bounds: [[s, w], [n, e]], translate: true });
   }
   if (points.length) {
     const lats = points.map((p) => p[0]);
