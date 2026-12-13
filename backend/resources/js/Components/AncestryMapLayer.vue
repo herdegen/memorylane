@@ -397,6 +397,18 @@ const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 let drawSeq = 0;
 let alive = true;
 let fitting = false;
+const narrow = window.matchMedia?.('(max-width: 639px)').matches ?? false;
+/** Boîte qui garde les points entre les quantiles f et 1 − f, en latitude et en longitude. */
+function coreBox(points, f) {
+  const q = (values) => {
+    const v = [...values].sort((x, y) => x - y);
+    return [v[Math.floor((v.length - 1) * f)], v[Math.ceil((v.length - 1) * (1 - f))]];
+  };
+  const [s, n] = q(points.map((p) => p[0]));
+  const [w, e] = q(points.map((p) => p[1]));
+  return [[s, w], [n, e]];
+}
+
 async function draw({ refit = true, animate = refit } = {}) {
   const seq = ++drawSeq;
   // Le panneau doit être affiché pour qu'on sache quelle place il prend.
@@ -413,7 +425,10 @@ async function draw({ refit = true, animate = refit } = {}) {
     // Recadrage : le zoom qu'il déclenche ne doit pas relancer un dessin
     // (il effacerait celui-ci et son animation).
     fitting = true;
-    if (pts0.length) props.map.fitBounds(L.latLngBounds(pts0), { maxZoom: 10, paddingTopLeft: [24, 72], paddingBottomRight: [24, below0], animate: false });
+    // Téléphone : le cœur de l'ascendance (les 5 % les plus excentrés de
+    // chaque côté écartés du cadrage, toujours visibles en dézoomant).
+    const frame = narrow && pts0.length >= 20 ? coreBox(pts0, 0.05) : pts0;
+    if (pts0.length) props.map.fitBounds(L.latLngBounds(frame), { maxZoom: 10, paddingTopLeft: [24, 72], paddingBottomRight: [24, below0], animate: false });
     fitting = false;
   }
   computeOffsets(list);
