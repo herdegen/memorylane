@@ -137,7 +137,7 @@ const props = defineProps({
 });
 
 // Traduction automatique (bouton « Traduire en … »).
-const tr = useContentTranslation(() => `/stories/${props.story.id}/translation`);
+const tr = useContentTranslation(() => `/stories/${props.story.id}/translation`, { source: () => [props.story.title, props.story.summary], always: true });
 
 const openTranscripts = reactive({});
 const toggle = (id) => { openTranscripts[id] = !openTranscripts[id]; };

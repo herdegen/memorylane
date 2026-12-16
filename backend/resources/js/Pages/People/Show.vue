@@ -561,7 +561,7 @@ const props = defineProps({
 });
 
 // Notes de la fiche : traduction automatique à la demande.
-const notesTr = useContentTranslation(() => `/people/${props.person.id}/translation`);
+const notesTr = useContentTranslation(() => `/people/${props.person.id}/translation`, { source: () => props.person.notes });
 
 const capitalize = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 

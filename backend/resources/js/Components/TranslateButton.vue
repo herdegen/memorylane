@@ -11,7 +11,7 @@
       <span aria-hidden="true">🌐</span>
       <template v-if="tr.loading.value">{{ $t('Traduction…') }}</template>
       <template v-else-if="tr.shown.value">{{ $t('Voir l’original') }}</template>
-      <template v-else>{{ $t('Traduire en :language', { language: tr.languageName.value }) }}</template>
+      <template v-else>{{ tr.label.value }}</template>
     </button>
     <span v-if="tr.shown.value" class="text-xs text-surface-500">{{ $t('Traduit automatiquement (DeepL) : le sens peut être approximatif.') }}</span>
     <span v-if="tr.error.value" class="text-xs text-red-600 dark:text-red-400">{{ tr.error.value }}</span>

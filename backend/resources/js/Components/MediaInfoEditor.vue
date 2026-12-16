@@ -224,7 +224,7 @@ const props = defineProps({
   },
 });
 
-const tr = useContentTranslation(() => `/media/${props.media.id}/translation`);
+const tr = useContentTranslation(() => `/media/${props.media.id}/translation`, { source: () => [props.media.title, props.media.description, props.media.transcription] });
 
 const hasVideoMetadata = computed(() => {
   const m = props.media;

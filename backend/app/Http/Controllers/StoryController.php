@@ -159,6 +159,7 @@ class StoryController extends Controller
             $story = Story::create(['user_id' => $user->id] + $this->attributes($data));
             $this->sync($story, $data);
             $this->versions->record($story, $user);
+            \App\Jobs\TranslateStory::dispatch($story->id);
 
             return $story;
         });
@@ -214,6 +215,7 @@ class StoryController extends Controller
             $story->update($this->attributes($data, $story));
             $this->sync($story, $data);
             $this->versions->record($story, $user);
+            \App\Jobs\TranslateStory::dispatch($story->id);
             if ($story->canManageEditors($user) && array_key_exists('editors', $data)) {
                 $this->syncEditors($story, $data['editors'] ?? [], $user);
             }
@@ -293,6 +295,7 @@ class StoryController extends Controller
             $story->update($this->attributes($data, $story));
             $this->sync($story, $data);
             $this->versions->record($story, $user, 'restore', $version);
+            \App\Jobs\TranslateStory::dispatch($story->id);
         });
 
         return redirect()->route('stories.history', $story)->with('success', __('Version rétablie : la précédente reste dans l’historique.'));

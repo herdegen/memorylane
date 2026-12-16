@@ -70,4 +70,44 @@ class ContentTranslationTest extends TestCase
         $this->actingAs($owner)->getJson("/media/{$media->id}/translation?locale=de")->assertStatus(503);
         Http::assertNothingSent();
     }
+
+    public function test_une_histoire_enregistree_est_traduite_dans_toutes_les_langues_et_seuls_les_passages_modifies_repartent(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+        $story = Story::create(['user_id' => $user->id, 'title' => 'Le magasin de la famille', 'kind' => 'memory', 'summary' => 'Cent dix ans.']);
+        $story->chapters()->create(['position' => 0, 'title' => 'Grambois', 'blocks' => [['type' => 'text', 'text' => 'Le village.']]]);
+
+        \App\Jobs\TranslateStory::dispatchSync($story->id);
+        // en, es, de (pas le français, langue de l'histoire) : 4 textes chacune.
+        $this->assertSame(12, ContentTranslation::count());
+
+        $story->chapters()->first()->update(['blocks' => [['type' => 'text', 'text' => 'Le village, en Provence.']]]);
+        \App\Jobs\TranslateStory::dispatchSync($story->id);
+        $this->assertSame(15, ContentTranslation::count());
+        $last = collect(Http::recorded())->last()[0];
+        $this->assertSame(['Le village, en Provence.'], $last['text']);
+    }
+
+    public function test_sans_cle_une_histoire_montre_ce_qui_est_deja_traduit(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+        $person = Person::factory()->create(['user_id' => $user->id]);
+        $story = Story::create(['user_id' => $user->id, 'title' => 'Le magasin', 'kind' => 'memory', 'published_at' => now()]);
+        $story->people()->attach($person->id, ['is_main' => true, 'position' => 0]);
+        ContentTranslation::create(['source_hash' => hash('sha256', 'Le magasin'), 'target_locale' => 'de', 'text' => 'Das Geschäft']);
+
+        config(['services.deepl.key' => null]);
+        $this->actingAs($user)->getJson("/stories/{$story->id}/translation?locale=de")
+            ->assertOk()->assertJsonPath('texts.Le magasin', 'Das Geschäft');
+        Http::assertNothingSent();
+    }
+
+    public function test_la_langue_d_un_texte_est_reconnue(): void
+    {
+        $this->assertSame('fr', \App\Support\TextLanguage::detect('Il est né dans le village de Valff, avec sa sœur.'));
+        $this->assertSame('de', \App\Support\TextLanguage::detect('Er wurde in dem Dorf geboren und ist mit der Familie nach Mannheim gezogen.'));
+        $this->assertSame('en', \App\Support\TextLanguage::detect('He was born in the village and moved with his family to London.'));
+        $this->assertSame('es', \App\Support\TextLanguage::detect('Nació en el pueblo y se fue con su familia a Madrid por el trabajo.'));
+        $this->assertNull(\App\Support\TextLanguage::detect('Valff'));
+    }
 }

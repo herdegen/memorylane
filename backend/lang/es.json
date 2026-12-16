@@ -3680,9 +3680,12 @@
     "Langue du mail": "Idioma del correo",
     "Le site s’ouvrira aussi dans cette langue pour :name.": "El sitio también se abrirá en este idioma para :name.",
     "Traduction…": "Traduciendo…",
-    "Traduire en :language": "Traducir a :language",
     "Traduit automatiquement (DeepL) : le sens peut être approximatif.": "Traducción automática (DeepL): el sentido puede ser aproximado.",
     "La traduction n’a pas pu être faite. Réessayez dans un moment.": "No se pudo traducir. Inténtalo de nuevo en un momento.",
     "La traduction automatique n’est pas disponible.": "La traducción automática no está disponible.",
-    "Trop de traductions demandées : réessayez dans un moment.": "Demasiadas traducciones solicitadas: inténtalo de nuevo en un momento."
+    "Trop de traductions demandées : réessayez dans un moment.": "Demasiadas traducciones solicitadas: inténtalo de nuevo en un momento.",
+    "Traduire en français": "Traducir al francés",
+    "Traduire en anglais": "Traducir al inglés",
+    "Traduire en espagnol": "Traducir al español",
+    "Traduire en allemand": "Traducir al alemán"
 }

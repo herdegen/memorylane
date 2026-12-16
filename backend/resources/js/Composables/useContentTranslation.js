@@ -3,17 +3,34 @@ import axios from 'axios';
 import { usePage } from '@inertiajs/vue3';
 import { t } from '@/i18n';
 import { apiError } from '@/utils/apiError';
+import { detectLanguage } from '@/utils/textLanguage';
+
+// Libellé du bouton, dans la langue de l'interface : « Traduire en allemand ».
+const LABELS = {
+  fr: () => t('Traduire en français'),
+  en: () => t('Traduire en anglais'),
+  es: () => t('Traduire en espagnol'),
+  de: () => t('Traduire en allemand'),
+};
 
 /**
  * Traduction automatique d'un contenu de la famille (histoire, photo, notes)
  * dans la langue du lecteur, à la demande. `url` : /stories/{id}/translation…
  * La traduction reste en mémoire : basculer original / traduction est instantané.
  */
-export function useContentTranslation(url) {
+export function useContentTranslation(url, { source = null, always = false } = {}) {
   const page = usePage();
-  const enabled = computed(() => !!page.props.i18n?.translation);
   const locale = computed(() => page.props.i18n?.locale ?? 'fr');
-  const languageName = computed(() => page.props.i18n?.available?.[locale.value] ?? locale.value);
+  // Bouton proposé seulement si le texte n'est pas déjà dans la langue du
+  // lecteur (langue devinée ; à défaut, la famille écrit en français).
+  const needed = computed(() => {
+    if (!source) return true;
+    const lang = detectLanguage([].concat(source()).filter(Boolean).join('\n'));
+    return (lang ?? 'fr') !== locale.value;
+  });
+  // Les histoires sont traduites à l'enregistrement : pas besoin de DeepL pour les lire.
+  const enabled = computed(() => (always || !!page.props.i18n?.translation) && needed.value);
+  const label = computed(() => (LABELS[locale.value] ?? LABELS.fr)());
   const data = ref(null);
   const shown = ref(false);
   const loading = ref(false);
@@ -39,5 +56,5 @@ export function useContentTranslation(url) {
   /** Le texte traduit quand la traduction est affichée, sinon l'original. */
   const text = (original) => (shown.value && original ? (data.value?.texts?.[original] ?? data.value?.texts?.[original.trim()] ?? original) : original);
 
-  return { enabled, languageName, data, shown, loading, error, toggle, text };
+  return { enabled, label, data, shown, loading, error, toggle, text };
 }

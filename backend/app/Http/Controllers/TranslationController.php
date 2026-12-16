@@ -23,22 +23,12 @@ class TranslationController extends Controller
     public function story(Request $request, Story $story)
     {
         abort_unless($story->isVisibleTo($request->user()), 404);
-        $locale = $this->locale($request);
-        $story->load(['chapters', 'questions']);
+        // Une histoire est traduite à l'enregistrement : sans clé, on rend ce qui l'est déjà.
+        $locale = $this->locale($request, requireKey: false);
         $mediaIds = $story->mediaIds();
         $media = Media::accessibleBy($request->user())->whereIn('id', $mediaIds)->get(['id', 'title', 'transcription'])->keyBy('id');
 
-        $texts = [$story->title, $story->summary, $story->credits, ...collect(preg_split('/\R/', (string) $story->disagreements))->map(fn ($l) => trim(ltrim(trim($l), '-•*')))->all()];
-        foreach ($story->chapters as $c) {
-            $texts[] = $c->title;
-            $texts[] = $c->when_label;
-            foreach ($c->blocks ?? [] as $b) {
-                array_push($texts, $b['text'] ?? null, $b['cite'] ?? null, $b['caption'] ?? null);
-            }
-        }
-        foreach ($story->questions as $q) {
-            $texts[] = $q->text;
-        }
+        $texts = ContentTranslator::storyTexts($story);
         foreach ($media as $m) {
             array_push($texts, $m->title, $m->transcription);
         }
@@ -59,11 +49,11 @@ class TranslationController extends Controller
         return response()->json(['locale' => $locale, 'texts' => $this->run([$person->notes], $locale)]);
     }
 
-    private function locale(Request $request): string
+    private function locale(Request $request, bool $requireKey = true): string
     {
         $locale = $request->validate(['locale' => ['nullable', 'string']])['locale'] ?? app()->getLocale();
         abort_unless(Locales::supports($locale), 422);
-        abort_unless(ContentTranslator::available(), 503, __('La traduction automatique n’est pas disponible.'));
+        abort_if($requireKey && ! ContentTranslator::available(), 503, __('La traduction automatique n’est pas disponible.'));
         abort_if($request->user()->isGuest() || $request->user()->simple_mode, 403);
 
         return $locale;

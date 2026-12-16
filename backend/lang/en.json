@@ -3676,9 +3676,12 @@
     "Langue du mail": "Email language",
     "Le site s’ouvrira aussi dans cette langue pour :name.": "The site will also open in this language for :name.",
     "Traduction…": "Translating…",
-    "Traduire en :language": "Translate into :language",
     "Traduit automatiquement (DeepL) : le sens peut être approximatif.": "Machine-translated (DeepL): the meaning may be approximate.",
     "La traduction n’a pas pu être faite. Réessayez dans un moment.": "The translation could not be done. Please try again in a moment.",
     "La traduction automatique n’est pas disponible.": "Automatic translation is not available.",
-    "Trop de traductions demandées : réessayez dans un moment.": "Too many translations requested: please try again in a moment."
+    "Trop de traductions demandées : réessayez dans un moment.": "Too many translations requested: please try again in a moment.",
+    "Traduire en français": "Translate into French",
+    "Traduire en anglais": "Translate into English",
+    "Traduire en espagnol": "Translate into Spanish",
+    "Traduire en allemand": "Translate into German"
 }
