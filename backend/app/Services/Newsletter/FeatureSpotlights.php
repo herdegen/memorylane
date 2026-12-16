@@ -18,7 +18,7 @@ class FeatureSpotlights
      *
      * @var array<string, string> clé => dernier jour de mise en avant
      */
-    public const NEW = ['histoires' => '2026-11-30', 'carte_temps' => '2026-11-30'];
+    public const NEW = ['histoires' => '2026-11-30', 'carte_temps' => '2026-11-30', 'origines' => '2026-12-27'];
 
     /**
      * Les fonctionnalités, textes dans la langue courante.
@@ -39,6 +39,12 @@ class FeatureSpotlights
                 'text' => __('Sur la carte, « Dans le temps » fait défiler les années : naissances, mariages, maisons successives et voyages. Lance la lecture et regarde la famille se déplacer, génération après génération.'),
                 'url' => '/map?temps=1',
                 'cta' => __('Voir la famille dans le temps'),
+            ],
+            'origines' => [
+                'title' => __('Mes origines sur la carte'),
+                'text' => __('Sur la carte, « Mes origines » place le lieu de naissance de chacun de tes ancêtres et les relie à toi comme des racines. Côté paternel ou maternel, une branche ou un nom de famille : touche un point pour suivre son fil jusqu’à toi.'),
+                'url' => '/map?origines=1',
+                'cta' => __('Voir mes origines'),
             ],
             'recit_de_vie' => [
                 'title' => __('Le récit de vie'),
