@@ -65,9 +65,10 @@
             </svg>
           </button>
           <div v-show="showActionsMenu" class="dropdown top-full w-56">
-            <button v-if="canSetSelf || isSelf" @click="menuAction(toggleSelf)" class="dropdown-item w-full text-left flex items-center gap-2.5">
-              <svg class="w-4 h-4" :class="isSelf ? 'text-brand-600' : 'text-surface-400'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-              {{ isSelf ? $t("C'est moi ✓ (retirer)") : $t("C'est moi") }}
+            <!-- Se désigner seulement : sur sa propre fiche, le badge « C'est moi » suffit. -->
+            <button v-if="canSetSelf && !isSelf" @click="menuAction(toggleSelf)" class="dropdown-item w-full text-left flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+              {{ $t("C'est moi") }}
             </button>
             <button v-if="canManage" @click="menuAction(() => showEditModal = true)" class="dropdown-item w-full text-left flex items-center gap-2.5">
               <svg class="w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
@@ -187,9 +188,15 @@
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
             {{ $t('Sur MemoryLane') }}
           </div>
-          <div v-else-if="account.pendingInvitation" class="mt-3 inline-flex items-center gap-1.5 text-xs text-surface-500">
+          <div v-else-if="account.pendingInvitation" class="mt-3 inline-flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-xs text-surface-500">
             <svg class="w-4 h-4 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
             {{ invitationSentLabel }}
+            <button
+              v-if="account.pendingInvitation.can_correct"
+              type="button"
+              class="font-semibold text-brand-700 dark:text-brand-300 underline underline-offset-2"
+              @click="correctInvitation = true; showInviteModal = true"
+            >{{ $t('Corriger l’adresse') }}</button>
           </div>
           <button
             v-else-if="account.canInvite"
@@ -358,7 +365,8 @@
     <InviteToMemoryLaneModal
       v-if="showInviteModal"
       :person="person"
-      @close="showInviteModal = false"
+      :current="correctInvitation ? account.pendingInvitation : null"
+      @close="showInviteModal = false; correctInvitation = false"
       @sent="onInvited"
     />
 
@@ -552,9 +560,11 @@ const props = defineProps({
 const capitalize = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const showInviteModal = ref(false);
+const correctInvitation = ref(false);
 const onInvited = () => {
   showInviteModal.value = false;
-  toast.success(t('Invitation envoyée !'));
+  toast.success(correctInvitation.value ? t('Invitation renvoyée à la nouvelle adresse.') : t('Invitation envoyée !'));
+  correctInvitation.value = false;
   router.reload({ only: ['account'] });
 };
 

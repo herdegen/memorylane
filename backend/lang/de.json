@@ -3670,5 +3670,11 @@
     "Océanie": "Ozeanien",
     "Monde": "Welt",
     "Afficher les réglages": "Einstellungen anzeigen",
-    "Masquer les réglages": "Einstellungen ausblenden"
+    "Masquer les réglages": "Einstellungen ausblenden",
+    "Corriger l’adresse de :name": ":name’s Adresse korrigieren",
+    "Adresse actuelle : :email. L’invitation repartira à la nouvelle adresse, avec un nouveau lien ; celui envoyé à l’ancienne ne marchera plus.": "Aktuelle Adresse: :email. Die Einladung wird mit einem neuen Link an die neue Adresse geschickt; der Link an die alte Adresse funktioniert dann nicht mehr.",
+    "Renvoyer l’invitation": "Einladung erneut senden",
+    "Corriger l’adresse": "Adresse korrigieren",
+    "Invitation renvoyée à la nouvelle adresse.": "Einladung erneut an die neue Adresse gesendet.",
+    "C'est déjà l'adresse de l'invitation.": "Das ist bereits die Adresse der Einladung."
 }

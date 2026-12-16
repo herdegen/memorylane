@@ -3670,5 +3670,11 @@
     "Océanie": "Oceanía",
     "Monde": "Mundo",
     "Afficher les réglages": "Mostrar los ajustes",
-    "Masquer les réglages": "Ocultar los ajustes"
+    "Masquer les réglages": "Ocultar los ajustes",
+    "Corriger l’adresse de :name": "Corregir la dirección de :name",
+    "Adresse actuelle : :email. L’invitation repartira à la nouvelle adresse, avec un nouveau lien ; celui envoyé à l’ancienne ne marchera plus.": "Dirección actual: :email. La invitación se enviará de nuevo a la nueva dirección con un enlace nuevo; el enviado a la antigua dejará de funcionar.",
+    "Renvoyer l’invitation": "Volver a enviar la invitación",
+    "Corriger l’adresse": "Corregir la dirección",
+    "Invitation renvoyée à la nouvelle adresse.": "Invitación enviada de nuevo a la nueva dirección.",
+    "C'est déjà l'adresse de l'invitation.": "Esa ya es la dirección de la invitación."
 }

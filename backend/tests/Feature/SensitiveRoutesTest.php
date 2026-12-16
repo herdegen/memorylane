@@ -97,7 +97,7 @@ class SensitiveRoutesTest extends TestCase
 
     // --- « C'est moi » : se lier à une fiche ---------------------------------
 
-    public function test_set_self_links_and_unlinks_own_fiche(): void
+    public function test_set_self_links_and_never_unlinks_own_fiche(): void
     {
         $fiche = Person::factory()->create(['user_id' => $this->alice->id]);
 
@@ -105,10 +105,10 @@ class SensitiveRoutesTest extends TestCase
             ->assertOk()->assertJson(['person_id' => $fiche->id]);
         $this->assertSame($fiche->id, $this->alice->fresh()->person_id);
 
-        // Deuxième clic : on se délie.
+        // Deuxième appui : rien ne change (un appui de trop déliait la fiche).
         $this->actingAs($this->alice->fresh())->postJson("/people/{$fiche->id}/set-self")
-            ->assertOk()->assertJson(['person_id' => null]);
-        $this->assertNull($this->alice->fresh()->person_id);
+            ->assertOk()->assertJson(['person_id' => $fiche->id]);
+        $this->assertSame($fiche->id, $this->alice->fresh()->person_id);
     }
 
     public function test_set_self_refuses_someone_elses_fiche_or_a_fiche_already_claimed(): void

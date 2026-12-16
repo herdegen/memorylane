@@ -132,12 +132,14 @@ class PersonController extends Controller
     {
         abort_unless($this->canSetSelf($person), 403);
 
+        // Se désigner seulement : jamais de retrait par ce bouton (un second
+        // appui sur sa propre fiche la déliait sans le vouloir).
         $user = auth()->user();
         if ($user->person_id !== $person->id) {
             app(\App\Services\BranchGuard::class)->selfLink($user, $person);
+            $user->person_id = $person->id;
+            $user->save();
         }
-        $user->person_id = $user->person_id === $person->id ? null : $person->id;
-        $user->save();
 
         if ($request->wantsJson()) {
             return response()->json(['person_id' => $user->person_id]);
@@ -1324,6 +1326,9 @@ class PersonController extends Controller
             'pendingInvitation' => $pending ? [
                 'sent_at' => $pending->sent_at?->toIso8601String(),
                 'inviter' => $pending->inviter?->name,
+                // Corriger l'adresse : qui a invité, ou un admin (eux seuls la voient).
+                ...($viewer && ($viewer->isAdmin() || $pending->invited_by === $viewer->id)
+                    ? ['email' => $pending->email, 'can_correct' => true] : []),
             ] : null,
             'canInvite' => ! $hasAccount && ! $pending
                 && $viewer?->canEditFamilyTree()

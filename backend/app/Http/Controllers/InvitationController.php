@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Mail\InvitationMail;
 use App\Models\Invitation;
 use App\Models\Person;
+use App\Models\User;
 use App\Services\InvitationService;
 use App\Services\PersonPortraitService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -138,5 +140,59 @@ class InvitationController extends Controller
         RateLimiter::hit($key, 86400);
 
         return response()->json(['message' => __('Invitation envoyée.')], 201);
+    }
+
+    /**
+     * Mauvaise adresse : qui a invité (ou un admin) la corrige ; l'invitation
+     * repart avec un lien neuf, l'ancien (envoyé à la mauvaise adresse) ne
+     * marche plus.
+     */
+    public function correct(Request $request, Person $person)
+    {
+        $user = $request->user();
+        $invitation = Invitation::open()->where('person_id', $person->id)->latest()->firstOrFail();
+        abort_unless($user->isAdmin() || $invitation->invited_by === $user->id, 403);
+
+        $email = Str::lower(trim((string) $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+        ], [
+            'email.required' => __('Indiquez son adresse e-mail.'),
+            'email.email' => __('Cette adresse e-mail n\'est pas valide.'),
+        ])['email']));
+
+        if ($email === $invitation->email) {
+            throw ValidationException::withMessages(['email' => __('C\'est déjà l\'adresse de l\'invitation.')]);
+        }
+        if (User::whereRaw('lower(email) = ?', [$email])->exists()) {
+            throw ValidationException::withMessages(['email' => __('Un compte existe déjà avec cette adresse.')]);
+        }
+        if (Invitation::open()->where('email', $email)->whereKeyNot($invitation->id)->exists()) {
+            throw ValidationException::withMessages(['email' => __('Une invitation est déjà en cours pour cette adresse.')]);
+        }
+
+        $key = 'member-invitations:'.$user->id;
+        if (! $user->isAdmin() && RateLimiter::tooManyAttempts($key, self::MEMBER_DAILY_LIMIT)) {
+            throw ValidationException::withMessages([
+                'email' => __('Vous avez envoyé beaucoup d\'invitations aujourd\'hui : réessayez demain.'),
+            ]);
+        }
+
+        $previous = $invitation->email;
+        $invitation->forceFill(['email' => $email])->save();
+        try {
+            $this->invitations->send($invitation);
+        } catch (\Throwable $e) {
+            report($e);
+            $invitation->forceFill(['email' => $previous])->save();
+
+            return response()->json([
+                'message' => __('Le mail n\'a pas pu partir. Réessayez dans un moment, ou prévenez :name.', [
+                    'name' => InvitationMail::firstName(config('mail.invitations.admin_from_name')),
+                ]),
+            ], 502);
+        }
+        RateLimiter::hit($key, 86400);
+
+        return response()->json(['message' => __('Invitation renvoyée à la nouvelle adresse.')]);
     }
 }

@@ -1,7 +1,12 @@
 <template>
-  <BaseModal :title="$t('Inviter :name sur MemoryLane', { name: firstName })" @close="$emit('close')">
+  <BaseModal :title="correcting ? $t('Corriger l’adresse de :name', { name: firstName }) : $t('Inviter :name sur MemoryLane', { name: firstName })" @close="$emit('close')">
     <form id="invite-form" class="px-6 py-5 space-y-4" @submit.prevent="submit">
-      <p class="text-sm text-surface-600">
+      <!-- Correction : la même invitation repart à la bonne adresse ; le lien
+           envoyé à la mauvaise ne marche plus. -->
+      <p v-if="correcting" class="text-sm text-surface-600">
+        {{ $t('Adresse actuelle : :email. L’invitation repartira à la nouvelle adresse, avec un nouveau lien ; celui envoyé à l’ancienne ne marchera plus.', { email: current.email }) }}
+      </p>
+      <p v-else class="text-sm text-surface-600">
         {{ $t(":name recevra un mail qui présente MemoryLane et l'invite à créer son accès (un mot de passe à choisir). Son compte sera relié à cette fiche.", { name: firstName }) }}
       </p>
 
@@ -20,7 +25,7 @@
         <p v-if="errors.person_id" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ errors.person_id }}</p>
       </div>
 
-      <div>
+      <div v-if="!correcting">
         <label for="invite-message" class="block text-sm font-medium text-surface-700 mb-1">
           {{ $t('Un petit mot') }} <span class="font-normal text-surface-400">{{ $t('(facultatif)') }}</span>
         </label>
@@ -34,7 +39,7 @@
         ></textarea>
       </div>
 
-      <label class="flex items-center gap-2.5 text-sm text-surface-700 cursor-pointer">
+      <label v-if="!correcting" class="flex items-center gap-2.5 text-sm text-surface-700 cursor-pointer">
         <input v-model="form.formal" type="checkbox" class="h-4 w-4 rounded border-surface-300 text-brand-600 focus:ring-brand-500" />
         {{ $t('Vouvoyer dans le mail') }}
       </label>
@@ -45,7 +50,7 @@
     <template #footer>
       <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('Annuler') }}</button>
       <button type="submit" form="invite-form" class="btn-primary" :disabled="sending || !form.email">
-        {{ sending ? $t('Envoi…') : $t('Envoyer l\'invitation') }}
+        {{ sending ? $t('Envoi…') : correcting ? $t('Renvoyer l’invitation') : $t('Envoyer l\'invitation') }}
       </button>
     </template>
   </BaseModal>
@@ -59,7 +64,10 @@ import { t } from '@/i18n';
 
 const props = defineProps({
   person: { type: Object, required: true },
+  // Invitation en cours à corriger ({ email }) : seulement l'adresse change.
+  current: { type: Object, default: null },
 });
+const correcting = computed(() => !!props.current);
 
 const emit = defineEmits(['close', 'sent']);
 
@@ -75,7 +83,8 @@ const submit = async () => {
   errors.value = {};
   errorMessage.value = null;
   try {
-    await axios.post(`/people/${props.person.id}/invite`, form);
+    if (correcting.value) await axios.patch(`/people/${props.person.id}/invite`, { email: form.email });
+    else await axios.post(`/people/${props.person.id}/invite`, form);
     emit('sent');
   } catch (error) {
     if (error.response?.status === 422) {

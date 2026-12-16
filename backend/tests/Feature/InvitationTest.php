@@ -224,6 +224,38 @@ class InvitationTest extends TestCase
         $this->get("/bienvenue/{$fresh}")->assertInertia(fn ($page) => $page->where('state', 'invalid'));
     }
 
+    public function test_qui_a_invite_corrige_l_adresse_et_l_ancien_lien_ne_marche_plus(): void
+    {
+        $this->actingAs($this->member)
+            ->postJson("/people/{$this->person->id}/invite", ['email' => 'mauvaise@example.fr'])->assertCreated();
+        $invitation = Invitation::firstOrFail();
+        $old = $this->tokenOf($invitation);
+
+        // Seuls qui a invité et l'admin voient l'adresse et peuvent la corriger.
+        $this->actingAs($this->member)->get("/people/{$this->person->id}")
+            ->assertInertia(fn ($page) => $page->where('account.pendingInvitation.email', 'mauvaise@example.fr')
+                ->where('account.pendingInvitation.can_correct', true));
+        $other = User::factory()->create();
+        $this->family->members()->attach($other->id);
+        $this->actingAs($other)->get("/people/{$this->person->id}")
+            ->assertInertia(fn ($page) => $page->missing('account.pendingInvitation.email'));
+        $this->actingAs($other)->patchJson("/people/{$this->person->id}/invite", ['email' => 'pirate@example.fr'])->assertForbidden();
+
+        $this->actingAs($this->member)->patchJson("/people/{$this->person->id}/invite", ['email' => ' Bonne@Example.fr '])->assertOk();
+
+        $invitation->refresh();
+        $this->assertSame('bonne@example.fr', $invitation->email);
+        $this->assertSame(1, Invitation::count());
+        $this->get("/bienvenue/{$old}")->assertInertia(fn ($page) => $page->where('state', 'invalid'));
+        $this->get('/bienvenue/'.$invitation->token)->assertInertia(fn ($page) => $page->where('state', 'ok'));
+        Mail::assertSent(InvitationMail::class, fn (InvitationMail $m) => $m->hasTo('bonne@example.fr'));
+
+        // Adresse déjà prise par un compte : refusée, l'invitation ne bouge pas.
+        $this->actingAs($this->admin)->patchJson("/people/{$this->person->id}/invite", ['email' => $other->email])
+            ->assertJsonValidationErrors('email');
+        $this->assertSame('bonne@example.fr', $invitation->fresh()->email);
+    }
+
     public function test_resend_rotates_the_token(): void
     {
         $invitation = $this->invite();
