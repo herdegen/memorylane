@@ -98,14 +98,16 @@
 
     <!-- View Mode -->
     <dl v-else class="space-y-3">
+      <!-- Traduction automatique du titre, de la description et du texte. -->
+      <TranslateButton v-if="media.title || media.description || media.transcription" :tr="tr" />
       <div v-if="media.title || media.description">
         <dt class="text-sm font-medium text-surface-500">{{ $t('Titre') }}</dt>
-        <dd class="mt-1 text-sm text-surface-900">{{ media.title || '—' }}</dd>
+        <dd class="mt-1 text-sm text-surface-900">{{ tr.text(media.title) || '—' }}</dd>
       </div>
 
       <div v-if="media.description">
         <dt class="text-sm font-medium text-surface-500">{{ $t('Description') }}</dt>
-        <dd class="mt-1 text-sm text-surface-900 whitespace-pre-wrap">{{ media.description }}</dd>
+        <dd class="mt-1 text-sm text-surface-900 whitespace-pre-wrap">{{ tr.text(media.description) }}</dd>
       </div>
 
       <div v-if="media.transcription">
@@ -113,7 +115,7 @@
           {{ $t('Texte du document') }}
           <span v-if="media.transcription_source === 'ocr'" class="px-1.5 rounded bg-surface-100 text-[11px] font-semibold text-surface-500">{{ $t('lu automatiquement') }}</span>
         </dt>
-        <dd class="mt-1 text-sm text-surface-900 whitespace-pre-wrap max-h-80 overflow-y-auto">{{ media.transcription }}</dd>
+        <dd class="mt-1 text-sm text-surface-900 whitespace-pre-wrap max-h-80 overflow-y-auto">{{ tr.text(media.transcription) }}</dd>
       </div>
 
       <div>
@@ -200,6 +202,8 @@ import { useToast } from '@/Composables/useToast';
 import { formatFileSize, formatDuration, formatDateTime, formatMediaDate } from '@/utils/format';
 import PhotoDateInput from '@/Components/PhotoDateInput.vue';
 import { t } from '@/i18n';
+import TranslateButton from '@/Components/TranslateButton.vue';
+import { useContentTranslation } from '@/Composables/useContentTranslation';
 
 const toast = useToast();
 
@@ -219,6 +223,8 @@ const props = defineProps({
     default: false,
   },
 });
+
+const tr = useContentTranslation(() => `/media/${props.media.id}/translation`);
 
 const hasVideoMetadata = computed(() => {
   const m = props.media;

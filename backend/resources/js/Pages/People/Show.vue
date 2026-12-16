@@ -169,8 +169,9 @@
             <span>{{ person.address }}</span>
           </div>
           <p v-if="person.notes" class="mt-2 text-sm text-surface-600 whitespace-pre-wrap max-w-2xl">
-            {{ person.notes }}
+            {{ notesTr.text(person.notes) }}
           </p>
+          <TranslateButton v-if="person.notes" :tr="notesTr" class="mt-1.5 justify-center sm:justify-start" />
           <!-- Fiche commune à plusieurs familles : la référente corrige, les autres proposent -->
           <div v-if="shared" class="mt-3 inline-flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
             <CircleKindIcon kind="family" class="w-3.5 h-3.5 shrink-0" />
@@ -454,6 +455,8 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import ResearchQuestions from '@/Components/ResearchQuestions.vue';
+import TranslateButton from '@/Components/TranslateButton.vue';
+import { useContentTranslation } from '@/Composables/useContentTranslation';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -556,6 +559,9 @@ const props = defineProps({
     default: () => [],
   },
 });
+
+// Notes de la fiche : traduction automatique à la demande.
+const notesTr = useContentTranslation(() => `/people/${props.person.id}/translation`);
 
 const capitalize = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 

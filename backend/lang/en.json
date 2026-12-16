@@ -3674,5 +3674,11 @@
     "Invitation renvoyée à la nouvelle adresse.": "Invitation sent again to the new address.",
     "C'est déjà l'adresse de l'invitation.": "That is already the invitation’s address.",
     "Langue du mail": "Email language",
-    "Le site s’ouvrira aussi dans cette langue pour :name.": "The site will also open in this language for :name."
+    "Le site s’ouvrira aussi dans cette langue pour :name.": "The site will also open in this language for :name.",
+    "Traduction…": "Translating…",
+    "Traduire en :language": "Translate into :language",
+    "Traduit automatiquement (DeepL) : le sens peut être approximatif.": "Machine-translated (DeepL): the meaning may be approximate.",
+    "La traduction n’a pas pu être faite. Réessayez dans un moment.": "The translation could not be done. Please try again in a moment.",
+    "La traduction automatique n’est pas disponible.": "Automatic translation is not available.",
+    "Trop de traductions demandées : réessayez dans un moment.": "Too many translations requested: please try again in a moment."
 }

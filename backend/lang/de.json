@@ -3678,5 +3678,11 @@
     "Invitation renvoyée à la nouvelle adresse.": "Einladung erneut an die neue Adresse gesendet.",
     "C'est déjà l'adresse de l'invitation.": "Das ist bereits die Adresse der Einladung.",
     "Langue du mail": "Sprache der E-Mail",
-    "Le site s’ouvrira aussi dans cette langue pour :name.": "Die Website öffnet sich für :name ebenfalls in dieser Sprache."
+    "Le site s’ouvrira aussi dans cette langue pour :name.": "Die Website öffnet sich für :name ebenfalls in dieser Sprache.",
+    "Traduction…": "Übersetzung…",
+    "Traduire en :language": "Auf :language übersetzen",
+    "Traduit automatiquement (DeepL) : le sens peut être approximatif.": "Automatisch übersetzt (DeepL): Der Sinn kann ungenau sein.",
+    "La traduction n’a pas pu être faite. Réessayez dans un moment.": "Die Übersetzung hat nicht geklappt. Versuche es gleich noch einmal.",
+    "La traduction automatique n’est pas disponible.": "Die automatische Übersetzung ist nicht verfügbar.",
+    "Trop de traductions demandées : réessayez dans un moment.": "Zu viele Übersetzungen angefragt: Versuche es gleich noch einmal."
 }

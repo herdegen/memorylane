@@ -97,6 +97,8 @@ class HandleInertiaRequests extends Middleware
                 'preference' => $request->user()?->localePreference(),
                 'default' => \App\Support\SiteSettings::locale(),
                 'available' => \App\Support\Locales::SUPPORTED,
+                // Traduction automatique des contenus (clé DeepL présente).
+                'translation' => \App\Services\ContentTranslator::available(),
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

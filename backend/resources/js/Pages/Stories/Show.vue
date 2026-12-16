@@ -18,10 +18,11 @@
           <span class="px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300 text-xs font-semibold uppercase tracking-wide">{{ kindLabel(story.kind) }}</span>
           <span v-if="story.period">{{ story.period }}</span>
         </div>
-        <h1 class="font-display text-4xl sm:text-5xl font-bold text-surface-900 leading-tight text-balance">{{ story.title }}</h1>
-        <p v-if="story.summary" class="text-lg sm:text-xl leading-relaxed text-surface-800 whitespace-pre-line">{{ story.summary }}</p>
+        <h1 class="font-display text-4xl sm:text-5xl font-bold text-surface-900 leading-tight text-balance">{{ tr.text(story.title) }}</h1>
+        <TranslateButton :tr="tr" />
+        <p v-if="story.summary" class="text-lg sm:text-xl leading-relaxed text-surface-800 whitespace-pre-line">{{ tr.text(story.summary) }}</p>
         <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-surface-500">
-          <span v-if="story.credits">{{ story.credits }}</span>
+          <span v-if="story.credits">{{ tr.text(story.credits) }}</span>
           <span>{{ $tc(':count min de lecture|:count min de lecture', story.reading_minutes) }}<template v-if="story.documents_count"> · {{ $tc(':count document|:count documents', story.documents_count) }}</template></span>
         </div>
 
@@ -48,32 +49,32 @@
 
         <!-- Sommaire -->
         <nav v-if="story.chapters.length > 1" class="flex flex-wrap gap-x-4 gap-y-1.5 border-y border-surface-200 py-3 text-sm" :aria-label="$t('Chapitres')">
-          <a v-for="c in story.chapters" :key="c.id" :href="`#ch-${c.id}`" class="text-surface-500 hover:text-brand-700">{{ c.title }}</a>
+          <a v-for="c in story.chapters" :key="c.id" :href="`#ch-${c.id}`" class="text-surface-500 hover:text-brand-700">{{ tr.text(c.title) }}</a>
           <a v-if="hasDoubts" href="#doutes" class="text-surface-500 hover:text-brand-700">{{ $t('Ce qu’on ignore') }}</a>
         </nav>
       </header>
 
       <!-- Chapitres -->
       <section v-for="c in story.chapters" :id="`ch-${c.id}`" :key="c.id" class="pt-10 flex flex-col gap-4 scroll-mt-20">
-        <span v-if="c.when_label" class="text-xs font-semibold uppercase tracking-widest text-brand-600">{{ c.when_label }}</span>
-        <h2 class="font-display text-2xl sm:text-3xl font-bold text-surface-900 text-balance">{{ c.title }}</h2>
+        <span v-if="c.when_label" class="text-xs font-semibold uppercase tracking-widest text-brand-600">{{ tr.text(c.when_label) }}</span>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-surface-900 text-balance">{{ tr.text(c.title) }}</h2>
         <template v-for="(b, i) in c.blocks" :key="i">
-          <p v-if="b.type === 'text'" class="text-[17px] leading-relaxed text-surface-800 whitespace-pre-line">{{ b.text }}</p>
+          <p v-if="b.type === 'text'" class="text-[17px] leading-relaxed text-surface-800 whitespace-pre-line">{{ tr.text(b.text) }}</p>
           <blockquote v-else-if="b.type === 'quote'" class="border-l-[3px] border-brand-500 pl-4 py-1">
-            <p class="font-display italic text-xl leading-snug text-surface-900 whitespace-pre-line">{{ b.text }}</p>
-            <cite v-if="b.cite" class="block mt-1.5 not-italic text-sm text-surface-500">{{ b.cite }}</cite>
+            <p class="font-display italic text-xl leading-snug text-surface-900 whitespace-pre-line">{{ tr.text(b.text) }}</p>
+            <cite v-if="b.cite" class="block mt-1.5 not-italic text-sm text-surface-500">{{ tr.text(b.cite) }}</cite>
           </blockquote>
           <figure v-else-if="b.type === 'media' && b.media" class="rounded-2xl bg-surface-100 p-3 flex flex-col gap-2">
             <Link :href="`/media/${b.media.id}`" class="block">
               <img :src="b.media.url" :alt="b.caption || b.media.title || ''" class="mx-auto max-h-[480px] w-auto rounded-md" loading="lazy" />
             </Link>
             <figcaption class="flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm text-surface-500">
-              <span class="font-semibold text-surface-800">{{ b.caption || b.media.title }}</span>
+              <span class="font-semibold text-surface-800">{{ tr.text(b.caption || b.media.title) }}</span>
               <button v-if="b.media.transcription" type="button" class="font-semibold text-brand-700 hover:underline" @click="toggle(b.media.id)">
                 {{ openTranscripts[b.media.id] ? $t('Masquer la transcription') : $t('Lire la transcription') }}
               </button>
             </figcaption>
-            <div v-if="openTranscripts[b.media.id]" class="rounded-xl bg-white px-4 py-3 text-[15px] leading-relaxed text-surface-800 whitespace-pre-line max-h-[60vh] overflow-y-auto">{{ b.media.transcription }}</div>
+            <div v-if="openTranscripts[b.media.id]" class="rounded-xl bg-white px-4 py-3 text-[15px] leading-relaxed text-surface-800 whitespace-pre-line max-h-[60vh] overflow-y-auto">{{ tr.text(b.media.transcription) }}</div>
           </figure>
         </template>
       </section>
@@ -83,14 +84,14 @@
         <div v-if="story.disagreements.length" class="rounded-2xl bg-orange-50 dark:bg-orange-950/40 px-5 py-4">
           <h3 class="font-semibold text-orange-800 dark:text-orange-300">{{ $t('Les sources ne sont pas d’accord') }}</h3>
           <ul class="mt-2 list-disc pl-5 flex flex-col gap-1.5 text-[15px] text-surface-800">
-            <li v-for="(d, i) in story.disagreements" :key="i">{{ d }}</li>
+            <li v-for="(d, i) in story.disagreements" :key="i">{{ tr.text(d) }}</li>
           </ul>
         </div>
         <div v-if="story.questions.length" class="rounded-2xl bg-sky-50 dark:bg-sky-950/40 px-5 py-4">
           <h3 class="font-semibold text-sky-800 dark:text-sky-300">{{ $t('Ce qu’on ignore encore') }}</h3>
           <div v-for="q in story.questions" :key="q.id" class="py-3 border-t border-sky-100 dark:border-sky-900 first-of-type:border-0 flex flex-col gap-2">
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <span class="flex-1 min-w-[14rem] text-[15px] text-surface-800">{{ q.text }}</span>
+              <span class="flex-1 min-w-[14rem] text-[15px] text-surface-800">{{ tr.text(q.text) }}</span>
               <button v-if="story.published && answering !== q.id" type="button" class="shrink-0 rounded-full border border-sky-700 dark:border-sky-300 text-sky-800 dark:text-sky-300 bg-white px-3 py-1 text-[13px] font-semibold" @click="openAnswer(q.id)">
                 {{ $t('Je sais quelque chose') }}
               </button>
@@ -127,11 +128,16 @@ import PersonAvatar from '@/Components/PersonAvatar.vue';
 import StoryNoteForm from '@/Components/Stories/StoryNoteForm.vue';
 import StoryNoteList from '@/Components/Stories/StoryNoteList.vue';
 import { storyKindLabel as kindLabel } from '@/utils/stories';
+import TranslateButton from '@/Components/TranslateButton.vue';
+import { useContentTranslation } from '@/Composables/useContentTranslation';
 
 const props = defineProps({
   story: { type: Object, required: true },
   canEdit: { type: Boolean, default: false },
 });
+
+// Traduction automatique (bouton « Traduire en … »).
+const tr = useContentTranslation(() => `/stories/${props.story.id}/translation`);
 
 const openTranscripts = reactive({});
 const toggle = (id) => { openTranscripts[id] = !openTranscripts[id]; };
