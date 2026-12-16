@@ -125,7 +125,7 @@ class InvitationMail extends Mailable
             'tv' => fn (string $tu, string $vous) => $formal ? $vous : $tu,
             'formal' => $formal,
             'url' => $this->url,
-            'expiresAt' => $invitation->expires_at?->copy()->locale(app()->getLocale())->translatedFormat('j F Y'),
+            'expiresAt' => $invitation->expires_at?->copy()->locale(app()->getLocale())->isoFormat('LL'),
             'firstName' => self::firstName($person->first_name ?: $person->name),
             'personName' => self::prettyName($person),
             'birthLine' => $this->birthLine($person),
@@ -187,7 +187,7 @@ class InvitationMail extends Mailable
             return null;
         }
 
-        $date = $person->birth_date?->copy()->locale(app()->getLocale())->translatedFormat('j F Y');
+        $date = $person->birth_date?->copy()->locale(app()->getLocale())->isoFormat('LL');
         $place = $person->birth_place ? trim(explode(',', $person->birth_place)[0]) : null;
         $values = array_filter(['date' => $date, 'place' => $place], fn ($v) => $v !== null);
 

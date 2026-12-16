@@ -256,6 +256,32 @@ class InvitationTest extends TestCase
         $this->assertSame('bonne@example.fr', $invitation->fresh()->email);
     }
 
+    public function test_une_invitation_en_allemand_ouvre_le_site_en_allemand(): void
+    {
+        $this->actingAs($this->member)
+            ->postJson("/people/{$this->person->id}/invite", ['email' => 'neli@example.de', 'locale' => 'de'])->assertCreated();
+        $invitation = Invitation::firstOrFail();
+        $this->assertSame('de', $invitation->locale);
+        Mail::assertSent(InvitationMail::class, fn (InvitationMail $m) => $m->locale === 'de');
+
+        // Le mail lui-même : sujet et dates en allemand.
+        app()->setLocale('de');
+        $html = (new InvitationMail($invitation, 'https://example.test/bienvenue/x'))->render();
+        $this->assertStringContainsString('12. März 1990', $html);
+        app()->setLocale('fr');
+
+        // Première visite du lien : la page passe en allemand.
+        auth()->logout();
+        $token = $invitation->fresh()->token;
+        $this->get("/bienvenue/{$token}")->assertRedirect("/bienvenue/{$token}");
+        $this->assertSame('de', session('locale'));
+        $this->get("/bienvenue/{$token}")->assertOk();
+
+        // Le compte créé garde l'allemand.
+        $this->post("/bienvenue/{$token}", ['name' => 'Élodie Durand', 'password' => 'un-mot-de-passe', 'password_confirmation' => 'un-mot-de-passe']);
+        $this->assertSame('de', User::where('email', 'neli@example.de')->firstOrFail()->localePreference());
+    }
+
     public function test_resend_rotates_the_token(): void
     {
         $invitation = $this->invite();

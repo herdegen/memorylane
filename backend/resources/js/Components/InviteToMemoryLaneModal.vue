@@ -39,6 +39,14 @@
         ></textarea>
       </div>
 
+      <div v-if="!correcting">
+        <label for="invite-locale" class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Langue du mail') }}</label>
+        <select id="invite-locale" v-model="form.locale" class="form-input w-full">
+          <option v-for="(label, code) in locales" :key="code" :value="code">{{ label }}</option>
+        </select>
+        <p class="mt-1 text-xs text-surface-500">{{ $t('Le site s’ouvrira aussi dans cette langue pour :name.', { name: firstName }) }}</p>
+      </div>
+
       <label v-if="!correcting" class="flex items-center gap-2.5 text-sm text-surface-700 cursor-pointer">
         <input v-model="form.formal" type="checkbox" class="h-4 w-4 rounded border-surface-300 text-brand-600 focus:ring-brand-500" />
         {{ $t('Vouvoyer dans le mail') }}
@@ -58,6 +66,7 @@
 
 <script setup>
 import { computed, reactive, ref } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import BaseModal from '@/Components/BaseModal.vue';
 import { t } from '@/i18n';
@@ -73,7 +82,14 @@ const emit = defineEmits(['close', 'sent']);
 
 const firstName = computed(() => props.person.first_name || props.person.name.split(' ')[0]);
 
-const form = reactive({ email: '', message: '', formal: false });
+const page = usePage();
+const locales = computed(() => page.props.i18n?.available ?? { fr: 'Français' });
+// Langue proposée : celle du pays de naissance quand on la parle, sinon la sienne.
+const COUNTRY = { allemagne: 'de', germany: 'de', deutschland: 'de', autriche: 'de', espagne: 'es', spain: 'es', españa: 'es',
+  'royaume-uni': 'en', angleterre: 'en', 'états-unis': 'en', 'etats-unis': 'en', usa: 'en', canada: 'en' };
+const guessed = COUNTRY[(props.person.birth_place || '').split(',').pop().trim().toLowerCase()];
+const form = reactive({ email: '', message: '', formal: false,
+  locale: guessed && locales.value[guessed] ? guessed : (page.props.i18n?.locale ?? 'fr') });
 const errors = ref({});
 const errorMessage = ref(null);
 const sending = ref(false);

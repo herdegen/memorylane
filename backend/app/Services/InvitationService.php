@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Support\Locales;
+
 use App\Mail\InvitationMail;
 use App\Models\Household;
 use App\Models\Invitation;
@@ -242,6 +244,8 @@ class InvitationService
             'household_id' => $householdId,
             'invited_by' => $inviter->id,
             'formal' => (bool) ($options['formal'] ?? false),
+            // Langue du mail, de la page d'arrivée et du compte (sinon celle du moment).
+            'locale' => Locales::supports($options['locale'] ?? null) ? $options['locale'] : app()->getLocale(),
             'message' => filled($options['message'] ?? null) ? trim($options['message']) : null,
         ]);
     }
@@ -266,7 +270,7 @@ class InvitationService
         try {
             $this->mailerFor($invitation)
                 ->to($invitation->email)
-                ->send(new InvitationMail($invitation->fresh(), $invitation->url()));
+                ->send((new InvitationMail($invitation->fresh(), $invitation->url()))->locale($invitation->locale ?: app()->getLocale()));
         } catch (\Throwable $e) {
             $invitation->forceFill(['last_error' => Str::limit($e->getMessage(), 1000)])->save();
             throw $e;
@@ -283,7 +287,7 @@ class InvitationService
     {
         $this->mailerFor($invitation)
             ->to($email)
-            ->send(new InvitationMail($invitation, route('login')));
+            ->send((new InvitationMail($invitation, route('login')))->locale($invitation->locale ?: app()->getLocale()));
     }
 
     public function revoke(Invitation $invitation): void
@@ -344,6 +348,11 @@ class InvitationService
                 $user->households()->syncWithoutDetaching([
                     $invitation->household_id => ['invited_by' => $invitation->invited_by],
                 ]);
+            }
+
+            // Le compte parle la langue de l'invitation.
+            if (Locales::supports($invitation->locale) && ! $user->localePreference()) {
+                $user->setPreference('locale', $invitation->locale);
             }
 
             $invitation->forceFill([

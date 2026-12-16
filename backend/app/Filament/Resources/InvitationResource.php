@@ -79,6 +79,12 @@ class InvitationResource extends Resource
                     ->default(fn () => Household::welcome()?->id)
                     ->helperText('La personne verra les photos partagées dans ce foyer.')
                     ->nullable(),
+                Select::make('locale')
+                    ->label('Langue')
+                    ->options(\App\Support\Locales::SUPPORTED)
+                    ->default(fn () => app()->getLocale())
+                    ->helperText('Langue du mail, de la page d’arrivée et du compte créé.')
+                    ->required(),
                 Toggle::make('formal')
                     ->label('Vouvoyer dans le mail')
                     ->default(false),

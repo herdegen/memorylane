@@ -3676,5 +3676,7 @@
     "Renvoyer l’invitation": "Volver a enviar la invitación",
     "Corriger l’adresse": "Corregir la dirección",
     "Invitation renvoyée à la nouvelle adresse.": "Invitación enviada de nuevo a la nueva dirección.",
-    "C'est déjà l'adresse de l'invitation.": "Esa ya es la dirección de la invitación."
+    "C'est déjà l'adresse de l'invitation.": "Esa ya es la dirección de la invitación.",
+    "Langue du mail": "Idioma del correo",
+    "Le site s’ouvrira aussi dans cette langue pour :name.": "El sitio también se abrirá en este idioma para :name."
 }

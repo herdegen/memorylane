@@ -33,6 +33,7 @@ class CreateInvitation extends CreateRecord
                     'formal' => $data['formal'] ?? false,
                     'message' => $data['message'] ?? null,
                     'household_id' => $data['household_id'] ?? null,
+                    'locale' => $data['locale'] ?? null,
                 ],
             );
         } catch (ValidationException $e) {

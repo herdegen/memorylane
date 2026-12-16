@@ -24,6 +24,7 @@ class Invitation extends Model
         'invited_by',
         'user_id',
         'formal',
+        'locale',
         'message',
     ];
 

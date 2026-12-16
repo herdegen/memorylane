@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Models\User;
 use App\Services\InvitationService;
 use App\Services\PersonPortraitService;
+use App\Support\Locales;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -38,6 +39,15 @@ class InvitationController extends Controller
             return Inertia::render('Auth/Welcome', [
                 'state' => $invitation?->status() ?? 'invalid',
             ]);
+        }
+
+        // Première visite : la page s'ouvre dans la langue de l'invitation
+        // (le sélecteur de langue reste là pour en changer).
+        if (Locales::supports($invitation->locale) && ! $request->user() && ! $request->session()->has('locale')
+            && app()->getLocale() !== $invitation->locale) {
+            $request->session()->put('locale', $invitation->locale);
+
+            return redirect()->route('invitations.show', $token);
         }
 
         $person = $invitation->person;
@@ -108,6 +118,7 @@ class InvitationController extends Controller
             'email' => ['required', 'email', 'max:255'],
             'message' => ['nullable', 'string', 'max:1000'],
             'formal' => ['boolean'],
+            'locale' => ['nullable', 'string', 'in:'.implode(',', array_keys(Locales::SUPPORTED))],
         ], [
             'email.required' => __('Indiquez son adresse e-mail.'),
             'email.email' => __('Cette adresse e-mail n\'est pas valide.'),
@@ -124,6 +135,7 @@ class InvitationController extends Controller
             $this->invitations->invite($user, $data['email'], $person, [
                 'formal' => $data['formal'] ?? false,
                 'message' => $data['message'] ?? null,
+                'locale' => $data['locale'] ?? null,
             ], keepOnFailure: false);
         } catch (ValidationException $e) {
             throw $e;

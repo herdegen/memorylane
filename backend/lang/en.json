@@ -3672,5 +3672,7 @@
     "Renvoyer l’invitation": "Send the invitation again",
     "Corriger l’adresse": "Correct the address",
     "Invitation renvoyée à la nouvelle adresse.": "Invitation sent again to the new address.",
-    "C'est déjà l'adresse de l'invitation.": "That is already the invitation’s address."
+    "C'est déjà l'adresse de l'invitation.": "That is already the invitation’s address.",
+    "Langue du mail": "Email language",
+    "Le site s’ouvrira aussi dans cette langue pour :name.": "The site will also open in this language for :name."
 }
