@@ -37,7 +37,7 @@
             <PersonAvatar :person="p" :size="8" />
             <span class="text-sm leading-tight">
               <span class="font-semibold text-surface-900">{{ p.name }}</span>
-              <span v-if="p.role || p.relation" class="block text-xs text-surface-500">{{ [p.role, p.relation].filter(Boolean).join(' · ') }}</span>
+              <span v-if="p.role || p.relation" class="block text-xs text-surface-500">{{ [tr.text(p.role), p.relation].filter(Boolean).join(' · ') }}</span>
             </span>
           </Link>
         </div>

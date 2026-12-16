@@ -49,10 +49,11 @@ class ContentTranslationTest extends TestCase
         $story->people()->attach($person->id, ['is_main' => true, 'position' => 0]);
         $story->chapters()->create(['position' => 0, 'title' => 'Grambois', 'blocks' => [['type' => 'text', 'text' => 'Le village.'], ['type' => 'quote', 'text' => 'Une citation', 'cite' => 'Ginette']]]);
         $story->questions()->create(['position' => 0, 'text' => 'Qui était là ?']);
+        $story->people()->updateExistingPivot($person->id, ['role' => 'le fondateur']);
 
         $texts = $this->actingAs($user)->getJson("/stories/{$story->id}/translation?locale=de")->assertOk()->json('texts');
 
-        foreach (['Le magasin', 'Cent dix ans.', 'Une date', 'Un lieu', 'Grambois', 'Le village.', 'Une citation', 'Ginette', 'Qui était là ?'] as $t) {
+        foreach (['Le magasin', 'Cent dix ans.', 'Une date', 'Un lieu', 'Grambois', 'Le village.', 'Une citation', 'Ginette', 'Qui était là ?', 'le fondateur'] as $t) {
             $this->assertSame('[DE] '.$t, $texts[$t] ?? null, $t);
         }
     }

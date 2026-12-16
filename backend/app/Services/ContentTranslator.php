@@ -87,6 +87,8 @@ class ContentTranslator
         foreach ($story->questions as $q) {
             $texts[] = $q->text;
         }
+        // Rôle de chaque personne dans l'histoire (« sa femme, qui lui succède »).
+        array_push($texts, ...$story->people()->pluck('story_person.role')->all());
 
         return array_values(array_filter($texts, fn ($t) => is_string($t) && trim($t) !== ''));
     }
