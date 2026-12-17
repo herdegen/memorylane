@@ -290,6 +290,17 @@
             <!-- Basic info with editor -->
             <MediaInfoEditor data-tour="info" class="order-6 sm:order-none" :media="media" :can-edit="canEditFaces" :edit-on-open="editOnOpen" @updated="handleMediaUpdated" />
 
+            <!-- Albums où se trouve ce média -->
+            <div class="order-6 sm:order-none bg-white rounded-xl border border-surface-200 shadow-xs p-4">
+              <p class="text-sm font-semibold text-surface-900 mb-2">{{ $t('Dans les albums') }}</p>
+              <ul v-if="albums.length" class="flex flex-wrap gap-2">
+                <li v-for="a in albums" :key="a.id">
+                  <Link :href="`/albums/${a.id}`" class="inline-flex items-center gap-1 rounded-full bg-surface-100 px-3 py-1 text-sm font-medium text-surface-800 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-500/15 dark:hover:text-brand-200">📁 {{ a.name }}</Link>
+                </li>
+              </ul>
+              <p v-else class="text-sm text-surface-500">{{ $t('Dans aucun album.') }}</p>
+            </div>
+
             <!-- Partagé avec une branche de l'arbre (propriétaire) -->
             <div v-if="branchList.length" class="order-6 sm:order-none bg-white rounded-xl border border-surface-200 shadow-xs p-4">
               <p class="text-sm font-semibold text-surface-900 mb-2">{{ $t('Partagé avec') }}</p>
@@ -645,6 +656,11 @@ const props = defineProps({
   reader: {
     type: Object,
     default: null,
+  },
+  // Albums où se trouve ce média (ceux que le lecteur peut ouvrir) [{ id, name }].
+  albums: {
+    type: Array,
+    default: () => [],
   },
   // Histoires qui citent ce document [{ id, title }].
   stories: {

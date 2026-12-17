@@ -3724,5 +3724,8 @@
     "Un air de famille": "Eine Familienähnlichkeit",
     ":relation de :name": ":relation von :name",
     "Pour le jeu : d’après les visages reconnus sur vos photos.": "Nur zum Spaß: nach den auf den Fotos erkannten Gesichtern.",
-    ":relation d’:name": ":relation von :name"
+    ":relation d’:name": ":relation von :name",
+    "Sans album": "Ohne Album",
+    "Dans les albums": "In Alben",
+    "Dans aucun album.": "In keinem Album."
 }

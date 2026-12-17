@@ -395,6 +395,7 @@ const filterState = reactive({
   undated: !!props.filters.undated,
   people: asList(props.filters.people),
   peopleMode: props.filters.people_mode || null,
+  noAlbum: !!props.filters.no_album,
   // Même tableau que selectedTags (partagé avec la logique existante).
   tags: selectedTags,
 });
@@ -504,6 +505,7 @@ const filterTabs = computed(() => [
 const hasActiveFilters = computed(() => !!(
   filterState.yearFrom || filterState.yearTo || filterState.undated
   || filterState.people.length || filterState.peopleMode || selectedTags.value.length
+  || filterState.noAlbum
 ));
 
 const emptyStateMessage = computed(() => {
@@ -535,6 +537,7 @@ const buildQuery = (extra = {}) => {
     undated: filterState.undated ? 1 : undefined,
     people: filterState.people.length > 0 ? filterState.people : undefined,
     people_mode: filterState.peopleMode || undefined,
+    no_album: filterState.noAlbum ? 1 : undefined,
   };
 
   if (currentFilter.value === 'video') {

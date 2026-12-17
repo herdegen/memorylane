@@ -41,6 +41,13 @@
         </div>
       </div>
 
+      <!-- Pas encore rangées dans un album -->
+      <button type="button" :class="pillClass(state.noAlbum)" :aria-pressed="!!state.noAlbum" @click="pick({ noAlbum: !state.noAlbum })">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" /></svg>
+        {{ $t('Sans album') }}
+        <span v-if="counts.no_album != null" class="text-xs opacity-70">{{ counts.no_album }}</span>
+      </button>
+
       <!-- Personnes -->
       <div class="sm:relative">
         <button type="button" :class="pillClass(peopleActive)" @click="toggle('people')">
@@ -159,7 +166,7 @@ import { t } from '@/i18n';
 // Barre de tri/filtres de la galerie « Mes photos ». Ne navigue pas
 // elle-même : émet `change` avec les champs modifiés, la page recharge.
 const props = defineProps({
-  // { sort, yearFrom, yearTo, undated, people: [ids], peopleMode, tags: [ids] }
+  // { sort, yearFrom, yearTo, undated, people: [ids], peopleMode, tags: [ids], noAlbum }
   state: { type: Object, required: true },
   years: { type: Array, default: () => [] },
   counts: { type: Object, default: () => ({}) },
@@ -179,7 +186,7 @@ const sortModel = computed({
   get: () => props.state.sort,
   set: (sort) => emit('change', { sort }),
 });
-const CLEARED = { yearFrom: null, yearTo: null, undated: false, people: [], peopleMode: null, tags: [] };
+const CLEARED = { yearFrom: null, yearTo: null, undated: false, people: [], peopleMode: null, tags: [], noAlbum: false };
 
 const open = ref(null);
 const rootRef = ref(null);
@@ -282,6 +289,9 @@ const chips = computed(() => {
   const list = [];
   if (dateActive.value) {
     list.push({ key: 'date', label: dateLabel.value, remove: { yearFrom: null, yearTo: null, undated: false } });
+  }
+  if (props.state.noAlbum) {
+    list.push({ key: 'no-album', label: t('Sans album'), remove: { noAlbum: false } });
   }
   if (props.state.peopleMode) {
     list.push({ key: 'mode', label: MODE_LABELS[props.state.peopleMode], remove: { peopleMode: null } });
