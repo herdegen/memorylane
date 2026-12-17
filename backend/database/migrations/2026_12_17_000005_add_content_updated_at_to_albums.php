@@ -23,12 +23,13 @@ return new class extends Migration
             $table->timestamp('content_updated_at')->nullable();
         });
 
-        // Valeur de départ : la plus récente entre la modification de l'album
-        // et l'ajout de sa dernière photo (GREATEST ignore les NULL).
+        // Valeur de départ : l'ajout de sa dernière photo, sinon sa création.
+        // Pas updated_at : des mises à jour groupées (thèmes, couvertures…)
+        // l'ont posé au même jour pour presque tous les albums.
         DB::statement(<<<'SQL'
-            UPDATE albums SET content_updated_at = GREATEST(
-                albums.updated_at,
-                (SELECT max(am.created_at) FROM album_media am WHERE am.album_id = albums.id)
+            UPDATE albums SET content_updated_at = COALESCE(
+                (SELECT max(am.created_at) FROM album_media am WHERE am.album_id = albums.id),
+                albums.created_at
             )
         SQL);
 
