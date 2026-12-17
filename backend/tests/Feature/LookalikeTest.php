@@ -91,13 +91,13 @@ class LookalikeTest extends TestCase
     }
 
     /** $count visages de la personne autour de la direction $base. */
-    private function faces(Person $person, array $base, int $count = 3, bool $verified = true, ?User $owner = null): array
+    private function faces(Person $person, array $base, int $count = 3, bool $verified = true, ?User $owner = null, array $box = ['x' => 40, 'y' => 20, 'width' => 15, 'height' => 20], ?float $confidence = null): array
     {
         $faces = [];
         for ($i = 0; $i < $count; $i++) {
             $faces[] = DetectedFace::create([
                 'media_id' => $this->photo($owner)->id, 'person_id' => $person->id, 'status' => 'matched',
-                'bounding_box' => ['x' => 40, 'y' => 20, 'width' => 15, 'height' => 20], 'provider' => 'insightface',
+                'bounding_box' => $box, 'provider' => 'insightface', 'confidence' => $confidence,
                 'embedding_v2' => $this->vec($base + [$this->noiseAxis++ => 0.08]),
                 'verified_at' => $verified ? now() : null,
             ]);
@@ -337,5 +337,67 @@ class LookalikeTest extends TestCase
             ->assertSuccessful();
 
         $this->artisan('faces:lookalike-preview', ['--user' => 'personne@exemple.test'])->assertFailed();
+    }
+
+    public function test_visages_trop_petits_ou_flous_ignores(): void
+    {
+        $anne = $this->person('Anne');
+        $this->faces($anne, [0 => 1.0], 3);
+        // 3 % de 1 000 px = 30 px : trop petit pour compter.
+        $this->faces($anne, [5 => 1.0], 3, box: ['x' => 1, 'y' => 1, 'width' => 3, 'height' => 4]);
+        // Détection douteuse.
+        $this->faces($anne, [6 => 1.0], 3, confidence: 0.4);
+
+        $centre = $this->service()->centres($this->user)[$anne->id];
+
+        $this->assertSame(3, $centre['faces']);
+        $this->assertGreaterThan(0.99, $centre['vector'][0]);
+    }
+
+    public function test_un_visage_mal_identifie_ne_rapproche_pas_deux_personnes(): void
+    {
+        $julien = $this->person('Julien');
+        $bastien = $this->person('Bastien');
+        $this->faces($julien, [0 => 1.0], 7);
+        $this->faces($bastien, [1 => 1.0], 7);
+        // Deux visages de Bastien étiquetés Julien (souvent sur les mêmes photos).
+        $intrus = $this->faces($julien, [1 => 1.0], 2);
+
+        $centre = $this->service()->centres($this->user)[$julien->id];
+
+        $this->assertLessThan(0.01, $centre['vector'][1], 'les intrus sont écartés du centre');
+        $this->assertEmpty(array_intersect(array_column($intrus, 'id'), $centre['kept']));
+        $this->assertArrayNotHasKey($julien->id, $this->service()->model($this->user)['neighbours']);
+    }
+
+    public function test_la_paire_de_photos_evite_profils_et_petits_visages(): void
+    {
+        $anne = $this->person('Anne', ['birth_date' => '1980-01-01']);
+        $bruno = $this->person('Bruno', ['birth_date' => '1982-01-01']);
+        $this->faces($anne, [0 => 1.0], 4);
+        $this->faces($bruno, $this->near(1.05, 1), 4);
+        // Le visage de Bruno le plus proche d'Anne… mais de profil (étroit).
+        [$profil] = $this->faces($bruno, $this->near(0.9, 1), 1, box: ['x' => 40, 'y' => 20, 'width' => 8, 'height' => 20]);
+
+        $model = $this->service()->model($this->user);
+        $pair = $this->service()->closestFaces($this->user, $anne->id, $bruno->id, $model['centres']);
+
+        $this->assertNotNull($pair);
+        $this->assertNotSame($profil->id, $pair[1]);
+        $this->assertSame($bruno->id, DetectedFace::find($pair[1])->person_id);
+    }
+
+    public function test_sans_photo_montrable_pas_dans_le_jeu(): void
+    {
+        $anne = $this->person('Anne');
+        $bruno = $this->person('Bruno');
+        $this->faces($anne, [0 => 1.0]);
+        // Bruno : visages corrects pour le centre (70 px) mais trop petits pour être montrés.
+        $this->faces($bruno, $this->near(1.05, 1), 3, box: ['x' => 1, 'y' => 1, 'width' => 7, 'height' => 9]);
+
+        $model = $this->service()->model($this->user);
+
+        $this->assertArrayHasKey($bruno->id, $model['centres']);
+        $this->assertSame([], $model['neighbours']);
     }
 }

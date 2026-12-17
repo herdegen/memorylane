@@ -39,6 +39,25 @@ class LookalikeService
     /** Visages présélectionnés de chaque côté pour la paire de photos. */
     private const PAIR_SHORTLIST = 40;
 
+    /** Visage pris en compte dans un centre : côté minimal en pixels, détection minimale. */
+    private const CENTRE_MIN_PX = 60;
+
+    private const CENTRE_MIN_CONFIDENCE = 0.6;
+
+    /** Centre rogné : part des visages gardés à chaque tour, nombre de tours. */
+    private const TRIM_KEEP = 0.7;
+
+    private const TRIM_ROUNDS = 2;
+
+    /** Visage montré dans le jeu : grand, net, plutôt de face (largeur / hauteur). */
+    private const SHOW_MIN_PX = 90;
+
+    private const SHOW_MIN_CONFIDENCE = 0.7;
+
+    private const SHOW_MIN_RATIO = 0.62;
+
+    private const SHOW_MAX_RATIO = 1.05;
+
     /** Cycles remontés pour éviter la même personne deux jours de suite. */
     private const ROTATION_LOOKBACK = 8;
 
@@ -91,7 +110,8 @@ class LookalikeService
     {
         $centres = $this->centres($user);
         $max = $this->maxDistance();
-        $ids = array_keys($centres);
+        // Sans aucune photo montrable, pas de place dans le jeu.
+        $ids = array_keys(array_filter($centres, fn ($c) => $c['presentable'] > 0));
         $neighbours = [];
         $best = null;
 
@@ -209,50 +229,44 @@ class LookalikeService
     /**
      * Centres des personnes du contexte ayant assez de visages fiables.
      *
-     * @return array<string, array{vector: list<float>, faces: int, verified_only: bool}>
+     * Visages retenus : assez grands et nets pour l'empreinte (QUALITY_*),
+     * vérifiés à la main s'il y en a assez. Le centre est ensuite « rogné » :
+     * on écarte les visages les plus éloignés de la moyenne (profil, flou,
+     * erreur d'identification) et on recalcule. Sans ça, deux cousins souvent
+     * photographiés ensemble se rapprochent artificiellement (mesuré sur la
+     * prod, 2026-12 : Julien ↔ Bastien sortait par erreur).
+     *
+     * @return array<string, array{vector: list<float>, faces: int, verified_only: bool, kept: list<string>, presentable: int}>
      */
     public function centres(User $user): array
     {
-        $dims = 512;
-        $sums = [];
-
-        $this->facesQuery($user)
-            ->select(['detected_faces.id', 'detected_faces.person_id', 'detected_faces.verified_at', 'detected_faces.'.$this->matcher->embeddingColumn().' as vector'])
-            ->lazyById(500, 'detected_faces.id', 'id')
-            ->each(function ($row) use (&$sums, $dims) {
-                $vector = $this->normalized($row->vector, $dims);
-                if ($vector === null) {
-                    return;
-                }
-                $sums[$row->person_id] ??= ['verified' => array_fill(0, $dims, 0.0), 'nv' => 0, 'all' => array_fill(0, $dims, 0.0), 'na' => 0];
-                $entry = &$sums[$row->person_id];
-                foreach ($vector as $k => $x) {
-                    $entry['all'][$k] += $x;
-                }
-                $entry['na']++;
-                if ($row->verified_at !== null) {
-                    foreach ($vector as $k => $x) {
-                        $entry['verified'][$k] += $x;
-                    }
-                    $entry['nv']++;
-                }
-                unset($entry);
-            });
-
         $min = (int) config('memorylane.lookalike.min_faces', 3);
+        $people = $this->facesQuery($user)
+            ->select('detected_faces.person_id')
+            ->groupBy('detected_faces.person_id')
+            ->havingRaw('count(*) >= ?', [$min])
+            ->orderBy('detected_faces.person_id')
+            ->pluck('detected_faces.person_id');
+
         $centres = [];
-        foreach ($sums as $personId => $entry) {
-            // Vérifiés à la main s'il y en a assez ; sinon tous les identifiés.
-            [$sum, $faces, $verifiedOnly] = $entry['nv'] >= $min
-                ? [$entry['verified'], $entry['nv'], true]
-                : [$entry['all'], $entry['na'], false];
-            if ($faces < $min) {
+        foreach ($people as $personId) {
+            $usable = array_values(array_filter($this->personFaces($user, $personId), fn ($f) => $this->usableForCentre($f)));
+            $verified = array_values(array_filter($usable, fn ($f) => $f['verified']));
+            [$base, $verifiedOnly] = count($verified) >= $min ? [$verified, true] : [$usable, false];
+            if (count($base) < $min) {
                 continue;
             }
-            $vector = $this->normalize($sum);
-            if ($vector !== null) {
-                $centres[$personId] = ['vector' => $vector, 'faces' => $faces, 'verified_only' => $verifiedOnly];
+            [$vector, $kept] = $this->trimmedCentre($base, $min);
+            if ($vector === null) {
+                continue;
             }
+            $centres[$personId] = [
+                'vector' => $vector,
+                'faces' => count($base),
+                'verified_only' => $verifiedOnly,
+                'kept' => array_column($kept, 'id'),
+                'presentable' => count(array_filter($kept, fn ($f) => $this->presentable($f))),
+            ];
         }
         ksort($centres);
 
@@ -260,54 +274,148 @@ class LookalikeService
     }
 
     /**
-     * Les deux visages (un de chaque personne, sur deux photos différentes de
-     * préférence) les plus proches : [face_id A, face_id B, distance].
+     * Les deux visages à montrer côte à côte (un de chaque personne, deux
+     * photos différentes) : [face_id A, face_id B, distance].
+     *
+     * Seulement des visages « présentables » (grands, nets, plutôt de face)
+     * et typiques de leur personne ; parmi eux, la paire la plus proche, au
+     * même âge de préférence. Null si l'un des deux n'a aucune bonne photo.
      */
     public function closestFaces(User $user, string $a, string $b, array $centres): ?array
     {
-        $faces = [$a => [], $b => []];
-        $this->facesQuery($user)
-            ->whereIn('detected_faces.person_id', [$a, $b])
-            ->whereNotNull('detected_faces.bounding_box')
-            ->select(['detected_faces.id', 'detected_faces.person_id', 'detected_faces.media_id', 'detected_faces.verified_at', 'detected_faces.'.$this->matcher->embeddingColumn().' as vector'])
-            ->orderBy('detected_faces.id')
-            ->get()
-            ->each(function ($row) use (&$faces, $centres) {
-                // Mêmes visages que ceux du centre (vérifiés seulement, si c'est le cas).
-                if (($centres[$row->person_id]['verified_only'] ?? false) && $row->verified_at === null) {
-                    return;
-                }
-                if ($vector = $this->normalized($row->vector, 512)) {
-                    $faces[$row->person_id][] = [$row->id, $row->media_id, $vector];
-                }
-            });
-        if ($faces[$a] === [] || $faces[$b] === [] || ! isset($centres[$a], $centres[$b])) {
+        if (! isset($centres[$a], $centres[$b])) {
             return null;
         }
+        $births = Person::whereIn('id', [$a, $b])->pluck('birth_date', 'id');
 
-        // Présélection : les visages de chacun les plus proches du centre de l'autre.
-        $shortlist = function (array $list, array $centre) {
-            $toCentre = array_map(fn ($face) => $this->distance($face[2], $centre), $list);
-            asort($toCentre);
-
-            return array_map(fn ($i) => $list[$i], array_slice(array_keys($toCentre), 0, self::PAIR_SHORTLIST));
-        };
-        $listA = $shortlist($faces[$a], $centres[$b]['vector']);
-        $listB = $shortlist($faces[$b], $centres[$a]['vector']);
+        $candidates = [];
+        foreach ([$a, $b] as $personId) {
+            $kept = array_flip($centres[$personId]['kept']);
+            $birthYear = $births[$personId] ? (int) substr((string) $births[$personId], 0, 4) : null;
+            $list = [];
+            foreach ($this->personFaces($user, $personId) as $face) {
+                if (! isset($kept[$face['id']]) || ! $this->presentable($face)) {
+                    continue;
+                }
+                $face['typical'] = $this->distance($face['vector'], $centres[$personId]['vector']);
+                $face['age'] = $birthYear && $face['year'] ? $face['year'] - $birthYear : null;
+                $list[] = $face;
+            }
+            if ($list === []) {
+                return null;
+            }
+            usort($list, fn ($x, $y) => $x['typical'] <=> $y['typical'] ?: strcmp($x['id'], $y['id']));
+            $candidates[$personId] = array_slice($list, 0, self::PAIR_SHORTLIST);
+        }
 
         $best = null;
-        foreach ($listA as $fa) {
-            foreach ($listB as $fb) {
-                $distance = $this->distance($fa[2], $fb[2]);
-                // Deux photos différentes d'abord : la même photo deux fois montre moins.
-                $rank = [$fa[1] === $fb[1] ? 1 : 0, $distance];
-                if ($best === null || $rank < $best['rank']) {
-                    $best = ['rank' => $rank, 'pair' => [$fa[0], $fb[0], round($distance, 4)]];
+        foreach ($candidates[$a] as $fa) {
+            foreach ($candidates[$b] as $fb) {
+                if ($fa['media_id'] === $fb['media_id']) {
+                    continue;
+                }
+                $distance = $this->distance($fa['vector'], $fb['vector']);
+                $ageGap = $fa['age'] !== null && $fb['age'] !== null ? min(30, abs($fa['age'] - $fb['age'])) : 15;
+                $score = $distance + 0.5 * ($fa['typical'] + $fb['typical']) + 0.01 * $ageGap;
+                if ($best === null || $score < $best['score']) {
+                    $best = ['score' => $score, 'pair' => [$fa['id'], $fb['id'], round($distance, 4)]];
                 }
             }
         }
 
         return $best['pair'] ?? null;
+    }
+
+    /**
+     * Visages identifiés d'une personne, avec leur taille réelle en pixels.
+     *
+     * @return list<array{id: string, media_id: string, verified: bool, vector: list<float>, size: ?float, ratio: ?float, confidence: ?float, year: ?int}>
+     */
+    private function personFaces(User $user, string $personId): array
+    {
+        $faces = [];
+        $this->facesQuery($user)
+            ->join('media', 'media.id', '=', 'detected_faces.media_id')
+            ->where('detected_faces.person_id', $personId)
+            ->select([
+                'detected_faces.id', 'detected_faces.media_id', 'detected_faces.verified_at', 'detected_faces.confidence',
+                'detected_faces.bounding_box', 'media.width', 'media.height', 'media.taken_at',
+                'detected_faces.'.$this->matcher->embeddingColumn().' as vector',
+            ])
+            ->orderBy('detected_faces.id')
+            ->get()
+            ->each(function ($row) use (&$faces) {
+                $vector = $this->normalized($row->vector, 512);
+                if ($vector === null) {
+                    return;
+                }
+                $box = is_string($row->bounding_box) ? json_decode($row->bounding_box, true) : $row->bounding_box;
+                $width = is_array($box) && $row->width ? (float) ($box['width'] ?? 0) * $row->width / 100 : null;
+                $height = is_array($box) && $row->height ? (float) ($box['height'] ?? 0) * $row->height / 100 : null;
+                $faces[] = [
+                    'id' => $row->id,
+                    'media_id' => $row->media_id,
+                    'verified' => $row->verified_at !== null,
+                    'vector' => $vector,
+                    'size' => $width !== null && $height !== null ? min($width, $height) : null,
+                    'ratio' => $width && $height ? $width / $height : null,
+                    'confidence' => $row->confidence !== null ? (float) $row->confidence : null,
+                    'year' => $row->taken_at ? (int) substr((string) $row->taken_at, 0, 4) : null,
+                ];
+            });
+
+        return $faces;
+    }
+
+    /** Assez grand et net pour que l'empreinte compte (taille inconnue : accepté). */
+    private function usableForCentre(array $face): bool
+    {
+        return ($face['size'] === null || $face['size'] >= self::CENTRE_MIN_PX)
+            && ($face['confidence'] === null || $face['confidence'] >= self::CENTRE_MIN_CONFIDENCE);
+    }
+
+    /** Assez grand, net et plutôt de face pour être montré dans le jeu. */
+    private function presentable(array $face): bool
+    {
+        return $face['size'] !== null && $face['size'] >= self::SHOW_MIN_PX
+            && ($face['confidence'] === null || $face['confidence'] >= self::SHOW_MIN_CONFIDENCE)
+            && $face['ratio'] !== null && $face['ratio'] >= self::SHOW_MIN_RATIO && $face['ratio'] <= self::SHOW_MAX_RATIO;
+    }
+
+    /**
+     * Moyenne normée, puis on garde les TRIM_KEEP visages les plus proches
+     * (au moins $min) et on recommence, TRIM_ROUNDS fois.
+     *
+     * @return array{0: ?list<float>, 1: list<array>}
+     */
+    private function trimmedCentre(array $faces, int $min): array
+    {
+        $kept = $faces;
+        $centre = $this->mean($kept);
+        for ($round = 0; $round < self::TRIM_ROUNDS && $centre !== null; $round++) {
+            $keep = max($min, (int) floor(count($kept) * self::TRIM_KEEP));
+            if ($keep >= count($kept)) {
+                break;
+            }
+            $distances = array_map(fn ($f) => $this->distance($f['vector'], $centre), $kept);
+            asort($distances);
+            $kept = array_map(fn ($i) => $kept[$i], array_slice(array_keys($distances), 0, $keep));
+            $centre = $this->mean($kept);
+        }
+
+        return [$centre, $kept];
+    }
+
+    private function mean(array $faces): ?array
+    {
+        $sum = array_fill(0, 512, 0.0);
+        foreach ($faces as $face) {
+            foreach ($face['vector'] as $k => $x) {
+                $sum[$k] += $x;
+            }
+        }
+
+        return $this->normalize($sum);
     }
 
     /**
