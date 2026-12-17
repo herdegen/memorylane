@@ -33,6 +33,10 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class SimilarMediaResource extends Resource
 {
+    use \App\Filament\Concerns\NeedsPermission;
+
+    public const PERMISSION = 'admin.duplicates';
+
     protected static ?string $model = Media::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-square-2-stack';
@@ -53,6 +57,8 @@ class SimilarMediaResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
+            // Rôle paramétrable : seulement les photos qu'il voit.
+            ->when(static::scopedUser(), fn (Builder $q, $user) => $q->accessibleBy($user))
             ->where('type', 'photo')
             ->whereNotNull('similar_group_id')
             ->whereExists(function ($q) {
@@ -170,6 +176,7 @@ class SimilarMediaResource extends Resource
                         })
                         ->deselectRecordsAfterCompletion(),
                     BulkAction::make('forceDelete')
+                        ->visible(fn () => (bool) auth()->user()?->isAdmin())
                         ->label('Supprimer définitivement')
                         ->icon('heroicon-o-x-circle')
                         ->color('danger')

@@ -198,6 +198,12 @@
               class="font-semibold text-brand-700 dark:text-brand-300 underline underline-offset-2"
               @click="correctInvitation = true; showInviteModal = true"
             >{{ $t('Corriger l’adresse') }}</button>
+            <button
+              v-if="account.pendingInvitation.can_cancel"
+              type="button"
+              class="font-semibold text-red-600 dark:text-red-400 underline underline-offset-2"
+              @click="cancelInvitation"
+            >{{ $t('Annuler l’invitation') }}</button>
           </div>
           <button
             v-else-if="account.canInvite"
@@ -572,6 +578,25 @@ const onInvited = () => {
   toast.success(correctInvitation.value ? t('Invitation renvoyée à la nouvelle adresse.') : t('Invitation envoyée !'));
   correctInvitation.value = false;
   router.reload({ only: ['account'] });
+};
+
+// Invitation partie vers la mauvaise personne : on l'annule, puis on
+// invite la bonne fiche.
+const cancelInvitation = async () => {
+  const ok = await confirm({
+    title: t('Annuler l’invitation ?'),
+    message: t('Le lien envoyé ne fonctionnera plus. Vous pourrez ensuite inviter la bonne personne.'),
+    confirmLabel: t('Annuler l’invitation'),
+    danger: true,
+  });
+  if (!ok) return;
+  try {
+    const { data } = await axios.delete(`/people/${props.person.id}/invite`);
+    toast.success(data.message);
+    router.reload({ only: ['account'] });
+  } catch (error) {
+    toast.error(error.response?.data?.message || t('Impossible d’annuler l’invitation.'));
+  }
 };
 
 // Invitation en cours : par qui et quand, selon ce que le serveur fournit.

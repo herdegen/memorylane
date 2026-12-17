@@ -106,17 +106,26 @@ class Story extends Model
         return $user !== null && static::visibleTo($user)->whereKey($this->id)->exists();
     }
 
-    /** L'auteur, ses co-auteurs et les admins modifient l'histoire. */
+    /** L'auteur, ses co-auteurs, les admins et les rôles « modifier toutes les histoires » (celles qu'ils voient). */
     public function canEdit(?User $user): bool
     {
         return $user !== null && ($user->isAdmin() || $this->user_id === $user->id
-            || $this->editors()->whereKey($user->id)->exists());
+            || $this->editors()->whereKey($user->id)->exists()
+            || ($user->hasPermission('stories.edit') && $this->isVisibleTo($user)));
     }
 
-    /** Choisir les co-auteurs : l'auteur et les admins. */
+    /** Choisir les co-auteurs : l'auteur, les admins, les rôles « modifier toutes les histoires ». */
     public function canManageEditors(?User $user): bool
     {
-        return $user !== null && ($user->isAdmin() || $this->user_id === $user->id);
+        return $user !== null && ($user->isAdmin() || $this->user_id === $user->id
+            || ($user->hasPermission('stories.edit') && $this->isVisibleTo($user)));
+    }
+
+    /** Supprimer : l'auteur, les admins, les rôles « supprimer n'importe quelle histoire ». */
+    public function canDelete(?User $user): bool
+    {
+        return $user !== null && ($user->isAdmin() || $this->user_id === $user->id
+            || ($user->hasPermission('stories.delete') && $this->isVisibleTo($user)));
     }
 
     public function mainPerson(): ?Person

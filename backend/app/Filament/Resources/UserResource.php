@@ -20,6 +20,8 @@ use Filament\Tables\Table;
 
 class UserResource extends Resource
 {
+    use \App\Filament\Concerns\AdminOnly;
+
     protected static ?string $model = User::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-users';
@@ -54,6 +56,7 @@ class UserResource extends Resource
                     ->label('Mot de passe')
                     ->helperText('Laissez vide pour ne pas modifier'),
                 Select::make('role')
+                    ->live()
                     ->options([
                         'user' => 'Utilisateur',
                         'admin' => 'Administrateur',
@@ -68,6 +71,13 @@ class UserResource extends Resource
                             $fail('C\'est le dernier administrateur : nommez-en un autre avant de lui retirer ce rôle.');
                         }
                     }),
+                Select::make('role_id')
+                    ->label('Rôle sur le site')
+                    ->relationship('customRole', 'name')
+                    ->placeholder('Membre (aucun droit en plus)')
+                    ->helperText('Droits en plus pour un membre de confiance (écran « Rôles »). Sans effet pour un administrateur, qui a tout.')
+                    ->visible(fn ($get) => $get('role') !== 'admin')
+                    ->nullable(),
                 Select::make('person_id')
                     ->label('Personne liée')
                     ->relationship('person', 'name')
@@ -90,6 +100,11 @@ class UserResource extends Resource
                     ->label('Email')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('customRole.name')
+                    ->label('Rôle sur le site')
+                    ->badge()
+                    ->color('info')
+                    ->placeholder('—'),
                 TextColumn::make('role')
                     ->label('Rôle')
                     ->badge()

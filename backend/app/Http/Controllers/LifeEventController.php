@@ -94,10 +94,11 @@ class LifeEventController extends Controller
     {
         abort_unless($lifeEvent->person?->isVisibleTo(auth()->user()), 404);
         // Ajouter/modifier un moment : tout membre. Le supprimer (sans
-        // historique) : son auteur, le créateur de la fiche ou un admin.
+        // historique) : son auteur, le créateur de la fiche, un admin ou le droit
+        // « supprimer les moments ».
         $user = auth()->user();
         abort_unless(
-            $user !== null && ($user->isAdmin() || $lifeEvent->user_id === $user->id || $lifeEvent->person?->user_id === $user->id),
+            $user !== null && ($user->hasPermission('events.delete') || $lifeEvent->user_id === $user->id || $lifeEvent->person?->user_id === $user->id),
             403
         );
         $this->authorizeSharedEvent($user, $lifeEvent);

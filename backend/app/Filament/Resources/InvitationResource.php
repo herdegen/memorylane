@@ -31,6 +31,10 @@ use Illuminate\Support\HtmlString;
  */
 class InvitationResource extends Resource
 {
+    use \App\Filament\Concerns\NeedsPermission;
+
+    public const PERMISSION = 'admin.invitations';
+
     protected static ?string $model = Invitation::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-envelope';
@@ -159,12 +163,15 @@ class InvitationResource extends Resource
             ])
             ->recordActions([
                 Action::make('preview')
+                    ->hidden(fn () => ! auth()->user()?->isAdmin())
                     ->label('Aperçu')
                     ->icon('heroicon-o-eye')
                     ->color('gray')
                     ->url(fn (Invitation $record) => route('invitations.preview', $record))
                     ->openUrlInNewTab(),
                 Action::make('copyLink')
+                    // Lien personnel : l'admin seul (qui l'ouvre crée le compte).
+                    ->hidden(fn () => ! auth()->user()?->isAdmin())
                     ->label('Lien')
                     ->icon('heroicon-o-link')
                     ->color('gray')
@@ -187,6 +194,8 @@ class InvitationResource extends Resource
                     ->modalDescription('Un nouveau mail part avec un nouveau lien, valable 30 jours. L\'ancien lien ne fonctionnera plus.')
                     ->action(fn (Invitation $record) => static::sendWithNotification($record)),
                 Action::make('previewToMe')
+                    // Lien personnel : l'admin seul (qui l'ouvre crée le compte).
+                    ->hidden(fn () => ! auth()->user()?->isAdmin())
                     ->label('M\'envoyer un aperçu')
                     ->icon('heroicon-o-inbox-arrow-down')
                     ->color('gray')
@@ -240,6 +249,20 @@ class InvitationResource extends Resource
      * Fiches pouvant recevoir une invitation : vivantes, sans compte, sans
      * invitation en cours.
      */
+    /** Rôle paramétrable : les invitations de ses cercles (ou de fiches qu'il voit). */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->when(static::scopedUser(), fn (Builder $q, $user) => $q->where(fn ($w) => $w
+            ->whereIn('household_id', $user->householdIds())
+            ->orWhere(fn ($n) => $n->whereNull('household_id')->whereIn('person_id', Person::visibleTo($user)->select('people.id')))));
+    }
+
+    /** Nouvelle invitation depuis l'administration : l'admin (les autres invitent depuis la fiche). */
+    public static function canCreate(): bool
+    {
+        return (bool) auth()->user()?->isAdmin();
+    }
+
     public static function eligiblePeople(): Builder
     {
         return Person::query()

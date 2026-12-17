@@ -328,7 +328,7 @@ class LifeStoryController extends Controller
 
     private function canDelete(User $user, Person $person, LifeEvent $event): bool
     {
-        return ($user->isAdmin() || $event->user_id === $user->id || $person->user_id === $user->id) && $this->canEdit($user, $person, $event);
+        return ($user->hasPermission('events.delete') || $event->user_id === $user->id || $person->user_id === $user->id) && $this->canEdit($user, $person, $event);
     }
 
     private function changed(LifeEvent $event, array $attributes): bool

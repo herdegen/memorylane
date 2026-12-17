@@ -20,6 +20,10 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class PersonChangeResource extends Resource
 {
+    use \App\Filament\Concerns\NeedsPermission;
+
+    public const PERMISSION = 'admin.tree_history';
+
     protected static ?string $model = PersonChange::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clock';
@@ -41,7 +45,9 @@ class PersonChangeResource extends Resource
     {
         return $table
             ->defaultSort('created_at', 'desc')
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['person', 'user', 'revertedBy']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['person', 'user', 'revertedBy'])
+                // Rôle paramétrable : l'historique des fiches qu'il voit.
+                ->when(static::scopedUser(), fn (Builder $q, $user) => $q->whereIn('person_id', \App\Models\Person::withTrashed()->visibleTo($user)->select('people.id'))))
             ->columns([
                 TextColumn::make('created_at')
                     ->label('Quand')

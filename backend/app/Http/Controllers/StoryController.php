@@ -90,6 +90,7 @@ class StoryController extends Controller
                     ? ['id' => $story->album->id, 'name' => $story->album->name] : null,
             ],
             'canEdit' => $story->canEdit($user),
+            'canDelete' => $story->canDelete($user),
         ]);
     }
 
@@ -195,6 +196,7 @@ class StoryController extends Controller
                 'editors' => $story->editors()->pluck('users.id')->all(),
             ],
             'canManageEditors' => $story->canManageEditors($user),
+            'canDelete' => ! $story->exists || $story->canDelete($user),
             'editorCandidates' => $story->canManageEditors($user)
                 ? $this->editorCandidates($story)->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name])->all()
                 : [],
@@ -226,7 +228,7 @@ class StoryController extends Controller
 
     public function destroy(Request $request, Story $story)
     {
-        abort_unless($story->canEdit($request->user()), 403);
+        abort_unless($story->canDelete($request->user()), 403);
         $story->delete();
 
         return redirect()->route('stories.index')->with('success', __('Histoire supprimée'));

@@ -35,6 +35,10 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class DuplicateResource extends Resource
 {
+    use \App\Filament\Concerns\NeedsPermission;
+
+    public const PERMISSION = 'admin.duplicates';
+
     protected static ?string $model = Media::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document-duplicate';
@@ -57,6 +61,8 @@ class DuplicateResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
+            // Rôle paramétrable : seulement les photos qu'il voit.
+            ->when(static::scopedUser(), fn (Builder $q, $user) => $q->accessibleBy($user))
             ->where('type', 'photo')
             ->whereNotNull('content_hash')
             ->whereExists(function ($q) {
@@ -182,6 +188,7 @@ class DuplicateResource extends Resource
                     // Suppression DÉFINITIVE : le forceDelete purge S3
                     // (original + conversions) via l'event du modèle Media.
                     BulkAction::make('forceDelete')
+                        ->visible(fn () => (bool) auth()->user()?->isAdmin())
                         ->label('Supprimer définitivement')
                         ->icon('heroicon-o-x-circle')
                         ->color('danger')

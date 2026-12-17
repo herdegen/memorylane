@@ -79,7 +79,7 @@ class MediaHistory
     public function canRevert(User $user, MediaChange $change): bool
     {
         return $change->isRevertible()
-            && ($user->isAdmin() || $change->user_id === $user->id || $change->media?->user_id === $user->id);
+            && ($user->hasPermission('media.revert') || $change->user_id === $user->id || $change->media?->user_id === $user->id);
     }
 
     /** Défait une correction et la marque comme annulée. */

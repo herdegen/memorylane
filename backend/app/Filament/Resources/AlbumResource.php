@@ -28,6 +28,8 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class AlbumResource extends Resource
 {
+    use \App\Filament\Concerns\AdminOnly;
+
     protected static ?string $model = Album::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-photo';

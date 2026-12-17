@@ -82,7 +82,7 @@
           <button v-if="showInstall" type="button" :class="[ROW, 'w-full text-brand-700']" @click="$emit('install')">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5l5 5 5-5M4 21h16" /></svg>{{ $t("Installer l'application") }}
           </button>
-          <a v-if="isAdmin" href="/admin" :class="[ROW, 'text-brand-700']">
+          <a v-if="canOpenAdmin" href="/admin" :class="[ROW, 'text-brand-700']">
             <IconSettings icon-class="w-5 h-5" />{{ $t('Administration') }}
           </a>
         </div>
@@ -115,7 +115,7 @@ const emit = defineEmits(['close', 'logout', 'tour', 'install']);
 
 const ROW = 'flex items-center gap-3 h-[50px] px-3.5 text-[15px] font-semibold text-surface-900 text-left';
 
-const { user, isAdmin } = useAuth();
+const { user, isAdmin, canOpenAdmin } = useAuth();
 const { visible: sharedVisible, badge: sharedBadge } = useSharedPeople();
 const { isDark, toggle: toggleTheme } = useTheme();
 const { circles, current, canManage, canCreate } = useCircle();

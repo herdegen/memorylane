@@ -369,7 +369,7 @@ class PersonController extends Controller
                     'role' => $s->people->first()?->pivot->role,
                 ])->values(),
             'canManage' => $this->canManage($person),
-            'canDelete' => $this->isOwnerOrAdmin($person),
+            'canDelete' => $this->canDeletePerson($person),
             'canSetSelf' => $this->canSetSelf($person),
             'account' => $this->accountPayload($person),
             'shared' => $this->sharedPayload($request->user(), $person),
@@ -703,7 +703,7 @@ class PersonController extends Controller
                     ? $this->albumPayload($ev->album)
                     : null,
                 'life_event_id' => $ev->id,
-                'can_delete' => $viewer->isAdmin() || $ev->user_id === $viewer->id || $person->user_id === $viewer->id,
+                'can_delete' => $viewer->hasPermission('events.delete') || $ev->user_id === $viewer->id || $person->user_id === $viewer->id,
             ];
             // Moment « Mariage » à la date d'une union : il remplace la carte
             // automatique et lui reprend le conjoint (lien vers sa fiche).
@@ -966,7 +966,7 @@ class PersonController extends Controller
     public function destroy(Request $request, Person $person)
     {
         // Suppression réservée au créateur de la fiche et aux admins.
-        abort_unless($this->isOwnerOrAdmin($person), 403);
+        abort_unless($this->canDeletePerson($person), 403);
 
         // Fiche commune : on la retire de SES familles, elle reste chez les
         // autres (pas de suppression pour tout le monde).
@@ -1298,6 +1298,12 @@ class PersonController extends Controller
         return $user !== null && ($user->isAdmin() || $person->user_id === $user->id);
     }
 
+    /** Supprimer une fiche : son créateur, un admin, ou le droit « supprimer des fiches ». */
+    private function canDeletePerson(Person $person): bool
+    {
+        return $this->isOwnerOrAdmin($person) || (bool) auth()->user()?->hasPermission('people.delete');
+    }
+
     private function authorizeManage(Person $person): void
     {
         abort_unless($this->canManage($person), 403);
@@ -1326,9 +1332,10 @@ class PersonController extends Controller
             'pendingInvitation' => $pending ? [
                 'sent_at' => $pending->sent_at?->toIso8601String(),
                 'inviter' => $pending->inviter?->name,
-                // Corriger l'adresse : qui a invité, ou un admin (eux seuls la voient).
-                ...($viewer && ($viewer->isAdmin() || $pending->invited_by === $viewer->id)
-                    ? ['email' => $pending->email, 'can_correct' => true] : []),
+                // Corriger l'adresse ou annuler : qui a invité, un admin, ou le
+                // droit « gérer les invitations » (eux seuls voient l'adresse).
+                ...($viewer && app(InvitationService::class)->canManage($viewer, $pending)
+                    ? ['email' => $pending->email, 'can_correct' => true, 'can_cancel' => true] : []),
             ] : null,
             'canInvite' => ! $hasAccount && ! $pending
                 && $viewer?->canEditFamilyTree()

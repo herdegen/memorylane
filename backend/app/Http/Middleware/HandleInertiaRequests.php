@@ -42,6 +42,8 @@ class HandleInertiaRequests extends Middleware
                     'name' => $request->user()->name,
                     'email' => $request->user()->email,
                     'role' => $request->user()->role,
+                    // Droits en plus (rôle paramétrable ; tous pour l'admin).
+                    'permissions' => $request->user()->permissions(),
                     'person_id' => $request->user()->person_id,
                     'simple_mode' => (bool) $request->user()->simple_mode,
                     'is_guest' => $request->user()->isGuest(),

@@ -66,7 +66,7 @@
             </button>
 
             <!-- Écran moyen : icône seule (place pour la recherche) -->
-            <a v-if="isAdmin" href="/admin" class="btn-admin shrink-0" :title="$t('Admin')">
+            <a v-if="canOpenAdmin" href="/admin" class="btn-admin shrink-0" :title="$t('Admin')">
               <IconSettings icon-class="icon-sm min-[1400px]:mr-1.5" />
               <span class="sr-only min-[1400px]:not-sr-only">{{ $t('Admin') }}</span>
             </a>
@@ -226,7 +226,7 @@ import BirthdayGreeting from '@/Components/BirthdayGreeting.vue';
 import { usePush } from '@/Composables/usePush';
 import { useCircle } from '@/Composables/useCircle';
 
-const { user, isAdmin } = useAuth();
+const { user, isAdmin, canOpenAdmin } = useAuth();
 const { isDark, toggle: toggleTheme } = useTheme();
 const { syncOnce: syncPushSubscription, unsubscribeThisDevice, permission: pushPermission } = usePush();
 const { mode, isFriends, circles, current, peopleLabel } = useCircle();

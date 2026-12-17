@@ -135,7 +135,7 @@ class VisionController extends Controller
     public function analyzeOnServer(Request $request, Media $media): JsonResponse
     {
         $user = auth()->user();
-        abort_unless($user->isAdmin() || $media->user_id === $user->id, 403, __('Seuls l\'admin et la personne qui a envoyé la photo lancent son analyse.'));
+        abort_unless($user->isAdmin() || $media->user_id === $user->id || ($user->hasPermission('media.analyze') && Gate::allows('view', $media)), 403, __('Seuls l\'admin et la personne qui a envoyé la photo lancent son analyse.'));
         abort_unless(in_array($media->type, ['photo', 'video'], true), 422, __('Seules les photos et vidéos s\'analysent.'));
         abort_unless(\App\Services\Vision\FaceEngine::enabled(), 409, __('Analyse serveur désactivée.'));
 
@@ -160,7 +160,7 @@ class VisionController extends Controller
 
         $user = auth()->user();
         $medias = Media::whereIn('id', $validated['ids'])->whereIn('type', ['photo', 'video'])->get()
-            ->filter(fn (Media $m) => $user->isAdmin() || $m->user_id === $user->id);
+            ->filter(fn (Media $m) => $user->isAdmin() || $m->user_id === $user->id || ($user->hasPermission('media.analyze') && Gate::allows('view', $m)));
         $medias->each(fn (Media $m) => \App\Jobs\AnalyzeFaces::dispatch($m));
 
         return response()->json(['queued' => $medias->count()]);

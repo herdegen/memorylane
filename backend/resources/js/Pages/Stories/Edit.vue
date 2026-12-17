@@ -211,7 +211,7 @@
         <p v-else class="text-sm text-surface-500">{{ $t('Personne d’autre ne voit encore la personne principale de cette histoire.') }}</p>
       </section>
 
-      <button v-if="story.id" type="button" class="self-start text-sm text-red-600 hover:underline" @click="destroy">{{ $t('Supprimer cette histoire') }}</button>
+      <button v-if="story.id && canDelete" type="button" class="self-start text-sm text-red-600 hover:underline" @click="destroy">{{ $t('Supprimer cette histoire') }}</button>
     </div>
 
     <!-- Barre d'enregistrement -->
@@ -253,6 +253,8 @@ import { searchPeople } from '@/utils/personSearch';
 import { STORY_KINDS, storyKindLabel, storyKindHint } from '@/utils/stories';
 
 const props = defineProps({
+  // Supprimer : l'auteur, l'admin, ou le droit « supprimer n'importe quelle histoire ».
+  canDelete: { type: Boolean, default: true },
   story: { type: Object, required: true },
   canManageEditors: { type: Boolean, default: false },
   editorCandidates: { type: Array, default: () => [] },

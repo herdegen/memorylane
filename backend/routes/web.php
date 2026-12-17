@@ -460,6 +460,7 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         // Inviter ce proche à créer son accès (mail + lien /bienvenue)
         Route::post('/{person}/invite', [InvitationController::class, 'store'])->name('invite');
         Route::patch('/{person}/invite', [InvitationController::class, 'correct'])->name('invite.correct');
+        Route::delete('/{person}/invite', [InvitationController::class, 'cancel'])->name('invite.cancel');
         Route::post('/{person}/spouse', [PersonController::class, 'addSpouse'])->name('addSpouse');
         Route::put('/{person}/spouse', [PersonController::class, 'updateSpouse'])->name('updateSpouse');
         Route::delete('/{person}/spouse', [PersonController::class, 'removeSpouse'])->name('removeSpouse');

@@ -125,7 +125,7 @@ class InvitationController extends Controller
         ]);
 
         $key = 'member-invitations:'.$user->id;
-        if (RateLimiter::tooManyAttempts($key, self::MEMBER_DAILY_LIMIT)) {
+        if (! $user->hasPermission('invitations.manage') && RateLimiter::tooManyAttempts($key, self::MEMBER_DAILY_LIMIT)) {
             throw ValidationException::withMessages([
                 'email' => __('Vous avez envoyé beaucoup d\'invitations aujourd\'hui : réessayez demain.'),
             ]);
@@ -163,7 +163,7 @@ class InvitationController extends Controller
     {
         $user = $request->user();
         $invitation = Invitation::open()->where('person_id', $person->id)->latest()->firstOrFail();
-        abort_unless($user->isAdmin() || $invitation->invited_by === $user->id, 403);
+        abort_unless($this->invitations->canManage($user, $invitation), 403);
 
         $email = Str::lower(trim((string) $request->validate([
             'email' => ['required', 'email', 'max:255'],
@@ -183,7 +183,7 @@ class InvitationController extends Controller
         }
 
         $key = 'member-invitations:'.$user->id;
-        if (! $user->isAdmin() && RateLimiter::tooManyAttempts($key, self::MEMBER_DAILY_LIMIT)) {
+        if (! $user->hasPermission('invitations.manage') && RateLimiter::tooManyAttempts($key, self::MEMBER_DAILY_LIMIT)) {
             throw ValidationException::withMessages([
                 'email' => __('Vous avez envoyé beaucoup d\'invitations aujourd\'hui : réessayez demain.'),
             ]);
@@ -206,5 +206,18 @@ class InvitationController extends Controller
         RateLimiter::hit($key, 86400);
 
         return response()->json(['message' => __('Invitation renvoyée à la nouvelle adresse.')]);
+    }
+
+    /**
+     * Invitation envoyée à la mauvaise personne ou par erreur : on l'annule
+     * (le lien ne marche plus), on peut ensuite inviter la bonne fiche.
+     */
+    public function cancel(Request $request, Person $person)
+    {
+        $invitation = Invitation::open()->where('person_id', $person->id)->latest()->firstOrFail();
+        abort_unless($this->invitations->canManage($request->user(), $invitation), 403);
+        $this->invitations->revoke($invitation);
+
+        return response()->json(['message' => __('Invitation annulée : le lien envoyé ne fonctionne plus.')]);
     }
 }

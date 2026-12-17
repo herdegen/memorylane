@@ -26,6 +26,10 @@ use Illuminate\Validation\ValidationException;
  */
 class DisputedFaceResource extends Resource
 {
+    use \App\Filament\Concerns\NeedsPermission;
+
+    public const PERMISSION = 'admin.faces';
+
     protected static ?string $model = DetectedFace::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-question-mark-circle';
@@ -53,6 +57,8 @@ class DisputedFaceResource extends Resource
         $ids = collect(app(DisputedFaceResolver::class)->analysis())->sortByDesc('strength')->keys()->all();
 
         return parent::getEloquentQuery()
+            // Rôle paramétrable : seulement les visages des photos qu'il voit.
+            ->when(static::scopedUser(), fn (Builder $q, $user) => $q->whereHas('media', fn ($m) => $m->accessibleBy($user)))
             ->whereIn('detected_faces.id', $ids ?: ['00000000-0000-0000-0000-000000000000'])
             ->when($ids, fn ($q) => $q->orderByRaw('array_position(?::uuid[], detected_faces.id)', ['{'.implode(',', $ids).'}']))
             ->with(['person:id,name', 'media:id,original_name,taken_at']);
@@ -60,7 +66,8 @@ class DisputedFaceResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = count(app(DisputedFaceResolver::class)->analysis());
+        // Rôle paramétrable : compte seulement ce qu'il voit.
+        $n = static::scopedUser() ? static::getEloquentQuery()->count() : count(app(DisputedFaceResolver::class)->analysis());
 
         return $n > 0 ? (string) $n : null;
     }

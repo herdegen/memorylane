@@ -33,6 +33,8 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class FaceRecognitionResource extends Resource
 {
+    use \App\Filament\Concerns\AdminOnly;
+
     protected static ?string $model = Media::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-face-smile';

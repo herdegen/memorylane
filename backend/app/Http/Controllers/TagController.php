@@ -70,7 +70,7 @@ class TagController extends Controller
     {
         // Les tags sont globaux (partagés entre tous les comptes) :
         // seul un admin peut les renommer ou les supprimer.
-        abort_unless($request->user()->isAdmin(), 403);
+        abort_unless($request->user()->hasPermission('tags.manage'), 403);
 
         $validated = $request->validate([
             'name' => 'required|string|max:255|unique:tags,name,' . $tag->id,
@@ -94,7 +94,7 @@ class TagController extends Controller
      */
     public function destroy(Request $request, Tag $tag)
     {
-        abort_unless($request->user()->isAdmin(), 403);
+        abort_unless($request->user()->hasPermission('tags.manage'), 403);
 
         $tag->delete();
 

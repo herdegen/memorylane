@@ -21,6 +21,12 @@ class SystemHealth extends Widget
 
     protected static ?int $sort = 1;
 
+    /** État du système : l'administrateur seul. */
+    public static function canView(): bool
+    {
+        return (bool) auth()->user()?->isAdmin();
+    }
+
     public function getResult(): ?array
     {
         return Cache::get(HealthCheckCommand::RESULT_KEY);

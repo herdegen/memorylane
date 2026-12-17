@@ -87,6 +87,25 @@ class InvitationService
     }
 
     /**
+     * Corriger, annuler ou renvoyer cette invitation : qui l'a envoyée, un
+     * admin, ou le droit « gérer les invitations » pour une invitation vers
+     * l'un de ses cercles (ou une fiche qu'il voit, sans cercle précisé).
+     */
+    public function canManage(User $user, Invitation $invitation): bool
+    {
+        if ($user->isAdmin() || $invitation->invited_by === $user->id) {
+            return true;
+        }
+        if (! $user->hasPermission('invitations.manage')) {
+            return false;
+        }
+
+        return $invitation->household_id
+            ? in_array($invitation->household_id, $user->householdIds(), true)
+            : (bool) $invitation->person?->isVisibleTo($user);
+    }
+
+    /**
      * Le compte peut-il inviter cette fiche ? L'admin toujours ; sinon le
      * cercle que rejoindrait l'invité doit être ouvert aux invitations de
      * ses membres (réglage par cercle), et TOUS les cercles de la fiche

@@ -25,6 +25,10 @@ use Filament\Tables\Table;
  */
 class ResearchQuestionResource extends Resource
 {
+    use \App\Filament\Concerns\NeedsPermission;
+
+    public const PERMISSION = 'admin.research';
+
     protected static ?string $model = ResearchQuestion::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-question-mark-circle';
@@ -37,9 +41,16 @@ class ResearchQuestionResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $open = ResearchQuestion::where('status', 'open')->count();
+        $open = static::getEloquentQuery()->where('status', 'open')->count();
 
         return $open > 0 ? (string) $open : null;
+    }
+
+    /** Rôle paramétrable : les questions sur des fiches qu'il voit. */
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()->when(static::scopedUser(), fn ($q, $user) => $q
+            ->whereDoesntHave('people', fn ($p) => $p->whereNotIn('people.id', \App\Models\Person::visibleTo($user)->select('people.id'))));
     }
 
     public static function form(Schema $schema): Schema
@@ -48,9 +59,9 @@ class ResearchQuestionResource extends Resource
             TextInput::make('question')->label('Question')->required()->maxLength(500)->columnSpanFull(),
             Textarea::make('details')->label('Ce qu’on sait, d’où vient le doute')->rows(5)->columnSpanFull(),
             Select::make('people')->label('Fiches concernées')
-                ->relationship('people', 'name')->multiple()->searchable()->preload(false),
+                ->relationship('people', 'name', modifyQueryUsing: fn ($query) => $query->when(static::scopedUser(), fn ($q, $user) => $q->visibleTo($user)))->multiple()->searchable()->preload(false),
             Select::make('media')->label('Documents et photos')
-                ->relationship('media', 'title')->multiple()->searchable(['title', 'original_name'])
+                ->relationship('media', 'title', modifyQueryUsing: fn ($query) => $query->when(static::scopedUser(), fn ($q, $user) => $q->accessibleBy($user)))->multiple()->searchable(['title', 'original_name'])
                 ->getOptionLabelFromRecordUsing(fn (Media $m) => $m->title ?: $m->original_name),
             Select::make('status')->label('État')->options(ResearchQuestion::STATUSES)->default('open')->required(),
             Textarea::make('answer')->label('Réponse')->rows(3)->columnSpanFull(),

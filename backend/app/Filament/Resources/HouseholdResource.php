@@ -27,6 +27,8 @@ use Filament\Tables\Table;
  */
 class HouseholdResource extends Resource
 {
+    use \App\Filament\Concerns\AdminOnly;
+
     protected static ?string $model = Household::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-circle-stack';

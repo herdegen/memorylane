@@ -36,6 +36,7 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
         'email',
         'password',
         'role',
+        'role_id',
         'avatar_id',
         'person_id',
         'current_household_id',
@@ -90,6 +91,34 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    /** Rôle paramétrable (éditeur…) : des droits en plus, cf. App\Support\Permissions. */
+    public function customRole()
+    {
+        return $this->belongsTo(Role::class, 'role_id');
+    }
+
+    /**
+     * A-t-il ce droit ? L'admin les a tous ; sinon selon son rôle. Ni un
+     * invité, ni une tablette, ni un compte « en mémoire ».
+     */
+    public function hasPermission(string $permission): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+        if ($this->role_id === null || $this->isGuest() || $this->simple_mode || $this->memorial_at !== null) {
+            return false;
+        }
+
+        return (bool) $this->customRole?->allows($permission);
+    }
+
+    /** @return list<string> droits effectifs (pour l'interface). */
+    public function permissions(): array
+    {
+        return array_values(array_filter(\App\Support\Permissions::all(), fn ($p) => $this->hasPermission($p)));
     }
 
     /**
@@ -161,8 +190,13 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        // Une télévision reliée au compte d'un admin n'ouvre pas l'administration.
-        return $this->isAdmin() && ! (request()->hasSession() && request()->session()->has('tv_device_id'));
+        // Admin, ou rôle avec au moins un outil d'administration. Une
+        // télévision reliée au compte n'ouvre jamais l'administration.
+        if (request()->hasSession() && request()->session()->has('tv_device_id')) {
+            return false;
+        }
+
+        return $this->isAdmin() || collect(\App\Support\Permissions::backOffice())->contains(fn ($p) => $this->hasPermission($p));
     }
 
     public function person()

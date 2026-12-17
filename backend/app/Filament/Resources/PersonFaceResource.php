@@ -27,6 +27,10 @@ use Illuminate\Validation\ValidationException;
  */
 class PersonFaceResource extends Resource
 {
+    use \App\Filament\Concerns\NeedsPermission;
+
+    public const PERMISSION = 'admin.faces';
+
     protected static ?string $model = DetectedFace::class;
 
     protected static ?string $slug = 'person-faces';
@@ -48,7 +52,9 @@ class PersonFaceResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with('media:id,original_name,taken_at,user_id');
+        return parent::getEloquentQuery()
+            // Rôle paramétrable : seulement les visages des photos qu'il voit.
+            ->when(static::scopedUser(), fn (Builder $q, $user) => $q->whereHas('media', fn ($m) => $m->accessibleBy($user)))->with('media:id,original_name,taken_at,user_id');
     }
 
     private static function personId($livewire): ?string
@@ -217,7 +223,7 @@ class PersonFaceResource extends Resource
     private static function personOptions(): array
     {
         $counts = app(PersonFaceCandidates::class)->counts()['counts'];
-        $names = Person::query()->orderBy('name')->pluck('name', 'id')->all();
+        $names = Person::visibleTo(auth()->user())->orderBy('name')->pluck('name', 'id')->all();
         uksort($names, fn ($a, $b) => (($counts[$b] ?? 0) <=> ($counts[$a] ?? 0)) ?: strcasecmp($names[$a], $names[$b]));
 
         return collect($names)->map(fn ($name, $id) => isset($counts[$id]) ? "{$name} ({$counts[$id]})" : $name)->all();

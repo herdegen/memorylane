@@ -114,7 +114,9 @@ class Household extends Model
         if ($this->isManagedBy($user)) {
             return true;
         }
-        if ($this->invite_policy !== self::INVITE_EVERYONE) {
+        // Droit « gérer les invitations » : dans ses propres cercles, quel
+        // que soit leur réglage.
+        if ($this->invite_policy !== self::INVITE_EVERYONE && ! $user->hasPermission('invitations.manage')) {
             return false;
         }
 

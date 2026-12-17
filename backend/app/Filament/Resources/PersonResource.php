@@ -30,6 +30,8 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class PersonResource extends Resource
 {
+    use \App\Filament\Concerns\AdminOnly;
+
     protected static ?string $model = Person::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-user-group';

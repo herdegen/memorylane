@@ -24,6 +24,10 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class DuplicateFaceResource extends Resource
 {
+    use \App\Filament\Concerns\NeedsPermission;
+
+    public const PERMISSION = 'admin.faces';
+
     protected static ?string $model = DetectedFace::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-users';
@@ -41,6 +45,8 @@ class DuplicateFaceResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
+            // Rôle paramétrable : seulement les visages des photos qu'il voit.
+            ->when(static::scopedUser(), fn (Builder $q, $user) => $q->whereHas('media', fn ($m) => $m->accessibleBy($user)))
             ->where('detected_faces.status', 'matched')
             ->whereNotNull('detected_faces.person_id')
             ->whereHas('media')
@@ -58,7 +64,8 @@ class DuplicateFaceResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $pairs = app(DuplicateFaceResolver::class)->pairs()->count();
+        // Rôle paramétrable : compte seulement ce qu'il voit.
+        $pairs = static::scopedUser() ? static::getEloquentQuery()->count() : app(DuplicateFaceResolver::class)->pairs()->count();
 
         return $pairs > 0 ? (string) $pairs : null;
     }

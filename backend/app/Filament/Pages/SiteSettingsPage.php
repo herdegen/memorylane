@@ -20,6 +20,8 @@ use Filament\Schemas\Schema;
  */
 class SiteSettingsPage extends Page
 {
+    use \App\Filament\Concerns\AdminOnly;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
 
     protected static ?string $navigationLabel = 'Réglages du site';

@@ -87,7 +87,7 @@
                 </div>
               </Link>
               <button
-                v-if="isAdmin"
+                v-if="canManageTags"
                 @click.stop="deleteTag(tag)"
                 class="btn-icon-danger"
                 :title="$t('Supprimer ce tag')"
@@ -124,6 +124,7 @@ const { confirm } = useConfirm();
 
 // Les tags sont globaux : seuls les admins peuvent les supprimer (aligné sur TagController)
 const isAdmin = computed(() => usePage().props.auth?.user?.role === 'admin');
+const canManageTags = computed(() => isAdmin.value || (usePage().props.auth?.user?.permissions || []).includes('tags.manage'));
 
 const form = useForm({
   name: '',
