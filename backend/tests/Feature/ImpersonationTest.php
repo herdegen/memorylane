@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Models\User;
 use App\Services\Impersonation;
@@ -64,5 +65,22 @@ class ImpersonationTest extends TestCase
 
         $this->post('/impersonate/leave')->assertRedirect('/admin/users');
         $this->assertTrue(auth()->user()->is($admin));
+    }
+
+    public function test_le_bouton_est_aussi_sur_la_page_modifier_d_un_utilisateur(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $member = User::factory()->create();
+
+        $this->actingAs($admin);
+        Livewire::test(EditUser::class, ['record' => $member->getRouteKey()])
+            ->assertActionVisible('impersonate')
+            ->callAction('impersonate')
+            ->assertRedirect('/dashboard');
+        $this->assertTrue(auth()->user()->is($member));
+
+        // Sur sa propre fiche, pas de bouton.
+        $this->actingAs($admin);
+        Livewire::test(EditUser::class, ['record' => $admin->getRouteKey()])->assertActionHidden('impersonate');
     }
 }

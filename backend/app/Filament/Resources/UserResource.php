@@ -177,106 +177,95 @@ class UserResource extends Resource
                     ->label('Rôle'),
             ])
             ->recordActions([
-                Action::make('impersonate')
-                    ->hidden(fn () => ! auth()->user()?->isAdmin())
-                    ->label('Se connecter en tant que')
-                    ->icon('heroicon-o-eye')
-                    ->color('gray')
-                    ->visible(fn (User $record) => auth()->user()?->isAdmin() && ! $record->is(auth()->user()))
-                    ->requiresConfirmation()
-                    ->modalHeading(fn (User $record) => 'Voir l\'appli en tant que '.$record->name)
-                    ->modalDescription('Vous verrez l\'appli exactement comme cette personne. Ce que vous faites pendant ce temps est fait en son nom. Un bandeau en haut de page permet de revenir à votre compte.')
-                    ->modalSubmitActionLabel('Se connecter')
-                    ->action(function (User $record, $livewire) {
-                        app(\App\Services\Impersonation::class)->start(auth()->user(), $record);
-                        $livewire->redirect($record->simple_mode ? '/simple' : '/dashboard');
-                    }),
-                // Membre décédé : on conserve tout, on coupe connexion et notifications.
-                Action::make('memorial')
-                    ->hidden(fn () => ! auth()->user()?->isAdmin())
-                    ->label('En mémoire')
-                    ->icon('heroicon-o-heart')
-                    ->color('gray')
-                    ->visible(fn (User $record) => ! $record->isMemorial() && $record->id !== auth()->id())
-                    ->requiresConfirmation()
-                    ->modalHeading(fn (User $record) => 'Conserver le compte de '.$record->name.' en mémoire')
-                    ->modalDescription('Plus de connexion ni de notification. Rien n\'est supprimé : ses photos, albums, souvenirs racontés et sa fiche restent visibles comme aujourd\'hui. Réversible.')
-                    ->modalSubmitActionLabel('Passer en mémoire')
-                    ->action(function (User $record) {
-                        abort_if($record->isAdmin() && User::where('role', 'admin')->whereNull('memorial_at')->count() <= 1, 422, 'Dernier administrateur : nommez-en un autre d\'abord.');
-                        $record->markMemorial();
-                        \Filament\Notifications\Notification::make()->title('Compte conservé en mémoire')->success()->send();
-                    }),
-                // Fermer un compte (départ décidé par l'admin) : mêmes choix
-                // qu'un départ, appliqué tout de suite ; la personne est prévenue.
-                Action::make('removeAccount')
-                    ->hidden(fn () => ! auth()->user()?->isAdmin())
-                    ->label('Retirer de MemoryLane')
-                    ->icon('heroicon-o-user-minus')
-                    ->color('danger')
-                    ->visible(fn (User $record) => $record->id !== auth()->id())
-                    ->modalHeading(fn (User $record) => 'Retirer '.$record->name.' de MemoryLane')
-                    ->modalDescription('Sa fiche reste dans l\'arbre ; les fiches, moments et récits qu\'il ou elle a créés passent à un administrateur. Irréversible.')
-                    ->schema([
-                        \Filament\Forms\Components\Radio::make('photos')
-                            ->label('Ses photos et albums')
-                            ->options([
-                                'keep_shared' => 'Garder ce qui est partagé (repris par un administrateur), retirer le privé',
-                                'keep_all' => 'Tout garder (repris par un administrateur)',
-                                'remove_all' => 'Tout retirer',
-                            ])
-                            ->default('keep_shared')
-                            ->required(),
-                        \Filament\Forms\Components\Radio::make('voice_notes')
-                            ->label('Ses souvenirs racontés')
-                            ->options(['keep' => 'Les garder', 'remove' => 'Les retirer'])
-                            ->default('keep')
-                            ->required(),
-                        \Filament\Forms\Components\Toggle::make('untag_me')
-                            ->label('Retirer son nom des photos des autres')
-                            ->default(false),
-                        \Filament\Forms\Components\TextInput::make('confirm')
-                            ->label(fn (User $record) => 'Tapez « '.explode(' ', trim($record->name))[0].' » pour confirmer')
-                            ->required()
-                            ->rule(fn (User $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
-                                if (mb_strtolower(trim((string) $value)) !== mb_strtolower(explode(' ', trim($record->name))[0])) {
-                                    $fail('Le prénom ne correspond pas.');
-                                }
-                            }),
-                    ])
-                    ->modalSubmitActionLabel('Retirer définitivement')
-                    ->action(function (User $record, array $data) {
-                        $departures = app(\App\Services\DepartureService::class);
-                        if ($record->isAdmin() && $departures->fallbackOwner($record) === null) {
-                            \Filament\Notifications\Notification::make()->title('Dernier administrateur : nommez-en un autre d\'abord.')->danger()->send();
-
-                            return;
-                        }
-                        $record->forceFill(['departure_options' => [
-                            'photos' => $data['photos'],
-                            'voice_notes' => $data['voice_notes'],
-                            'untag_me' => (bool) $data['untag_me'],
-                        ]])->save();
-                        if (! $record->isMemorial() && $record->email) {
-                            try {
-                                $record->notifyNow(new \App\Notifications\AccountRemovedByAdmin(auth()->user()->name));
-                            } catch (\Throwable $e) {
-                                report($e); // le mail ne doit pas bloquer le retrait
+                static::impersonateAction(),
+                // Actions plus rares dans un menu « … » : la ligne tient à l'écran.
+                \Filament\Actions\ActionGroup::make([
+                    Action::make('memorial')
+                        ->hidden(fn () => ! auth()->user()?->isAdmin())
+                        ->label('En mémoire')
+                        ->icon('heroicon-o-heart')
+                        ->color('gray')
+                        ->visible(fn (User $record) => ! $record->isMemorial() && $record->id !== auth()->id())
+                        ->requiresConfirmation()
+                        ->modalHeading(fn (User $record) => 'Conserver le compte de '.$record->name.' en mémoire')
+                        ->modalDescription('Plus de connexion ni de notification. Rien n\'est supprimé : ses photos, albums, souvenirs racontés et sa fiche restent visibles comme aujourd\'hui. Réversible.')
+                        ->modalSubmitActionLabel('Passer en mémoire')
+                        ->action(function (User $record) {
+                            abort_if($record->isAdmin() && User::where('role', 'admin')->whereNull('memorial_at')->count() <= 1, 422, 'Dernier administrateur : nommez-en un autre d\'abord.');
+                            $record->markMemorial();
+                            \Filament\Notifications\Notification::make()->title('Compte conservé en mémoire')->success()->send();
+                        }),
+                    // Fermer un compte (départ décidé par l'admin) : mêmes choix
+                    // qu'un départ, appliqué tout de suite ; la personne est prévenue.
+                    Action::make('removeAccount')
+                        ->hidden(fn () => ! auth()->user()?->isAdmin())
+                        ->label('Retirer de MemoryLane')
+                        ->icon('heroicon-o-user-minus')
+                        ->color('danger')
+                        ->visible(fn (User $record) => $record->id !== auth()->id())
+                        ->modalHeading(fn (User $record) => 'Retirer '.$record->name.' de MemoryLane')
+                        ->modalDescription('Sa fiche reste dans l\'arbre ; les fiches, moments et récits qu\'il ou elle a créés passent à un administrateur. Irréversible.')
+                        ->schema([
+                            \Filament\Forms\Components\Radio::make('photos')
+                                ->label('Ses photos et albums')
+                                ->options([
+                                    'keep_shared' => 'Garder ce qui est partagé (repris par un administrateur), retirer le privé',
+                                    'keep_all' => 'Tout garder (repris par un administrateur)',
+                                    'remove_all' => 'Tout retirer',
+                                ])
+                                ->default('keep_shared')
+                                ->required(),
+                            \Filament\Forms\Components\Radio::make('voice_notes')
+                                ->label('Ses souvenirs racontés')
+                                ->options(['keep' => 'Les garder', 'remove' => 'Les retirer'])
+                                ->default('keep')
+                                ->required(),
+                            \Filament\Forms\Components\Toggle::make('untag_me')
+                                ->label('Retirer son nom des photos des autres')
+                                ->default(false),
+                            \Filament\Forms\Components\TextInput::make('confirm')
+                                ->label(fn (User $record) => 'Tapez « '.explode(' ', trim($record->name))[0].' » pour confirmer')
+                                ->required()
+                                ->rule(fn (User $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
+                                    if (mb_strtolower(trim((string) $value)) !== mb_strtolower(explode(' ', trim($record->name))[0])) {
+                                        $fail('Le prénom ne correspond pas.');
+                                    }
+                                }),
+                        ])
+                        ->modalSubmitActionLabel('Retirer définitivement')
+                        ->action(function (User $record, array $data) {
+                            $departures = app(\App\Services\DepartureService::class);
+                            if ($record->isAdmin() && $departures->fallbackOwner($record) === null) {
+                                \Filament\Notifications\Notification::make()->title('Dernier administrateur : nommez-en un autre d\'abord.')->danger()->send();
+    
+                                return;
                             }
-                        }
-                        $name = $record->name;
-                        $departures->finalizeAccountDeparture($record->fresh());
-                        \Filament\Notifications\Notification::make()->title("{$name} a été retiré·e de MemoryLane")->success()->send();
-                    }),
-                Action::make('unmemorial')
-                    ->hidden(fn () => ! auth()->user()?->isAdmin())
-                    ->label('Réactiver')
-                    ->icon('heroicon-o-arrow-uturn-left')
-                    ->color('gray')
-                    ->visible(fn (User $record) => $record->isMemorial())
-                    ->requiresConfirmation()
-                    ->action(fn (User $record) => $record->unmarkMemorial()),
-                EditAction::make()->hidden(fn () => ! auth()->user()?->isAdmin()),
+                            $record->forceFill(['departure_options' => [
+                                'photos' => $data['photos'],
+                                'voice_notes' => $data['voice_notes'],
+                                'untag_me' => (bool) $data['untag_me'],
+                            ]])->save();
+                            if (! $record->isMemorial() && $record->email) {
+                                try {
+                                    $record->notifyNow(new \App\Notifications\AccountRemovedByAdmin(auth()->user()->name));
+                                } catch (\Throwable $e) {
+                                    report($e); // le mail ne doit pas bloquer le retrait
+                                }
+                            }
+                            $name = $record->name;
+                            $departures->finalizeAccountDeparture($record->fresh());
+                            \Filament\Notifications\Notification::make()->title("{$name} a été retiré·e de MemoryLane")->success()->send();
+                        }),
+                    Action::make('unmemorial')
+                        ->hidden(fn () => ! auth()->user()?->isAdmin())
+                        ->label('Réactiver')
+                        ->icon('heroicon-o-arrow-uturn-left')
+                        ->color('gray')
+                        ->visible(fn (User $record) => $record->isMemorial())
+                        ->requiresConfirmation()
+                        ->action(fn (User $record) => $record->unmarkMemorial()),
+                    EditAction::make()->hidden(fn () => ! auth()->user()?->isAdmin()),
+                ]),
             ])
             // Pas de suppression ici : un départ passe par la procédure qui
             // transfère ou retire d'abord photos, albums, fiches et cercles
@@ -298,5 +287,24 @@ class UserResource extends Resource
             'create' => CreateUser::route('/create'),
             'edit' => EditUser::route('/{record}/edit'),
         ];
+    }
+
+    /** « Se connecter en tant que » (liste et page « Modifier » d'un utilisateur). */
+    public static function impersonateAction(): Action
+    {
+        return Action::make('impersonate')
+                ->hidden(fn () => ! auth()->user()?->isAdmin())
+                ->label('Se connecter en tant que')
+                ->icon('heroicon-o-eye')
+                ->color('gray')
+                ->visible(fn (User $record) => auth()->user()?->isAdmin() && ! $record->is(auth()->user()))
+                ->requiresConfirmation()
+                ->modalHeading(fn (User $record) => 'Voir l\'appli en tant que '.$record->name)
+                ->modalDescription('Vous verrez l\'appli exactement comme cette personne. Ce que vous faites pendant ce temps est fait en son nom. Un bandeau en haut de page permet de revenir à votre compte.')
+                ->modalSubmitActionLabel('Se connecter')
+                ->action(function (User $record, $livewire) {
+                    app(\App\Services\Impersonation::class)->start(auth()->user(), $record);
+                    $livewire->redirect($record->simple_mode ? '/simple' : '/dashboard');
+                });
     }
 }
