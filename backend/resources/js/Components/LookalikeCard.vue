@@ -51,7 +51,6 @@
               <PersonAvatar :person="l" size="10" />
               <span class="flex-1 min-w-0">
                 <span class="block text-sm font-semibold text-surface-900 truncate">{{ l.name }}</span>
-                <span v-if="l.relation" class="block text-xs text-surface-500 truncate">{{ l.relation }}</span>
               </span>
               <span class="shrink-0 flex flex-col items-end gap-1">
                 <!-- Jauge de jeu (5 crans), relative à la famille -->
