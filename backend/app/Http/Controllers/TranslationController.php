@@ -49,7 +49,8 @@ class TranslationController extends Controller
         return response()->json(['locale' => $locale, 'texts' => $this->run([$person->notes], $locale)]);
     }
 
-    private function locale(Request $request, bool $requireKey = true): string
+    // Sans clé DeepL : seulement les traductions déjà faites (à la main).
+    private function locale(Request $request, bool $requireKey = false): string
     {
         $locale = $request->validate(['locale' => ['nullable', 'string']])['locale'] ?? app()->getLocale();
         abort_unless(Locales::supports($locale), 422);
@@ -67,10 +68,12 @@ class TranslationController extends Controller
      */
     private function run(array $texts, string $locale): array
     {
-        // Garde-fou : au plus 60 demandes de traduction par heure et par compte.
-        $key = 'translations:'.auth()->id();
-        abort_if(RateLimiter::tooManyAttempts($key, 60), 429, __('Trop de traductions demandées : réessayez dans un moment.'));
-        RateLimiter::hit($key, 3600);
+        // Garde-fou : au plus 60 demandes de traduction DeepL par heure et par compte.
+        if (ContentTranslator::available()) {
+            $key = 'translations:'.auth()->id();
+            abort_if(RateLimiter::tooManyAttempts($key, 60), 429, __('Trop de traductions demandées : réessayez dans un moment.'));
+            RateLimiter::hit($key, 3600);
+        }
         try {
             $map = $this->translator->translate($texts, $locale);
         } catch (\Throwable $e) {

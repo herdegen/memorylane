@@ -58,7 +58,7 @@ class ContentTranslationTest extends TestCase
         }
     }
 
-    public function test_reserve_a_qui_voit_le_contenu_et_sans_cle_indisponible(): void
+    public function test_reserve_a_qui_voit_le_contenu_et_sans_cle_seulement_le_deja_traduit(): void
     {
         $owner = User::factory()->create();
         $stranger = User::factory()->create();
@@ -68,7 +68,11 @@ class ContentTranslationTest extends TestCase
         $this->actingAs($owner)->getJson("/media/{$media->id}/translation?locale=xx")->assertUnprocessable();
 
         config(['services.deepl.key' => null]);
-        $this->actingAs($owner)->getJson("/media/{$media->id}/translation?locale=de")->assertStatus(503);
+        $this->actingAs($owner)->getJson("/media/{$media->id}/translation?locale=de")
+            ->assertOk()->assertJsonPath('texts.Privée', 'Privée');
+        ContentTranslation::create(['source_hash' => hash('sha256', 'Privée'), 'target_locale' => 'de', 'text' => 'Privat']);
+        $this->actingAs($owner)->getJson("/media/{$media->id}/translation?locale=de")
+            ->assertOk()->assertJsonPath('texts.Privée', 'Privat');
         Http::assertNothingSent();
     }
 

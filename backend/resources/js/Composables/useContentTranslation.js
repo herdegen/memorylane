@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import axios from 'axios';
 import { usePage } from '@inertiajs/vue3';
 import { t } from '@/i18n';
@@ -28,13 +28,26 @@ export function useContentTranslation(url, { source = null, always = false } = {
     const lang = detectLanguage([].concat(source()).filter(Boolean).join('\n'));
     return (lang ?? 'fr') !== locale.value;
   });
-  // Les histoires sont traduites à l'enregistrement : pas besoin de DeepL pour les lire.
-  const enabled = computed(() => (always || !!page.props.i18n?.translation) && needed.value);
-  const label = computed(() => (LABELS[locale.value] ?? LABELS.fr)());
+  const live = computed(() => !!page.props.i18n?.translation);
   const data = ref(null);
+  // Sans DeepL, le bouton n'apparaît que si une traduction existe déjà : on
+  // la cherche discrètement (histoires : toujours traduites à l'enregistrement).
+  const cached = computed(() => !!data.value && Object.entries(data.value.texts ?? {}).some(([k, v]) => v && v !== k));
+  const enabled = computed(() => needed.value && (always || live.value || cached.value));
+  const label = computed(() => (LABELS[locale.value] ?? LABELS.fr)());
   const shown = ref(false);
   const loading = ref(false);
   const error = ref(null);
+  const href = () => (typeof url === 'function' ? url() : url);
+
+  async function fetchData() {
+    ({ data: data.value } = await axios.get(href(), { params: { locale: locale.value } }));
+  }
+  // Nouvelle photo ou nouvelle fiche dans la même vue : on repart de zéro.
+  watch([href, needed, live], ([, need, withKey], old) => {
+    if (old && old[0] !== href()) { data.value = null; shown.value = false; error.value = null; }
+    if (need && !withKey && !always && !data.value) fetchData().catch(() => {});
+  }, { immediate: true });
 
   async function toggle() {
     if (shown.value) { shown.value = false; return; }
@@ -42,7 +55,7 @@ export function useContentTranslation(url, { source = null, always = false } = {
       loading.value = true;
       error.value = null;
       try {
-        ({ data: data.value } = await axios.get(typeof url === 'function' ? url() : url, { params: { locale: locale.value } }));
+        await fetchData();
       } catch (e) {
         error.value = apiError(e, t('La traduction n’a pas pu être faite. Réessayez dans un moment.'));
         return;
