@@ -115,4 +115,17 @@ class ContentTranslationTest extends TestCase
         $this->assertSame('es', \App\Support\TextLanguage::detect('Nació en el pueblo y se fue con su familia a Madrid por el trabajo.'));
         $this->assertNull(\App\Support\TextLanguage::detect('Valff'));
     }
+
+    public function test_les_moments_et_albums_ne_rendent_que_les_traductions_deja_faites(): void
+    {
+        $user = User::factory()->create();
+        ContentTranslation::create(['source_hash' => hash('sha256', 'Mariage à Forbach'), 'target_locale' => 'de', 'text' => 'Hochzeit in Forbach']);
+
+        $this->actingAs($user)->postJson('/translations/lookup', ['locale' => 'de', 'texts' => ['Mariage à Forbach', 'Vacances', null]])
+            ->assertOk()->assertJsonPath('texts', ['Mariage à Forbach' => 'Hochzeit in Forbach', 'Vacances' => 'Vacances']);
+        // Jamais DeepL ici, même avec une clé.
+        Http::assertNothingSent();
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/translations/lookup', ['locale' => 'de', 'texts' => ['x']])->assertUnauthorized();
+    }
 }

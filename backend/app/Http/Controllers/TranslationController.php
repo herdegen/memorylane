@@ -53,6 +53,22 @@ class TranslationController extends Controller
         return response()->json(['locale' => $locale, 'texts' => $this->run($lines, $locale)]);
     }
 
+    /**
+     * Traductions déjà faites de textes que le lecteur a sous les yeux
+     * (moments de la frise, albums) : jamais d'appel à DeepL ici.
+     */
+    public function lookup(Request $request)
+    {
+        $data = $request->validate([
+            'texts' => ['required', 'array', 'max:400'],
+            'texts.*' => ['nullable', 'string', 'max:5000'],
+        ]);
+        $locale = $this->locale($request);
+        $texts = array_values(array_filter($data['texts'], fn ($t) => is_string($t) && trim($t) !== ''));
+
+        return response()->json(['locale' => $locale, 'texts' => $this->translator->translate($texts, $locale, fetch: false)]);
+    }
+
     // Sans clé DeepL : seulement les traductions déjà faites (à la main).
     private function locale(Request $request, bool $requireKey = false): string
     {

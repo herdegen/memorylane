@@ -165,7 +165,7 @@
             class="font-display text-[28px] leading-tight sm:text-5xl font-bold truncate"
             :class="heroLight ? 'text-ink [text-shadow:0_1px_10px_rgba(255,255,255,0.8)]' : 'text-snow [text-shadow:0_2px_12px_rgba(23,20,15,0.55)]'"
           >
-            {{ album.name }}
+            {{ albumTr.text(album.name) }}
           </h1>
           <div class="mt-1.5 flex items-center gap-3 text-sm" :class="heroLight ? 'text-ink/80' : 'text-snow/85'">
             <span>{{ $tc(':count média|:count médias', album.media_count || 0) }}</span>
@@ -175,7 +175,8 @@
             >
               {{ album.is_owner ? $t('Mon album') : $t('Partagé avec moi') }}
             </span>
-            <span v-if="album.description" class="hidden sm:inline truncate">{{ album.description }}</span>
+            <span v-if="album.description" class="hidden sm:inline truncate">{{ albumTr.text(album.description) }}</span>
+            <TranslateButton :tr="albumTr" class="shrink-0" />
           </div>
           <!-- Dernier ajout ou retrait de photo, ou dernière modification de l'album -->
           <p v-if="album.content_updated_at" class="mt-1 text-xs" :class="heroLight ? 'text-ink/65' : 'text-snow/75'">
@@ -547,6 +548,8 @@
 </template>
 
 <script setup>
+import TranslateButton from '@/Components/TranslateButton.vue';
+import { useContentTranslation } from '@/Composables/useContentTranslation';
 import { escapeHtml } from '@/utils/html';
 import { ref, computed, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
@@ -587,6 +590,9 @@ const props = defineProps({
     default: null,
   },
 });
+// Nom et description de l'album traduits à l'avance (bouton si la traduction existe).
+const albumTr = useContentTranslation(() => `album:${props.album.id}`, { source: () => [props.album.name, props.album.description], texts: () => [props.album.name, props.album.description] });
+
 
 const hasMedia = computed(() => (props.album.media?.length ?? 0) > 0);
 const storyHref = computed(() => (props.story ? `/stories/${props.story.id}` : `/stories/create?album=${props.album.id}`));
