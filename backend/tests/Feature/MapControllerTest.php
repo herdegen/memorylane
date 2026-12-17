@@ -55,91 +55,66 @@ class MapControllerTest extends TestCase
         $this->user->forceFill(['current_household_id' => $band->id])->save();
         $json = $this->actingAs($this->user->fresh())->getJson('/map/media')->assertOk()->json();
         $this->assertSame([$bandAlbum->id], array_column($json['albums'], 'id'), 'bande : ses albums seulement');
-        $this->assertSame([$bandPhoto->id], array_column($json['media'], 'id'), 'bande : ses photos seulement');
+        $this->assertSame([], $json['media'], 'plus de photos seules sur la carte');
 
         $this->user->forceFill(['current_household_id' => $family->id])->save();
         $json = $this->actingAs($this->user->fresh())->getJson('/map/media')->assertOk()->json();
         $this->assertSame([$familyAlbum->id], array_column($json['albums'], 'id'), 'famille : pas les albums de la bande');
-        $this->assertContains($familyPhoto->id, array_column($json['media'], 'id'));
+        $this->assertSame([], $json['media']);
     }
 
-    /**
-     * Test getting geolocated media.
-     */
-    public function test_can_get_geolocated_media(): void
+    /** Les photos seules ne sont plus sur la carte : seulement les albums géolocalisés. */
+    public function test_seuls_les_albums_geolocalises_sont_sur_la_carte(): void
     {
-        // Create media with geolocation
-        $media1 = Media::factory()->create(['user_id' => $this->user->id]);
-        $media1->metadata()->create([
-            'latitude' => 48.8566,
-            'longitude' => 2.3522,
-        ]);
+        $seule = Media::factory()->create(['user_id' => $this->user->id]);
+        $seule->metadata()->create(['latitude' => 48.8566, 'longitude' => 2.3522]);
+        $album = \App\Models\Album::factory()->create(['user_id' => $this->user->id]);
+        $rangee = Media::factory()->create(['user_id' => $this->user->id]);
+        $rangee->metadata()->create(['latitude' => 45.764, 'longitude' => 4.8357]);
+        $album->media()->attach($rangee->id, ['order' => 0]);
+        $sansLieu = \App\Models\Album::factory()->create(['user_id' => $this->user->id]);
+        $sansLieu->media()->attach(Media::factory()->create(['user_id' => $this->user->id])->id, ['order' => 0]);
 
-        // Create media without geolocation
-        $media2 = Media::factory()->create(['user_id' => $this->user->id]);
-
-        $response = $this->actingAs($this->user)->getJson('/map/media');
-
-        $response->assertStatus(200)
-            ->assertJsonCount(1, 'media'); // Only media with geolocation
-
-        // Verify the returned media has coordinates
-        $media = $response->json('media');
-        $this->assertEquals(48.8566, $media[0]['latitude']);
-        $this->assertEquals(2.3522, $media[0]['longitude']);
+        $this->actingAs($this->user)->getJson('/map/media')->assertOk()
+            ->assertJsonCount(0, 'media')
+            ->assertJsonPath('albums.0.id', $album->id)
+            ->assertJsonCount(1, 'albums');
     }
 
-    /**
-     * Test filtering geolocated media by type.
-     */
-    public function test_can_filter_geolocated_media_by_type(): void
+    /** Filtre par type : les albums qui ont une photo (ou vidéo) géolocalisée de ce type. */
+    public function test_filtre_par_type_sur_les_albums(): void
     {
-        // Create photo with geolocation
-        $photo = Media::factory()->photo()->create(['user_id' => $this->user->id]);
-        $photo->metadata()->create([
-            'latitude' => 48.8566,
-            'longitude' => 2.3522,
-        ]);
+        $photos = \App\Models\Album::factory()->create(['user_id' => $this->user->id]);
+        $p = Media::factory()->photo()->create(['user_id' => $this->user->id]);
+        $p->metadata()->create(['latitude' => 48.8566, 'longitude' => 2.3522]);
+        $photos->media()->attach($p->id, ['order' => 0]);
+        $videos = \App\Models\Album::factory()->create(['user_id' => $this->user->id]);
+        $v = Media::factory()->video()->create(['user_id' => $this->user->id]);
+        $v->metadata()->create(['latitude' => 45.764, 'longitude' => 4.8357]);
+        $videos->media()->attach($v->id, ['order' => 0]);
 
-        // Create video with geolocation
-        $video = Media::factory()->video()->create(['user_id' => $this->user->id]);
-        $video->metadata()->create([
-            'latitude' => 45.764,
-            'longitude' => 4.8357,
-        ]);
-
-        $response = $this->actingAs($this->user)->getJson('/map/media?type=photo');
-
-        $response->assertStatus(200)
-            ->assertJsonCount(1, 'media');
-
-        $this->assertEquals('photo', $response->json('media')[0]['type']);
+        $this->actingAs($this->user)->getJson('/map/media?type=video')->assertOk()
+            ->assertJsonCount(1, 'albums')->assertJsonPath('albums.0.id', $videos->id);
     }
 
-    /**
-     * Test filtering geolocated media by tags.
-     */
-    public function test_can_filter_geolocated_media_by_tags(): void
+    /** Filtre par tag et recherche par nom d'album. */
+    public function test_filtre_par_tag_et_recherche_sur_les_albums(): void
     {
         $tag = Tag::factory()->create(['name' => 'Vacation']);
+        $plage = \App\Models\Album::factory()->create(['user_id' => $this->user->id, 'name' => 'Été à Biarritz']);
+        $m1 = Media::factory()->create(['user_id' => $this->user->id]);
+        $m1->metadata()->create(['latitude' => 43.48, 'longitude' => -1.56]);
+        $m1->tags()->attach($tag->id);
+        $plage->media()->attach($m1->id, ['order' => 0]);
+        $ville = \App\Models\Album::factory()->create(['user_id' => $this->user->id, 'name' => 'Lyon']);
+        $m2 = Media::factory()->create(['user_id' => $this->user->id]);
+        $m2->metadata()->create(['latitude' => 45.764, 'longitude' => 4.8357]);
+        $ville->media()->attach($m2->id, ['order' => 0]);
 
-        $media1 = Media::factory()->create(['user_id' => $this->user->id]);
-        $media1->metadata()->create([
-            'latitude' => 48.8566,
-            'longitude' => 2.3522,
-        ]);
-        $media1->tags()->attach($tag->id);
-
-        $media2 = Media::factory()->create(['user_id' => $this->user->id]);
-        $media2->metadata()->create([
-            'latitude' => 45.764,
-            'longitude' => 4.8357,
-        ]);
-
-        $response = $this->actingAs($this->user)->getJson("/map/media?tags[]={$tag->id}");
-
-        $response->assertStatus(200)
-            ->assertJsonCount(1, 'media');
+        $this->actingAs($this->user)->getJson("/map/media?tags[]={$tag->id}")->assertOk()
+            ->assertJsonCount(1, 'albums')->assertJsonPath('albums.0.id', $plage->id);
+        $this->actingAs($this->user)->getJson('/map/media?search=ete')->assertOk()
+            ->assertJsonCount(1, 'albums')->assertJsonPath('albums.0.id', $plage->id);
     }
 
     /**
@@ -291,38 +266,20 @@ class MapControllerTest extends TestCase
             ->assertJsonValidationErrors(['longitude']);
     }
 
-    /**
-     * Test searching for nearby media.
-     */
-    public function test_can_get_nearby_media(): void
+    /** « Rechercher à proximité » : les albums dont une photo a été prise près du lieu. */
+    public function test_albums_a_proximite(): void
     {
-        // Paris location
-        $media1 = Media::factory()->create(['user_id' => $this->user->id]);
-        $media1->metadata()->create([
-            'latitude' => 48.8566,
-            'longitude' => 2.3522,
-        ]);
+        $paris = \App\Models\Album::factory()->create(['user_id' => $this->user->id]);
+        $m1 = Media::factory()->create(['user_id' => $this->user->id]);
+        $m1->metadata()->create(['latitude' => 48.8606, 'longitude' => 2.3376]);
+        $paris->media()->attach($m1->id, ['order' => 0]);
+        $lyon = \App\Models\Album::factory()->create(['user_id' => $this->user->id]);
+        $m2 = Media::factory()->create(['user_id' => $this->user->id]);
+        $m2->metadata()->create(['latitude' => 45.764, 'longitude' => 4.8357]);
+        $lyon->media()->attach($m2->id, ['order' => 0]);
 
-        // Near Paris (within 5km)
-        $media2 = Media::factory()->create(['user_id' => $this->user->id]);
-        $media2->metadata()->create([
-            'latitude' => 48.8606,
-            'longitude' => 2.3376,
-        ]);
-
-        // Lyon (far away)
-        $media3 = Media::factory()->create(['user_id' => $this->user->id]);
-        $media3->metadata()->create([
-            'latitude' => 45.764,
-            'longitude' => 4.8357,
-        ]);
-
-        $response = $this->actingAs($this->user)->getJson('/map/nearby?latitude=48.8566&longitude=2.3522&radius=5');
-
-        $response->assertStatus(200);
-
-        $json = $response->json();
-        $this->assertCount(2, $json); // Only Paris and nearby, not Lyon
+        $this->actingAs($this->user)->getJson('/map/nearby?latitude=48.8566&longitude=2.3522&radius=5')->assertOk()
+            ->assertJsonCount(1, 'albums')->assertJsonPath('albums.0.id', $paris->id);
     }
 
     /**

@@ -3727,5 +3727,7 @@
     ":relation d’:name": ":relation de :name",
     "Sans album": "Sin álbum",
     "Dans les albums": "En los álbumes",
-    "Dans aucun album.": "En ningún álbum."
+    "Dans aucun album.": "En ningún álbum.",
+    ":count album géolocalisé|:count albums géolocalisés": ":count álbum geolocalizado|:count álbumes geolocalizados",
+    "Albums à proximité de :place": "Álbumes cerca de :place"
 }

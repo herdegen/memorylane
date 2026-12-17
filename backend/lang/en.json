@@ -3723,5 +3723,7 @@
     ":relation d’:name": ":name's :relation",
     "Sans album": "No album",
     "Dans les albums": "In albums",
-    "Dans aucun album.": "Not in any album."
+    "Dans aucun album.": "Not in any album.",
+    ":count album géolocalisé|:count albums géolocalisés": ":count geotagged album|:count geotagged albums",
+    "Albums à proximité de :place": "Albums near :place"
 }

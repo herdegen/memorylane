@@ -210,7 +210,7 @@
         <!-- Nearby search -->
         <div v-if="selectedLocation" class="mt-4 p-3 bg-surface-100 border border-surface-200 rounded-lg">
           <div class="text-sm font-medium text-surface-800 mb-2">
-            {{ $t('Photos à proximité de :place', { place: selectedLocation.name }) }}
+            {{ $t('Albums à proximité de :place', { place: selectedLocation.name }) }}
           </div>
           <button
             @click="searchNearby"
@@ -448,12 +448,8 @@ const activeFilterCount = computed(() =>
   + (selectedLocation.value ? 1 : 0));
 
 // Compteur du panneau : médias (et albums) placés sur la carte.
-const geolocatedCountLabel = computed(() => (geolocatedAlbums.value.length
-  ? t(':media · :albums géolocalisés', {
-    media: tc(':count média|:count médias', geolocatedMedia.value.length),
-    albums: tc(':count album|:count albums', geolocatedAlbums.value.length),
-  })
-  : tc(':count média géolocalisé|:count médias géolocalisés', geolocatedMedia.value.length)));
+// Seuls les albums sont sur la carte (les photos seules n'y figurent plus).
+const geolocatedCountLabel = computed(() => tc(':count album géolocalisé|:count albums géolocalisés', geolocatedAlbums.value.length));
 
 // Initialize map
 onMounted(async () => {
@@ -977,8 +973,8 @@ async function searchNearby() {
     });
 
     if (id !== markersRequest || !map) return;
-    geolocatedMedia.value = response.data;
-    geolocatedAlbums.value = [];
+    geolocatedMedia.value = [];
+    geolocatedAlbums.value = response.data.albums || [];
     updateMarkers();
     // Téléphone : on referme le tiroir pour montrer le résultat sur la carte.
     if (isMobile()) filtersOpen.value = false;

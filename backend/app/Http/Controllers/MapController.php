@@ -40,64 +40,53 @@ class MapController extends Controller
     }
 
     /**
-     * Get all media with geolocation data.
+     * Carte des photos : seulement les ALBUMS géolocalisés (choix 17/12/2026 :
+     * les photos seules ne s'affichent plus). Les filtres (type, recherche,
+     * tags) gardent les albums dont une photo géolocalisée correspond.
      */
     public function getGeolocatedMedia(Request $request)
     {
         $filters = $request->only(['type', 'search', 'tags']);
 
-        $hasGeo = fn ($q) => $q->whereNotNull('latitude')->whereNotNull('longitude');
-
-        // Médias géolocalisés HORS album : ils restent des marqueurs média.
-        // Ceux appartenant à un album sont représentés par le marqueur d'album
-        // (cliquer mène alors à l'album, pas à la photo). Seulement ceux du
-        // cercle sélectionné (famille ou bande), comme le reste de l'appli.
-        $query = Media::with(['user', 'tags', 'metadata', 'conversions'])
-            ->inContext(auth()->user())
-            ->whereDoesntHave('albums')
-            ->whereHas('metadata', $hasGeo)
-            ->orderBy('taken_at', 'desc');
-
-        // Apply filters
-        if (isset($filters['type'])) {
-            $query->where('type', $filters['type']);
-        }
-
-        if (isset($filters['search'])) {
-            $query->whereUnaccentLike(['original_name', 'title'], $filters['search']);
-        }
-
-        if (isset($filters['tags']) && !empty($filters['tags'])) {
-            $tagIds = is_array($filters['tags']) ? $filters['tags'] : [$filters['tags']];
-            $query->whereHas('tags', function ($q) use ($tagIds) {
-                $q->whereIn('tags.id', $tagIds);
-            });
-        }
-
-        $media = $query->get()->map(fn ($item) => [
-            'id' => $item->id,
-            'type' => $item->type,
-            'original_name' => $item->original_name,
-            'taken_at' => $item->taken_at,
-            'taken_at_precision' => $item->taken_at_precision,
-            'latitude' => $item->metadata->latitude,
-            'longitude' => $item->metadata->longitude,
-            'altitude' => $item->metadata->altitude,
-            'thumbnail_url' => $this->thumbnailUrl($item),
-            'tags' => $item->tags,
+        return response()->json([
+            'media' => [],
+            'albums' => $this->geolocatedAlbums($filters),
         ]);
+    }
 
-        // Albums géolocalisés (au moins un média avec coordonnées) : un seul
-        // marqueur par album, positionné sur son premier média géolocalisé.
-        $albums = Album::query()
+    /**
+     * Albums du cercle courant ayant au moins une photo géolocalisée (qui
+     * correspond aux filtres, et proche du point donné s'il y en a un) : un
+     * marqueur par album, sur sa photo géolocalisée la plus récente.
+     */
+    private function geolocatedAlbums(array $filters, ?array $near = null)
+    {
+        $search = trim((string) ($filters['search'] ?? ''));
+        $tagIds = isset($filters['tags']) ? (array) $filters['tags'] : [];
+        $geo = function ($q) use ($filters, $search, $tagIds, $near) {
+            $q->whereHas('metadata', function ($m) use ($near) {
+                $m->whereNotNull('latitude')->whereNotNull('longitude');
+                if ($near) {
+                    $m->whereRaw('(6371 * acos(least(1, cos(radians(?)) * cos(radians(latitude)) * cos(radians(longitude) - radians(?)) + sin(radians(?)) * sin(radians(latitude))))) <= ?',
+                        [$near[0], $near[1], $near[0], $near[2]]);
+                }
+            });
+            if (! empty($filters['type'])) {
+                $q->where('type', $filters['type']);
+            }
+            if ($tagIds) {
+                $q->whereHas('tags', fn ($t) => $t->whereIn('tags.id', $tagIds));
+            }
+        };
+
+        return Album::query()
             ->accessibleBy(auth()->user())
             ->inContext(auth()->user())
-            ->whereHas('media', fn ($q) => $q->whereHas('metadata', $hasGeo))
-            ->with(['media' => function ($q) use ($hasGeo) {
-                $q->whereHas('metadata', $hasGeo)
-                  ->with(['metadata', 'conversions'])
-                  ->orderBy('taken_at', 'desc');
-            }])
+            ->whereHas('media', $geo)
+            // Recherche : nom de l'album, ou titre / nom de fichier d'une de ses photos.
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->whereUnaccentLike('albums.name', $search)
+                ->orWhereHas('media', fn ($m) => $m->whereUnaccentLike(['media.original_name', 'media.title'], $search))))
+            ->with(['media' => fn ($q) => $q->where($geo)->with(['metadata', 'conversions'])->orderBy('taken_at', 'desc')])
             ->get()
             ->map(function ($album) {
                 $first = $album->media->first();
@@ -116,11 +105,6 @@ class MapController extends Controller
             })
             ->filter()
             ->values();
-
-        return response()->json([
-            'media' => $media,
-            'albums' => $albums,
-        ]);
     }
 
     /**
@@ -430,48 +414,18 @@ class MapController extends Controller
     }
 
     /**
-     * Get media near a specific location.
+     * Albums dont une photo a été prise près d'un lieu (« Rechercher à proximité »).
      */
     public function getNearbyMedia(Request $request)
     {
         $validated = $request->validate([
             'latitude' => 'required|numeric|between:-90,90',
             'longitude' => 'required|numeric|between:-180,180',
-            'radius' => 'nullable|numeric|min:0.1|max:100', // radius in kilometers
+            'radius' => 'nullable|numeric|min:0.1|max:100', // en kilomètres
         ]);
 
-        $lat = $validated['latitude'];
-        $lon = $validated['longitude'];
-        $radius = $validated['radius'] ?? 5; // default 5km
-
-        // Haversine formula to calculate distance
-        $media = Media::with(['user', 'tags', 'metadata', 'conversions'])
-            ->inContext(auth()->user())
-            ->whereHas('metadata', function ($q) use ($lat, $lon, $radius) {
-                $q->whereNotNull('latitude')
-                  ->whereNotNull('longitude')
-                  ->whereRaw("
-                    (6371 * acos(
-                        cos(radians(?)) * cos(radians(latitude)) *
-                        cos(radians(longitude) - radians(?)) +
-                        sin(radians(?)) * sin(radians(latitude))
-                    )) <= ?
-                ", [$lat, $lon, $lat, $radius]);
-            })
-            ->orderBy('taken_at', 'desc')
-            ->get()
-            ->map(fn ($item) => [
-                'id' => $item->id,
-                'type' => $item->type,
-                'original_name' => $item->original_name,
-                'taken_at' => $item->taken_at,
-            'taken_at_precision' => $item->taken_at_precision,
-                'latitude' => $item->metadata->latitude,
-                'longitude' => $item->metadata->longitude,
-                'thumbnail_url' => $this->thumbnailUrl($item),
-                'tags' => $item->tags,
-            ]);
-
-        return response()->json($media);
+        return response()->json(['albums' => $this->geolocatedAlbums([], [
+            (float) $validated['latitude'], (float) $validated['longitude'], (float) ($validated['radius'] ?? 5),
+        ])]);
     }
 }
