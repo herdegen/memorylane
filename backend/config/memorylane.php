@@ -71,7 +71,7 @@ return [
         // Visages fiables minimum pour qu'une personne ait un centre.
         'min_faces' => 3,
         // Distance maximale entre deux centres pour parler de ressemblance.
-        'max_distance' => (float) env('LOOKALIKE_MAX_DISTANCE', 1.18),
+        'max_distance' => (float) env('LOOKALIKE_MAX_DISTANCE', 1.2),
         // Sosies montrés pour la personne du jour.
         'count' => 3,
     ],
