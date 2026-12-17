@@ -61,6 +61,21 @@ return [
         ],
     ],
 
+    // « Qui ressemble à qui ? » (accueil) : chaque jour, une personne de la
+    // famille et ceux qui lui ressemblent le plus, d'après le CENTRE de ses
+    // visages identifiés (moyenne des empreintes InsightFace normées). Mesuré
+    // sur nos photos (2026-12) : frères, sœurs, parents/enfants ≈ 1,03 à
+    // 1,15 entre centres ; personnes sans lien ≈ 1,25 et plus.
+    'lookalike' => [
+        'enabled' => (bool) env('LOOKALIKE_ENABLED', false),
+        // Visages fiables minimum pour qu'une personne ait un centre.
+        'min_faces' => 3,
+        // Distance maximale entre deux centres pour parler de ressemblance.
+        'max_distance' => (float) env('LOOKALIKE_MAX_DISTANCE', 1.18),
+        // Sosies montrés pour la personne du jour.
+        'count' => 3,
+    ],
+
     // Lecture automatique du texte des photos (Tesseract) : classe les
     // documents (lettres tapées, journaux, actes imprimés) et propose leur texte.
     'documents' => [
