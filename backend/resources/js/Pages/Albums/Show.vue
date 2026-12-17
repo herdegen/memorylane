@@ -948,7 +948,10 @@ const removeSelectedMedia = async () => {
 
   const ok = await confirm({
     title: t("Retirer de l'album"),
-    message: tc("Retirer :count média de l'album ? Les médias ne seront pas supprimés.|Retirer :count médias de l'album ? Les médias ne seront pas supprimés.", ids.length),
+    message: props.album.is_smart
+      // Album intelligent : la photo retirée ne revient pas avec le recalcul.
+      ? tc("Retirer :count média de l'album ? Il ne sera pas supprimé et ne reviendra pas automatiquement.|Retirer :count médias de l'album ? Ils ne seront pas supprimés et ne reviendront pas automatiquement.", ids.length)
+      : tc("Retirer :count média de l'album ? Les médias ne seront pas supprimés.|Retirer :count médias de l'album ? Les médias ne seront pas supprimés.", ids.length),
     confirmLabel: t('Retirer'),
     danger: true,
   });

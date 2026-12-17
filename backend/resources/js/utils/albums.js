@@ -5,14 +5,14 @@ import axios from 'axios';
 
 const JSON_HEADERS = { headers: { Accept: 'application/json' } };
 
-// Albums où l'utilisateur peut ajouter manuellement des médias : les siens et
-// non intelligents (les albums intelligents se remplissent via leurs règles).
+// Albums où l'utilisateur peut ajouter manuellement des médias : les siens,
+// intelligents compris (un ajout à la main y reste, le recalcul n'y touche pas).
 // Avec `circleId`, seuls les albums de ce cercle et ceux partagés avec aucun
 // cercle (privés) sont proposés : un album d'un autre cercle n'a rien à faire
 // dans un envoi fait depuis celui-ci.
 export async function fetchOwnedAlbums({ circleId = null } = {}) {
   const { data } = await axios.get('/albums', JSON_HEADERS);
-  return (data || []).filter((a) => a.is_owner && !a.is_smart
+  return (data || []).filter((a) => a.is_owner
     && (!circleId || !a.household_ids?.length || a.household_ids.includes(circleId)));
 }
 

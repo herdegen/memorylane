@@ -221,7 +221,7 @@ class Media extends Model
     public function albums()
     {
         return $this->belongsToMany(Album::class, 'album_media')
-            ->withPivot('order')
+            ->withPivot('order', 'added_by_rules')
             ->withTimestamps();
     }
 

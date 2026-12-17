@@ -47,12 +47,101 @@ class AlbumController extends Controller
             'theme' => ['nullable', 'string', \Illuminate\Validation\Rule::in(Album::THEMES)],
             'cover_media_id' => 'nullable|uuid|exists:media,id',
             'is_smart' => 'boolean',
-            'smart_rules' => 'nullable|required_if:is_smart,true|array',
+            'smart_rules' => 'nullable|array',
+            ...$this->smartRuleRules(),
+        ];
+    }
+
+    /** Validation des critères d'un album intelligent (ancien person_id compris). */
+    protected function smartRuleRules(): array
+    {
+        return [
             'smart_rules.person_id' => ['nullable', 'uuid', new VisiblePerson],
+            // Plusieurs personnes : toutes ensemble sur la photo.
+            'smart_rules.person_ids' => 'nullable|array|max:10',
+            'smart_rules.person_ids.*' => ['uuid', new VisiblePerson],
             'smart_rules.tag_id' => 'nullable|integer|exists:tags,id',
             'smart_rules.year' => 'nullable|integer|min:1800|max:2200',
+            'smart_rules.year_from' => 'nullable|integer|min:1800|max:2200',
+            'smart_rules.year_to' => 'nullable|integer|min:1800|max:2200',
             'smart_rules.type' => 'nullable|in:photo,video,document',
         ];
+    }
+
+    /**
+     * Valide un formulaire d'album : un album intelligent sans aucun critère
+     * est refusé (il prendrait TOUTES les photos du propriétaire), et une
+     * période doit aller dans le bon sens.
+     */
+    protected function validateAlbum(Request $request, array $rules, ?Album $album = null): array
+    {
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), $rules);
+
+        $validator->after(function ($validator) use ($request, $album) {
+            $isSmart = $request->has('is_smart') ? $request->boolean('is_smart') : (bool) $album?->is_smart;
+            $smartRules = $request->has('smart_rules') ? $request->input('smart_rules') : $album?->smart_rules;
+            $smartRules = is_array($smartRules) ? $smartRules : [];
+
+            if ($isSmart && ! SmartAlbumService::hasCriteria($smartRules)) {
+                $validator->errors()->add('smart_rules', __('Choisissez au moins un critère : une personne, un tag, une année, une période ou un type.'));
+            }
+
+            $from = $smartRules['year_from'] ?? null;
+            $to = $smartRules['year_to'] ?? null;
+            if (is_numeric($from) && is_numeric($to) && (int) $to < (int) $from) {
+                $validator->errors()->add('smart_rules.year_to', __('L’année de fin doit venir après l’année de début.'));
+            }
+        });
+
+        $validated = $validator->validate();
+
+        // Règles rangées sous leur forme canonique ; un album ordinaire n'en garde pas.
+        if (array_key_exists('is_smart', $validated) || array_key_exists('smart_rules', $validated)) {
+            $isSmart = (bool) ($validated['is_smart'] ?? $album?->is_smart);
+            $validated['smart_rules'] = $isSmart
+                ? SmartAlbumService::normalizeRules($validated['smart_rules'] ?? $album?->smart_rules)
+                : null;
+        }
+
+        return $validated;
+    }
+
+    /**
+     * Aperçu d'un album intelligent avant d'enregistrer : combien de médias il
+     * contiendrait avec ces critères (album existant : avec son public, ses
+     * ajouts à la main et ses photos retirées).
+     */
+    public function smartPreview(Request $request)
+    {
+        $validated = $request->validate([
+            'album_id' => 'nullable|uuid',
+            'smart_rules' => 'nullable|array',
+            ...$this->smartRuleRules(),
+        ]);
+
+        $album = null;
+        if (! empty($validated['album_id'])) {
+            $album = Album::findOrFail($validated['album_id']);
+            Gate::authorize('update', $album);
+        }
+
+        return response()->json(
+            $this->smartAlbumService->preview($validated['smart_rules'] ?? [], $request->user(), $album)
+        );
+    }
+
+    /** Les photos retirées à la main d'un album intelligent peuvent revenir. */
+    public function clearSmartExclusions(Album $album)
+    {
+        Gate::authorize('update', $album);
+
+        $count = DB::table('album_smart_exclusions')->where('album_id', $album->id)->delete();
+        $this->smartAlbumService->refresh($album);
+
+        return response()->json([
+            'message' => trans_choice(':count média retiré à la main peut revenir.|:count médias retirés à la main peuvent revenir.', $count),
+            'count' => $count,
+        ]);
     }
 
     public function index(Request $request)
@@ -97,7 +186,7 @@ class AlbumController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate($this->albumRules() + [
+        $validated = $this->validateAlbum($request, $this->albumRules() + [
             // Création « album à partir d'une sélection » : IDs de médias à
             // attacher directement (galerie ou fin d'upload). Optionnel.
             'media_ids' => 'nullable|array|max:5000',
@@ -211,6 +300,11 @@ class AlbumController extends Controller
         // Album à thème : ce que la page met en avant avant toutes les photos.
         $album->highlights = app(\App\Services\AlbumHighlights::class)->for($album, $request->user());
         $album->can_edit = Gate::allows('update', $album);
+        // Album intelligent : photos retirées à la main, qui ne reviennent pas
+        // (le formulaire propose de les laisser revenir).
+        $album->smart_excluded_count = ($album->is_smart && $album->can_edit)
+            ? DB::table('album_smart_exclusions')->where('album_id', $album->id)->count()
+            : 0;
 
         if ($request->wantsJson()) {
             return response()->json($album);
@@ -230,18 +324,33 @@ class AlbumController extends Controller
     {
         Gate::authorize('update', $album);
 
-        $validated = $request->validate($this->albumRules());
+        $validated = $this->validateAlbum($request, $this->albumRules() + [
+            // L'album cesse d'être intelligent : garder ses photos ajoutées
+            // automatiquement (elles deviennent ordinaires) ou les retirer.
+            'smart_removal' => 'nullable|in:keep,remove',
+        ], $album);
         if (! empty($validated['cover_media_id']) && $validated['cover_media_id'] !== $album->cover_media_id) {
             $this->ensureMediaAccessible([$validated['cover_media_id']]);
         }
 
+        $removeAutomatic = ($validated['smart_removal'] ?? 'keep') === 'remove';
+        unset($validated['smart_removal']);
+        $wasSmart = $album->is_smart;
+
         $album->update($validated);
 
-        // Les règles ont pu changer : on recalcule le contenu
-        $this->smartAlbumService->refresh($album->fresh());
+        $message = __('Album modifie avec succes');
+        if ($wasSmart && ! $album->is_smart) {
+            $removed = $this->smartAlbumService->leaveSmart($album, $removeAutomatic);
+            if ($removed > 0) {
+                $message = trans_choice('Album mis à jour : :count média ajouté automatiquement a été retiré.|Album mis à jour : :count médias ajoutés automatiquement ont été retirés.', $removed);
+            }
+        } else {
+            // Les règles ont pu changer : on recalcule le contenu
+            $this->smartAlbumService->refresh($album->fresh());
+        }
 
         // Date de l'album changée : ses photos sans date suivent.
-        $message = __('Album modifie avec succes');
         if ($album->wasChanged('date')) {
             $dated = app(AlbumDating::class)->applyAlbum($album->fresh());
             if ($dated > 0) {
@@ -330,6 +439,15 @@ class AlbumController extends Controller
         // l'attache groupée en une seule insertion.
         $existing = $album->media()->whereIn('media.id', $mediaIds)->pluck('media.id')->all();
 
+        // Ajout à la main : lève une éventuelle exclusion (photo retirée d'un
+        // album intelligent) et fait d'une photo venue des règles un ajout
+        // manuel — le recalcul ne la retirera plus.
+        DB::table('album_smart_exclusions')->where('album_id', $album->id)->whereIn('media_id', $mediaIds)->delete();
+        if ($existing !== []) {
+            DB::table('album_media')->where('album_id', $album->id)->whereIn('media_id', $existing)
+                ->where('added_by_rules', true)->update(['added_by_rules' => false]);
+        }
+
         $order = $maxOrder;
         $toAttach = collect(array_unique($mediaIds))
             ->diff($existing)
@@ -366,6 +484,19 @@ class AlbumController extends Controller
                 ->all();
 
             abort_if(empty($ids), 403, __('Vous ne pouvez retirer que les médias que vous avez ajoutés.'));
+        }
+
+        // Album intelligent : une photo retirée l'est pour de bon, le
+        // recalcul ne la remet pas (un ajout à la main lève l'exclusion).
+        if ($album->is_smart) {
+            $now = now();
+            $present = DB::table('album_media')->where('album_id', $album->id)->whereIn('media_id', $ids)->pluck('media_id');
+            DB::table('album_smart_exclusions')->insertOrIgnore($present->map(fn ($id) => [
+                'album_id' => $album->id,
+                'media_id' => $id,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ])->all());
         }
 
         $album->media()->detach($ids);

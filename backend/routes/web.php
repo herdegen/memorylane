@@ -333,6 +333,8 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
     Route::prefix('albums')->name('albums.')->group(function () {
         Route::get('/', [AlbumController::class, 'index'])->name('index');
         Route::post('/', [AlbumController::class, 'store'])->name('store');
+        // Album intelligent : aperçu du nombre de médias avant d'enregistrer.
+        Route::get('/smart-preview', [AlbumController::class, 'smartPreview'])->name('smartPreview');
         Route::get('/{album}', [AlbumController::class, 'show'])->name('show');
         Route::put('/{album}', [AlbumController::class, 'update'])->name('update');
         Route::delete('/{album}', [AlbumController::class, 'destroy'])->name('destroy');
@@ -340,6 +342,8 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         // Media management
         Route::post('/{album}/media', [AlbumController::class, 'addMedia'])->name('addMedia');
         Route::delete('/{album}/media', [AlbumController::class, 'removeMedia'])->name('removeMedia');
+        // Album intelligent : les photos retirées à la main peuvent revenir.
+        Route::delete('/{album}/smart-exclusions', [AlbumController::class, 'clearSmartExclusions'])->name('smartExclusions.clear');
         Route::post('/{album}/geolocate', [AlbumController::class, 'geolocate'])->name('geolocate');
         Route::post('/{album}/cover', [AlbumController::class, 'setCover'])->name('setCover');
         Route::post('/{album}/pin', [AlbumController::class, 'pin'])->name('pin');

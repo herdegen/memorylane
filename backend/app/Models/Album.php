@@ -108,7 +108,7 @@ class Album extends Model
         // d'upload). Le champ pivot `order` (réordonnancement manuel) est
         // conservé mais n'est plus le tri par défaut.
         return $this->belongsToMany(Media::class, 'album_media')
-            ->withPivot('order', 'pin_order')
+            ->withPivot('order', 'pin_order', 'added_by_rules')
             ->withTimestamps()
             ->orderByRaw('album_media.pin_order IS NULL, album_media.pin_order, COALESCE(media.taken_at, media.uploaded_at) ASC');
     }
