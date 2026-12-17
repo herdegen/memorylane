@@ -3694,5 +3694,13 @@
     "Invitation annulée : le lien envoyé ne fonctionne plus.": "Einladung zurückgezogen: Der gesendete Link funktioniert nicht mehr.",
     "Annuler l’invitation": "Einladung zurückziehen",
     "Annuler l’invitation ?": "Einladung zurückziehen?",
-    "Le lien envoyé ne fonctionnera plus. Vous pourrez ensuite inviter la bonne personne.": "Der gesendete Link funktioniert dann nicht mehr. Anschließend können Sie die richtige Person einladen."
+    "Le lien envoyé ne fonctionnera plus. Vous pourrez ensuite inviter la bonne personne.": "Der gesendete Link funktioniert dann nicht mehr. Anschließend können Sie die richtige Person einladen.",
+    "Qui ressemble à qui ?": "Wer sieht wem ähnlich?",
+    ":name ressemble à…": ":name sieht ähnlich aus wie…",
+    "Très ressemblant": "Sehr ähnlich",
+    "Ressemblant": "Ähnlich",
+    "Un air de famille": "Eine Familienähnlichkeit",
+    ":relation de :name": ":relation von :name",
+    "Pour le jeu : d’après les visages reconnus sur vos photos.": "Nur zum Spaß: nach den auf den Fotos erkannten Gesichtern.",
+    ":relation d’:name": ":relation von :name"
 }

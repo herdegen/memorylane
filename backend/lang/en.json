@@ -3690,5 +3690,13 @@
     "Invitation annulée : le lien envoyé ne fonctionne plus.": "Invitation cancelled: the link that was sent no longer works.",
     "Annuler l’invitation": "Cancel the invitation",
     "Annuler l’invitation ?": "Cancel the invitation?",
-    "Le lien envoyé ne fonctionnera plus. Vous pourrez ensuite inviter la bonne personne.": "The link that was sent will stop working. You can then invite the right person."
+    "Le lien envoyé ne fonctionnera plus. Vous pourrez ensuite inviter la bonne personne.": "The link that was sent will stop working. You can then invite the right person.",
+    "Qui ressemble à qui ?": "Who looks like whom?",
+    ":name ressemble à…": ":name looks like…",
+    "Très ressemblant": "Striking resemblance",
+    "Ressemblant": "Strong resemblance",
+    "Un air de famille": "A family likeness",
+    ":relation de :name": ":name's :relation",
+    "Pour le jeu : d’après les visages reconnus sur vos photos.": "Just for fun: based on the faces recognised in your photos.",
+    ":relation d’:name": ":name's :relation"
 }

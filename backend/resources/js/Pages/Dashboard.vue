@@ -172,6 +172,9 @@
           </div>
         </Link>
 
+        <!-- ============ Qui ressemble à qui ? (réglage LOOKALIKE_ENABLED) ============ -->
+        <LookalikeCard v-if="lookalikeEnabled" />
+
         <!-- ============ Quêtes : complétez la mémoire familiale (téléphone : en premier) ============ -->
         <QuestCard data-tour="quests" class="order-first sm:order-none" />
 
@@ -295,6 +298,7 @@ import CircleInvitationsCard from '@/Components/CircleInvitationsCard.vue';
 import SelfTagsCard from '@/Components/SelfTagsCard.vue';
 import FichePendingCard from '@/Components/FichePendingCard.vue';
 import SharedPeopleCard from '@/Components/SharedPeopleCard.vue';
+import LookalikeCard from '@/Components/LookalikeCard.vue';
 import { useAuth } from '@/Composables/useAuth';
 import { useCircle } from '@/Composables/useCircle';
 import { conversionUrl, slideUrl, thumbnailUrl } from '@/utils/media';
@@ -325,6 +329,11 @@ const props = defineProps({
   showGuide: {
     type: Boolean,
     default: true,
+  },
+  // « Qui ressemble à qui ? » : la carte charge elle-même son contenu.
+  lookalikeEnabled: {
+    type: Boolean,
+    default: false,
   },
   circleInvitations: {
     type: Array,

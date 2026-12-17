@@ -161,6 +161,8 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/dashboard/hide-guide', [DashboardController::class, 'hideGuide'])->name('dashboard.hideGuide');
+    // « Qui ressemble à qui ? » (carte de l'accueil, chargée à part)
+    Route::get('/dashboard/lookalike', [DashboardController::class, 'lookalike'])->name('dashboard.lookalike');
     // Récaps : « Prénom au fil des ans »…
     Route::get('/recaps', [\App\Http\Controllers\RecapController::class, 'index'])->name('recaps.index');
     Route::get('/recaps/years/{person}', [\App\Http\Controllers\RecapController::class, 'years'])->name('recaps.years');
