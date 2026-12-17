@@ -346,6 +346,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import MediaGrid from '@/Components/MediaGrid.vue';
 import MediaFilters from '@/Components/MediaFilters.vue';
+import { mediaFilterParams } from '@/utils/mediaFilterParams';
 import AddToAlbumModal from '@/Components/AddToAlbumModal.vue';
 import ShareToHouseholdModal from '@/Components/ShareToHouseholdModal.vue';
 import BranchShareModal from '@/Components/BranchShareModal.vue';
@@ -530,14 +531,8 @@ const buildQuery = (extra = {}) => {
   const query = {
     type: currentFilter.value === 'all' ? undefined : currentFilter.value,
     search: searchQuery.value || undefined,
-    tags: selectedTags.value.length > 0 ? selectedTags.value : undefined,
-    sort: filterState.sort !== 'recent' ? filterState.sort : undefined,
-    year_from: filterState.undated ? undefined : filterState.yearFrom || undefined,
-    year_to: filterState.undated ? undefined : filterState.yearTo || undefined,
-    undated: filterState.undated ? 1 : undefined,
-    people: filterState.people.length > 0 ? filterState.people : undefined,
-    people_mode: filterState.peopleMode || undefined,
-    no_album: filterState.noAlbum ? 1 : undefined,
+    // Filtres de la barre (communs avec « Ajouter des médias » d'un album).
+    ...mediaFilterParams({ ...filterState, tags: selectedTags.value }),
   };
 
   if (currentFilter.value === 'video') {

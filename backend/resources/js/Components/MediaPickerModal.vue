@@ -264,6 +264,7 @@ import axios from 'axios';
 import BaseModal from '@/Components/BaseModal.vue';
 import MediaUploader from '@/Components/MediaUploader.vue';
 import MediaFilters from '@/Components/MediaFilters.vue';
+import { mediaFilterParams } from '@/utils/mediaFilterParams';
 import { thumbnailUrl } from '@/utils/media';
 import { t } from '@/i18n';
 
@@ -323,13 +324,8 @@ const options = ref({});
 const params = () => ({
   type: type.value === 'all' ? undefined : type.value,
   search: search.value.trim() || undefined,
-  no_album: filterState.noAlbum ? 1 : undefined,
-  sort: filterState.sort,
-  year_from: filterState.undated ? undefined : filterState.yearFrom || undefined,
-  year_to: filterState.undated ? undefined : filterState.yearTo || undefined,
-  undated: filterState.undated ? 1 : undefined,
-  people: filterState.people.length ? filterState.people : undefined,
-  people_mode: filterState.peopleMode || undefined,
+  // Filtres de la barre : mêmes paramètres que « Mes photos ».
+  ...mediaFilterParams(filterState),
 });
 
 // Nouveau filtre : on repart de la première page (la sélection est gardée).
