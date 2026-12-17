@@ -98,7 +98,8 @@ class LifeEventController extends Controller
         // « supprimer les moments ».
         $user = auth()->user();
         abort_unless(
-            $user !== null && ($user->hasPermission('events.delete') || $lifeEvent->user_id === $user->id || $lifeEvent->person?->user_id === $user->id),
+            $user !== null && ($user->isAdmin() || ($user->hasPermission('events.delete') && $lifeEvent->person?->isInFamilyOf($user))
+                || $lifeEvent->user_id === $user->id || $lifeEvent->person?->user_id === $user->id),
             403
         );
         $this->authorizeSharedEvent($user, $lifeEvent);

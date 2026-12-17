@@ -434,6 +434,18 @@ class Person extends Model
             && array_intersect($linked->familyCircleIds(), $viewer->familyCircleIds()) !== [];
     }
 
+    /** La fiche est-elle dans l'une des familles (cercles famille) de ce compte ? */
+    public function isInFamilyOf(User $user): bool
+    {
+        return $this->circles()->whereIn('households.id', $user->familyCircleIds())->exists();
+    }
+
+    /** Une fiche partagée entre plusieurs familles (fiche commune) ? */
+    public function isSharedBetweenFamilies(): bool
+    {
+        return $this->circles()->where('kind', Household::KIND_FAMILY)->count() > 1;
+    }
+
     /**
      * Ce compte peut-il rattacher la fiche à un autre cercle ? Qui la voit y
      * garderait accès même exclu du sien : réservé à l'admin, au créateur de

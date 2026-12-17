@@ -16,7 +16,7 @@ class EditAlbum extends EditRecord
     {
         return [
             DeleteAction::make(),
-            ForceDeleteAction::make(),
+            ForceDeleteAction::make()->visible(fn () => (bool) auth()->user()?->isAdmin()),
             RestoreAction::make(),
         ];
     }

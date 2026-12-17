@@ -85,7 +85,7 @@ class PersonChangeResource extends Resource
             ->filters([
                 SelectFilter::make('user_id')
                     ->label('Par')
-                    ->relationship('user', 'name'),
+                    ->relationship('user', 'name', fn (Builder $query) => $query->when(static::scopedUser(), fn ($u, $user) => $u->visibleTo($user))),
                 SelectFilter::make('action')
                     ->label('Action')
                     ->options(PersonChange::ACTION_LABELS),
@@ -101,7 +101,7 @@ class PersonChangeResource extends Resource
                     ->label('Annuler')
                     ->icon('heroicon-o-arrow-uturn-left')
                     ->color('warning')
-                    ->visible(fn (PersonChange $record) => $record->isRevertible())
+                    ->visible(fn (PersonChange $record) => $record->isRevertible() && static::canRevert($record))
                     ->requiresConfirmation()
                     ->modalHeading('Annuler cette modification ?')
                     ->modalDescription(fn (PersonChange $record) => match ($record->action) {
@@ -115,6 +115,22 @@ class PersonChangeResource extends Resource
                         Notification::make()->title('Modification annulée')->success()->send();
                     }),
             ]);
+    }
+
+    /**
+     * Rôle paramétrable : annuler sur les fiches de SES familles ; annuler une
+     * création supprime la fiche, donc jamais pour une fiche commune.
+     */
+    protected static function canRevert(PersonChange $record): bool
+    {
+        $user = static::scopedUser();
+        if (! $user) {
+            return true;
+        }
+        $person = $record->person;
+
+        return $person !== null && $person->isInFamilyOf($user)
+            && ($record->action !== 'created' || ($user->hasPermission('people.delete') && ! $person->isSharedBetweenFamilies()));
     }
 
     public static function getPages(): array

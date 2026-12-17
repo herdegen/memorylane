@@ -247,4 +247,86 @@ class RolesTest extends TestCase
             ->assertCanSeeTableRecords(Invitation::where('invited_by', $this->annick->id)->get())
             ->assertCanNotSeeTableRecords(Invitation::where('invited_by', $this->admin->id)->get());
     }
+
+    // ── Audit de sécurité des rôles (2026-12-17) ────────────────────────
+
+    public function test_corriger_l_invitation_d_un_admin_ne_permet_pas_de_prendre_le_compte(): void
+    {
+        $this->family->update(['invite_policy' => 'everyone']);
+        $target = $this->person($this->family, $this->admin, 'Élodie');
+        $dormant = User::factory()->create(['email' => 'elodie@example.fr', 'person_id' => $target->id, 'email_verified_at' => null, 'preferences' => null]);
+        $this->family->members()->attach($dormant->id);
+        $invitation = Invitation::create(['email' => 'elodie@example.fr', 'person_id' => $target->id, 'household_id' => $this->family->id, 'invited_by' => $this->admin->id]);
+        $invitation->forceFill(['token_hash' => 'x', 'expires_at' => now()->addDays(3)])->save();
+
+        $this->actingAs($this->annick)->patchJson("/people/{$target->id}/invite", ['email' => 'pirate@example.fr'])->assertOk();
+        $invitation->refresh();
+        $this->assertSame($this->annick->id, $invitation->invited_by, 'corrigée : elle devient la sienne');
+
+        $new = app(\App\Services\InvitationService::class)->accept($invitation, ['name' => 'Pirate', 'password' => 'un-mot-de-passe']);
+        $this->assertNotSame($dormant->id, $new->id);
+        $this->assertSame('elodie@example.fr', $dormant->fresh()->email);
+    }
+
+    public function test_reglages_et_suppressions_definitives_restent_a_l_admin(): void
+    {
+        $this->actingAs($this->annick);
+        Livewire::test(\App\Filament\Resources\InvitationResource\Pages\ListInvitations::class)->assertActionHidden('welcomeHousehold');
+        Livewire::test(\App\Filament\Resources\SimilarMediaResource\Pages\ListSimilarMedia::class)->assertActionHidden('recluster');
+        Livewire::test(\App\Filament\Resources\DuplicateFaceResource\Pages\ListDuplicateFaces::class)->assertActionHidden('applyClear');
+        $photo = Media::factory()->create(['user_id' => $this->annick->id]);
+        $photo->delete();
+        Livewire::test(\App\Filament\Resources\MediaResource\Pages\EditMedia::class, ['record' => $photo->id])->assertActionHidden('forceDelete');
+        $album = \App\Models\Album::factory()->create(['user_id' => $this->annick->id]);
+        Livewire::test(\App\Filament\Resources\AlbumResource\Pages\EditAlbum::class, ['record' => $album->id])->assertActionHidden('forceDelete');
+    }
+
+    public function test_corbeille_des_doublons_seulement_sur_ses_photos(): void
+    {
+        $shared = Media::factory()->count(2)->create(['user_id' => $this->admin->id, 'type' => 'photo', 'content_hash' => str_repeat('c', 64)]);
+        $this->family->media()->attach($shared->pluck('id'), ['added_by' => $this->admin->id]);
+
+        $this->actingAs($this->annick);
+        Livewire::test(\App\Filament\Resources\DuplicateResource\Pages\ListDuplicates::class)
+            ->callTableBulkAction('trash', $shared)->callTableBulkAction('keepBest', $shared);
+        $this->assertSame(0, Media::onlyTrashed()->count());
+    }
+
+    public function test_visages_jamais_une_fiche_invisible(): void
+    {
+        $hidden = $this->person($this->other, $this->zoe, 'Inconnu de Zoé');
+        $this->actingAs($this->annick);
+        $page = Livewire::withQueryParams(['filters' => ['person' => ['value' => $hidden->id]]])
+            ->test(\App\Filament\Resources\PersonFaceResource\Pages\ListPersonFaces::class);
+        $page->assertDontSee('Inconnu de Zoé');
+    }
+
+    public function test_droits_de_suppression_limites_a_ses_familles_et_a_ce_qu_elle_voit(): void
+    {
+        // Fiche d'une autre famille, vue par un cercle d'amis commun.
+        $friends = Household::factory()->create(['kind' => 'friends', 'created_by' => $this->zoe->id]);
+        $friends->members()->attach([$this->zoe->id, $this->annick->id]);
+        $zoeFiche = $this->person($this->other, $this->zoe, 'Zoé');
+        $zoeFiche->circles()->attach($friends->id);
+        $this->actingAs($this->annick)->get("/people/{$zoeFiche->id}")->assertOk();
+        $this->deleteJson("/people/{$zoeFiche->id}")->assertForbidden();
+        $event = LifeEvent::create(['person_id' => $zoeFiche->id, 'user_id' => $this->zoe->id, 'type' => 'job', 'title' => 'Métier', 'event_date' => '1990-01-01']);
+        $this->deleteJson("/life-events/{$event->id}")->assertForbidden();
+
+        // Tag posé seulement sur une photo privée d'un autre compte.
+        $tag = Tag::create(['name' => 'secret']);
+        $tag->media()->attach(Media::factory()->create(['user_id' => $this->zoe->id])->id);
+        $this->putJson("/tags/{$tag->id}", ['name' => 'x'])->assertForbidden();
+        $this->deleteJson("/tags/{$tag->id}")->assertForbidden();
+    }
+
+    public function test_elle_choisit_les_co_auteurs_mais_ne_s_ajoute_pas_elle_meme(): void
+    {
+        $story = $this->story($this->fiche, $this->bruno);
+        $request = new \Illuminate\Http\Request;
+        $method = new \ReflectionMethod(\App\Http\Controllers\StoryController::class, 'syncEditors');
+        $this->actingAs($this->annick);
+        $method->invoke(app(\App\Http\Controllers\StoryController::class), $story, [$this->annick->id], $this->annick);
+        $this->assertFalse($story->editors()->whereKey($this->annick->id)->exists());
+    }
 }

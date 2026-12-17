@@ -46,6 +46,12 @@ class ResearchQuestionResource extends Resource
         return $open > 0 ? (string) $open : null;
     }
 
+    /** Rôle paramétrable : les questions sur des fiches qu'il voit (toutes, pour une seule famille). */
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()->when(static::scopedUser(), fn ($q, $user) => $q->aboutVisiblePeople($user));
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([

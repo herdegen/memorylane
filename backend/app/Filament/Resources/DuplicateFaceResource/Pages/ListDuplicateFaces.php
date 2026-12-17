@@ -23,6 +23,8 @@ class ListDuplicateFaces extends ListRecords
 
         return [
             Action::make('applyClear')
+                // Agit sur tout le site : l'admin seul.
+                ->visible(fn () => (bool) auth()->user()?->isAdmin())
                 ->label("Appliquer les suggestions nettes ({$clear})")
                 ->icon('heroicon-o-sparkles')
                 ->disabled($clear === 0)

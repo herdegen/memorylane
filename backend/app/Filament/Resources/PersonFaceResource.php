@@ -54,12 +54,20 @@ class PersonFaceResource extends Resource
     {
         return parent::getEloquentQuery()
             // Rôle paramétrable : seulement les visages des photos qu'il voit.
-            ->when(static::scopedUser(), fn (Builder $q, $user) => $q->whereHas('media', fn ($m) => $m->accessibleBy($user)))->with('media:id,original_name,taken_at,user_id');
+            ->when(static::scopedUser(), fn (Builder $q, $user) => $q->whereHas('media', fn ($m) => $m->accessibleBy($user)))
+            // … et dont la personne identifiée est une fiche qu'il voit.
+            ->when(static::scopedUser(), fn (Builder $q, $user) => $q->where(fn ($w) => $w->whereNull('detected_faces.person_id')->orWhereIn('detected_faces.person_id', Person::visibleTo($user)->select('people.id'))))->with('media:id,original_name,taken_at,user_id');
     }
 
     private static function personId($livewire): ?string
     {
-        return data_get($livewire?->tableFilters, 'person.value') ?: null;
+        $id = data_get($livewire?->tableFilters, 'person.value') ?: null;
+        // Valeur de filtre forgée (URL, Livewire) : seulement une fiche visible.
+        if ($id && ($user = static::scopedUser()) && ! (self::$memo["visible:{$id}"] ??= Person::visibleTo($user)->whereKey($id)->exists())) {
+            return null;
+        }
+
+        return $id;
     }
 
     private static function person($livewire): ?Person
@@ -88,7 +96,7 @@ class PersonFaceResource extends Resource
             return null;
         }
         $best = (self::$memo["rival:{$face->id}"] ??= app(FaceMatcher::class)
-            ->rankedCandidates($face, app(FaceMatcher::class)->matchThreshold(), $face->media->user_id)[0] ?? false);
+            ->rankedCandidates($face, app(FaceMatcher::class)->matchThreshold(), $face->media->user_id, auth()->user())[0] ?? false);
 
         return $best && $best['person']['id'] !== self::personId($livewire) ? $best : null;
     }

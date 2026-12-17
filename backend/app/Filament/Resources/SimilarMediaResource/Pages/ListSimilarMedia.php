@@ -19,6 +19,8 @@ class ListSimilarMedia extends ListRecords
             // (Re)lance le clustering perceptuel avec un seuil réglable.
             // Synchrone : ~700 photos se comparent en quelques dizaines de ms.
             Action::make('recluster')
+                // Recalcule les groupes de tout le site : l'admin seul.
+                ->visible(fn () => (bool) auth()->user()?->isAdmin())
                 ->label('Recalculer les groupes')
                 ->icon('heroicon-o-arrow-path')
                 ->schema([

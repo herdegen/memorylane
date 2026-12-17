@@ -94,6 +94,7 @@ class AlbumResource extends Resource
             ->filters([
                 TrashedFilter::make(),
                 SelectFilter::make('user')
+                    ->visible(fn () => (bool) auth()->user()?->isAdmin())
                     ->relationship('user', 'name')
                     ->label('Propriétaire'),
             ])

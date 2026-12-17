@@ -54,6 +54,12 @@ class SimilarMediaResource extends Resource
      * une AUTRE photo vivante : un groupe dont on a nettoyé tous les jumeaux
      * disparaît de l'écran sans attendre un recalcul.
      */
+    /** Corbeille : l'admin ; un rôle, seulement ses propres photos (il n'a pas la corbeille des autres). */
+    protected static function canTrash(Media $media): bool
+    {
+        return (bool) auth()->user()?->isAdmin() || $media->user_id === auth()->id();
+    }
+
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
@@ -154,7 +160,7 @@ class SimilarMediaResource extends Resource
                                 $keep = static::pickRepresentative($group);
 
                                 foreach ($group as $media) {
-                                    if ($media->getKey() !== $keep->getKey()) {
+                                    if ($media->getKey() !== $keep->getKey() && static::canTrash($media)) {
                                         $media->delete();
                                         $trashed++;
                                     }
@@ -171,7 +177,7 @@ class SimilarMediaResource extends Resource
                         ->requiresConfirmation()
                         ->modalDescription('Les médias sélectionnés sont mis à la corbeille. Les fichiers restent stockés et la suppression est réversible.')
                         ->action(function (Collection $records) {
-                            $records->each(fn (Media $media) => $media->delete());
+                            $records->filter(fn (Media $media) => static::canTrash($media))->each(fn (Media $media) => $media->delete());
                             static::notifyTrashed($records->count());
                         })
                         ->deselectRecordsAfterCompletion(),

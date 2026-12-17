@@ -198,7 +198,8 @@ class DocumentTextController extends Controller
 
     private static function canDeleteNote(User $user, MediaTextNote $n): bool
     {
-        return $user->hasPermission('comments.moderate') || $n->user_id === $user->id || $n->media?->user_id === $user->id;
+        return $user->isAdmin() || ($user->hasPermission('comments.moderate') && $n->media && Gate::forUser($user)->allows('view', $n->media))
+            || $n->user_id === $user->id || $n->media?->user_id === $user->id;
     }
 
     private static function paragraphPayload(array $p): array

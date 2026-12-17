@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\DuplicateFaceResource\Pages\ListDuplicateFaces;
 use App\Models\DetectedFace;
+use App\Models\Person;
 use App\Services\Vision\DuplicateFaceResolver;
 use App\Services\Vision\FaceMatcher;
 use Filament\Actions\Action;
@@ -47,6 +48,8 @@ class DuplicateFaceResource extends Resource
         return parent::getEloquentQuery()
             // Rôle paramétrable : seulement les visages des photos qu'il voit.
             ->when(static::scopedUser(), fn (Builder $q, $user) => $q->whereHas('media', fn ($m) => $m->accessibleBy($user)))
+            // … et dont la personne identifiée est une fiche qu'il voit.
+            ->when(static::scopedUser(), fn (Builder $q, $user) => $q->where(fn ($w) => $w->whereNull('detected_faces.person_id')->orWhereIn('detected_faces.person_id', Person::visibleTo($user)->select('people.id'))))
             ->where('detected_faces.status', 'matched')
             ->whereNotNull('detected_faces.person_id')
             ->whereHas('media')

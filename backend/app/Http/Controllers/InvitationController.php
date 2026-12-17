@@ -26,6 +26,9 @@ class InvitationController extends Controller
     /** Invitations qu'un membre peut envoyer par jour. */
     private const MEMBER_DAILY_LIMIT = 10;
 
+    /** Droit « gérer les invitations » : une limite plus haute, mais une limite. */
+    private const MANAGER_DAILY_LIMIT = 40;
+
     public function __construct(private InvitationService $invitations) {}
 
     /**
@@ -125,7 +128,7 @@ class InvitationController extends Controller
         ]);
 
         $key = 'member-invitations:'.$user->id;
-        if (! $user->hasPermission('invitations.manage') && RateLimiter::tooManyAttempts($key, self::MEMBER_DAILY_LIMIT)) {
+        if (RateLimiter::tooManyAttempts($key, $this->dailyLimit($user))) {
             throw ValidationException::withMessages([
                 'email' => __('Vous avez envoyé beaucoup d\'invitations aujourd\'hui : réessayez demain.'),
             ]);
@@ -183,19 +186,27 @@ class InvitationController extends Controller
         }
 
         $key = 'member-invitations:'.$user->id;
-        if (! $user->hasPermission('invitations.manage') && RateLimiter::tooManyAttempts($key, self::MEMBER_DAILY_LIMIT)) {
+        if (RateLimiter::tooManyAttempts($key, $this->dailyLimit($user))) {
             throw ValidationException::withMessages([
                 'email' => __('Vous avez envoyé beaucoup d\'invitations aujourd\'hui : réessayez demain.'),
             ]);
         }
 
+        // Corrigée par quelqu'un d'autre que son auteur (droit « gérer les
+        // invitations ») : elle devient la sienne, avec ses propres règles —
+        // sinon on pourrait détourner l'invitation d'un admin vers soi.
         $previous = $invitation->email;
+        $previousInviter = $invitation->invited_by;
+        if (! $user->isAdmin() && $invitation->invited_by !== $user->id) {
+            abort_unless($invitation->person && $this->invitations->canInvite($user, $invitation->person), 403);
+            $invitation->forceFill(['invited_by' => $user->id]);
+        }
         $invitation->forceFill(['email' => $email])->save();
         try {
             $this->invitations->send($invitation);
         } catch (\Throwable $e) {
             report($e);
-            $invitation->forceFill(['email' => $previous])->save();
+            $invitation->forceFill(['email' => $previous, 'invited_by' => $previousInviter])->save();
 
             return response()->json([
                 'message' => __('Le mail n\'a pas pu partir. Réessayez dans un moment, ou prévenez :name.', [
@@ -219,5 +230,15 @@ class InvitationController extends Controller
         $this->invitations->revoke($invitation);
 
         return response()->json(['message' => __('Invitation annulée : le lien envoyé ne fonctionne plus.')]);
+    }
+
+    /** Invitations par jour : sans limite pour l'admin. */
+    private function dailyLimit(User $user): int
+    {
+        return match (true) {
+            $user->isAdmin() => PHP_INT_MAX,
+            $user->hasPermission('invitations.manage') => self::MANAGER_DAILY_LIMIT,
+            default => self::MEMBER_DAILY_LIMIT,
+        };
     }
 }

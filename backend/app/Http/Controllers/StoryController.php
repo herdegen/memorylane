@@ -433,8 +433,15 @@ class StoryController extends Controller
     /** Co-auteurs : seulement des membres qui voient la personne principale (jamais l'auteur lui-même). */
     private function syncEditors(Story $story, array $ids, User $by): void
     {
-        $allowed = $this->editorCandidates($story)->pluck('id')->intersect($ids)->reject(fn ($id) => $id === $story->user_id);
-        $story->editors()->sync($allowed->mapWithKeys(fn ($id) => [$id => ['added_by' => $by->id]])->all());
+        $candidates = $this->editorCandidates($story)->pluck('id');
+        $current = $story->editors()->pluck('users.id');
+        $allowed = $candidates->intersect($ids)->reject(fn ($id) => $id === $story->user_id)
+            // Droit de rôle : il choisit les co-auteurs, mais ne s'ajoute pas
+            // lui-même (l'accès survivrait au retrait de son rôle).
+            ->reject(fn ($id) => $id === $by->id && ! $by->isAdmin() && $story->user_id !== $by->id && ! $current->contains($id))
+            // Co-auteurs qu'il ne connaît pas : il ne les voit pas, il ne les retire pas.
+            ->merge($current->diff($candidates));
+        $story->editors()->sync($allowed->unique()->mapWithKeys(fn ($id) => [$id => ['added_by' => $by->id]])->all());
     }
 
     /** Membres qui peuvent devenir co-auteurs : ceux qui voient la personne principale. */

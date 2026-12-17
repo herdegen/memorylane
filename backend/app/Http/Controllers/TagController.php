@@ -70,7 +70,7 @@ class TagController extends Controller
     {
         // Les tags sont globaux (partagés entre tous les comptes) :
         // seul un admin peut les renommer ou les supprimer.
-        abort_unless($request->user()->hasPermission('tags.manage'), 403);
+        $this->authorizeTag($request->user(), $tag);
 
         $validated = $request->validate([
             'name' => 'required|string|max:255|unique:tags,name,' . $tag->id,
@@ -94,7 +94,7 @@ class TagController extends Controller
      */
     public function destroy(Request $request, Tag $tag)
     {
-        abort_unless($request->user()->hasPermission('tags.manage'), 403);
+        $this->authorizeTag($request->user(), $tag);
 
         $tag->delete();
 
@@ -160,5 +160,13 @@ class TagController extends Controller
         $tags = $media->tags;
 
         return response()->json($tags);
+    }
+
+    /** Gérer un tag : l'admin ; un rôle « tags », seulement ceux de photos qu'il voit (ou inutilisés). */
+    private function authorizeTag(\App\Models\User $user, Tag $tag): void
+    {
+        abort_unless($user->hasPermission('tags.manage'), 403);
+        abort_unless($user->isAdmin() || Tag::whereKey($tag->id)
+            ->where(fn ($q) => $q->whereHas('media', fn ($m) => $m->accessibleBy($user))->orWhereDoesntHave('media'))->exists(), 403);
     }
 }

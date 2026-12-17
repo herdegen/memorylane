@@ -595,6 +595,7 @@ class PersonController extends Controller
      */
     public function timeline(Person $person)
     {
+        $familyFiche = ($v = auth()->user()) && $v->hasPermission('events.delete') && ! $v->isAdmin() ? $person->isInFamilyOf($v) : false;
         $items = [];
         $viewer = auth()->user();
 
@@ -703,7 +704,7 @@ class PersonController extends Controller
                     ? $this->albumPayload($ev->album)
                     : null,
                 'life_event_id' => $ev->id,
-                'can_delete' => $viewer->hasPermission('events.delete') || $ev->user_id === $viewer->id || $person->user_id === $viewer->id,
+                'can_delete' => $viewer->isAdmin() || ($viewer->hasPermission('events.delete') && $familyFiche) || $ev->user_id === $viewer->id || $person->user_id === $viewer->id,
             ];
             // Moment « Mariage » à la date d'une union : il remplace la carte
             // automatique et lui reprend le conjoint (lien vers sa fiche).
@@ -1301,7 +1302,12 @@ class PersonController extends Controller
     /** Supprimer une fiche : son créateur, un admin, ou le droit « supprimer des fiches ». */
     private function canDeletePerson(Person $person): bool
     {
-        return $this->isOwnerOrAdmin($person) || (bool) auth()->user()?->hasPermission('people.delete');
+        $user = auth()->user();
+
+        // Droit de rôle : seulement les fiches de SES familles (jamais celle
+        // d'une autre famille aperçue par un cercle d'amis).
+        return $this->isOwnerOrAdmin($person)
+            || ($user && $user->hasPermission('people.delete') && $person->isInFamilyOf($user));
     }
 
     private function authorizeManage(Person $person): void

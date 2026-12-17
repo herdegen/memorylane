@@ -66,6 +66,13 @@ class ResearchQuestion extends Model
             ->whereHas('people', fn ($p) => $p->whereIn('people.id', Person::inContext($user)->select('people.id')));
     }
 
+    /** Questions dont toutes les fiches sont visibles de ce compte (administration, modération). */
+    public function scopeAboutVisiblePeople($query, User $user)
+    {
+        return $user->isAdmin() ? $query
+            : $query->whereDoesntHave('people', fn ($p) => $p->whereNotIn('people.id', Person::visibleTo($user)->select('people.id')));
+    }
+
     public function isOpenFor(User $user): bool
     {
         return static::openFor($user)->whereKey($this->getKey())->exists();

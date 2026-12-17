@@ -20,6 +20,8 @@ class ListInvitations extends ListRecords
             // Foyer rejoint automatiquement par les invités (y compris ceux
             // qu'invitent les membres).
             Action::make('welcomeHousehold')
+                // Réglage des cercles : l'admin seul.
+                ->visible(fn () => (bool) auth()->user()?->isAdmin())
                 ->label(fn () => 'Foyer d\'accueil : '.(Household::welcome()?->name ?? 'aucun'))
                 ->icon('heroicon-o-home')
                 ->color('gray')

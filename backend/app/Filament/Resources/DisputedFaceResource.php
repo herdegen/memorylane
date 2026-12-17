@@ -59,6 +59,8 @@ class DisputedFaceResource extends Resource
         return parent::getEloquentQuery()
             // Rôle paramétrable : seulement les visages des photos qu'il voit.
             ->when(static::scopedUser(), fn (Builder $q, $user) => $q->whereHas('media', fn ($m) => $m->accessibleBy($user)))
+            // … et dont la personne identifiée est une fiche qu'il voit.
+            ->when(static::scopedUser(), fn (Builder $q, $user) => $q->where(fn ($w) => $w->whereNull('detected_faces.person_id')->orWhereIn('detected_faces.person_id', Person::visibleTo($user)->select('people.id'))))
             ->whereIn('detected_faces.id', $ids ?: ['00000000-0000-0000-0000-000000000000'])
             ->when($ids, fn ($q) => $q->orderByRaw('array_position(?::uuid[], detected_faces.id)', ['{'.implode(',', $ids).'}']))
             ->with(['person:id,name', 'media:id,original_name,taken_at']);
@@ -80,8 +82,10 @@ class DisputedFaceResource extends Resource
     private static function suggested(DetectedFace $r): ?Person
     {
         $pid = self::row($r)['best_person'] ?? null;
+        $person = $pid ? Person::find($pid) : null;
 
-        return $pid ? Person::find($pid) : null;
+        // Rôle paramétrable : jamais une fiche qu'il ne voit pas.
+        return $person && (! ($user = static::scopedUser()) || $person->isVisibleTo($user)) ? $person : null;
     }
 
     public static function table(Table $table): Table

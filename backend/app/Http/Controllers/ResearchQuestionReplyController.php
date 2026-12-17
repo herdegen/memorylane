@@ -20,7 +20,9 @@ class ResearchQuestionReplyController extends Controller
 
     public function destroy(Request $request, ResearchQuestionReply $reply)
     {
-        abort_unless($reply->user_id === $request->user()->id || $request->user()->hasPermission('comments.moderate'), 403);
+        $user = $request->user();
+        abort_unless($reply->user_id === $user->id || ($user->hasPermission('comments.moderate')
+            && \App\Models\ResearchQuestion::aboutVisiblePeople($user)->whereKey($reply->research_question_id)->exists()), 403);
         $reply->delete();
 
         return back()->with('success', __('Réponse retirée'));
