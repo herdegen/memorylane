@@ -25,8 +25,13 @@ export function useContentTranslation(url, { source = null, always = false, text
   // lecteur (langue devinée ; à défaut, la famille écrit en français).
   const needed = computed(() => {
     if (!source) return true;
-    const lang = detectLanguage([].concat(source()).filter(Boolean).join('\n'));
-    return (lang ?? 'fr') !== locale.value;
+    // Chaque texte compte (un titre français au-dessus d'une transcription allemande…).
+    const texts = [].concat(source()).filter(Boolean);
+    if (!texts.length) return false;
+    const langs = texts.map((t) => detectLanguage(t));
+    const known = langs.filter(Boolean);
+    // Textes trop courts pour deviner : la famille écrit en français.
+    return (known.length ? known : ['fr']).some((l) => l !== locale.value) || (langs.includes(null) && locale.value !== 'fr');
   });
   const live = computed(() => !!page.props.i18n?.translation);
   const data = ref(null);
