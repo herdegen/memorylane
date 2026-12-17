@@ -169,7 +169,7 @@
             <span>{{ person.address }}</span>
           </div>
           <p v-if="person.notes" class="mt-2 text-sm text-surface-600 whitespace-pre-wrap max-w-2xl">
-            {{ notesTr.text(person.notes) }}
+            {{ notesTr.lines(person.notes) }}
           </p>
           <TranslateButton v-if="person.notes" :tr="notesTr" class="mt-1.5 justify-center sm:justify-start" />
           <!-- Fiche commune à plusieurs familles : la référente corrige, les autres proposent -->

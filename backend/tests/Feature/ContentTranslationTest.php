@@ -30,14 +30,14 @@ class ContentTranslationTest extends TestCase
     public function test_les_notes_d_une_fiche_sont_traduites_une_seule_fois(): void
     {
         $user = User::factory()->create(['role' => 'admin']);
-        $person = Person::factory()->create(['user_id' => $user->id, 'notes' => 'Née à Forbach.']);
+        $person = Person::factory()->create(['user_id' => $user->id, 'notes' => "Née à Forbach.\n\nCommerçante."]);
 
         $this->actingAs($user)->getJson("/people/{$person->id}/translation?locale=de")
-            ->assertOk()->assertJsonPath('texts', ['Née à Forbach.' => '[DE] Née à Forbach.']);
+            ->assertOk()->assertJsonPath('texts', ['Née à Forbach.' => '[DE] Née à Forbach.', 'Commerçante.' => '[DE] Commerçante.']);
         $this->actingAs($user)->getJson("/people/{$person->id}/translation?locale=de")->assertOk();
 
         Http::assertSentCount(1);
-        $this->assertSame(1, ContentTranslation::count());
+        $this->assertSame(2, ContentTranslation::count());
         Http::assertSent(fn (Request $r) => $r['target_lang'] === 'DE' && $r->hasHeader('Authorization', 'DeepL-Auth-Key cle-test:fx'));
     }
 

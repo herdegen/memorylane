@@ -46,7 +46,11 @@ class TranslationController extends Controller
     {
         abort_unless(Person::visibleTo($request->user())->whereKey($person->id)->exists(), 404);
         $locale = $this->locale($request);
-        return response()->json(['locale' => $locale, 'texts' => $this->run([$person->notes], $locale)]);
+        // Notes traduites ligne à ligne : les mentions répétées d'une fiche à
+        // l'autre (« D'après l'arbre Geneanet… ») ne le sont qu'une fois.
+        $lines = array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $person->notes)), 'strlen'));
+
+        return response()->json(['locale' => $locale, 'texts' => $this->run($lines, $locale)]);
     }
 
     // Sans clé DeepL : seulement les traductions déjà faites (à la main).

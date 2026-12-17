@@ -69,5 +69,8 @@ export function useContentTranslation(url, { source = null, always = false } = {
   /** Le texte traduit quand la traduction est affichée, sinon l'original. */
   const text = (original) => (shown.value && original ? (data.value?.texts?.[original] ?? data.value?.texts?.[original.trim()] ?? original) : original);
 
-  return { enabled, label, data, shown, loading, error, toggle, text };
+  /** Pareil, ligne à ligne (notes d'une fiche). */
+  const lines = (original) => (shown.value && original ? original.split('\n').map((l) => data.value?.texts?.[l.trim()] ?? l).join('\n') : original);
+
+  return { enabled, label, data, shown, loading, error, toggle, text, lines };
 }
