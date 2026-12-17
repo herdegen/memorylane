@@ -28,7 +28,9 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class AlbumResource extends Resource
 {
-    use \App\Filament\Concerns\AdminOnly;
+    use \App\Filament\Concerns\NeedsPermission;
+
+    public const PERMISSION = 'admin.albums';
 
     protected static ?string $model = Album::class;
 
@@ -46,6 +48,8 @@ class AlbumResource extends Resource
             ->components([
                 Select::make('user_id')
                     ->relationship('user', 'name')
+                    // Changer le propriétaire : l'admin seul.
+                    ->visible(fn () => (bool) auth()->user()?->isAdmin())
                     ->required()
                     ->searchable()
                     ->getSearchResultsUsing(UnaccentSearch::options(fn () => \App\Models\User::query(), ['name']))
@@ -99,7 +103,7 @@ class AlbumResource extends Resource
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
-                    ForceDeleteBulkAction::make(),
+                    ForceDeleteBulkAction::make()->visible(fn () => (bool) auth()->user()?->isAdmin()),
                     RestoreBulkAction::make(),
                 ]),
             ]);
@@ -119,11 +123,19 @@ class AlbumResource extends Resource
         ];
     }
 
+    /** Nouvel album : depuis l'application (l'admin seul ici). */
+    public static function canCreate(): bool
+    {
+        return (bool) auth()->user()?->isAdmin();
+    }
+
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
-            ]);
+            ])
+            // Rôle paramétrable : seulement ses albums.
+            ->when(static::scopedUser(), fn (Builder $q, $user) => $q->where('user_id', $user->id));
     }
 }

@@ -33,7 +33,9 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class FaceRecognitionResource extends Resource
 {
-    use \App\Filament\Concerns\AdminOnly;
+    use \App\Filament\Concerns\NeedsPermission;
+
+    public const PERMISSION = 'admin.vision';
 
     protected static ?string $model = Media::class;
 
@@ -55,6 +57,8 @@ class FaceRecognitionResource extends Resource
     {
         return parent::getEloquentQuery()
             ->where('type', 'photo')
+            // Rôle paramétrable : seulement les photos qu'il voit.
+            ->when(static::scopedUser(), fn (Builder $q, $user) => $q->accessibleBy($user))
             ->with(['user:id,name', 'metadata', 'conversions:id,media_id,conversion_name,file_path'])
             ->withCount([
                 'detectedFaces',
@@ -178,7 +182,9 @@ class FaceRecognitionResource extends Resource
                     ->modalDescription(fn (Media $record) => static::isUntouched($record)
                         ? 'Le média va être analysé pour détecter les visages.'
                         : 'Les visages actuels seront effacés et le média repassé « en attente » pour une nouvelle détection.')
-                    ->action(fn (Media $record) => static::resetDetection($record)),
+                    ->action(fn (Media $record) => static::resetDetection($record))
+                    // Relancer efface les visages : l'admin seul ; un rôle lance une première détection.
+                    ->visible(fn (Media $record) => auth()->user()?->isAdmin() || static::isUntouched($record)),
                 Action::make('autoMatch')
                     ->label('Relancer l\'auto-association')
                     ->icon('heroicon-o-user-plus')
@@ -198,6 +204,7 @@ class FaceRecognitionResource extends Resource
                             '/vision/batch?ids=' . $records->pluck('id')->implode(',')
                         )),
                     BulkAction::make('reanalyzeDetection')
+                        ->visible(fn () => (bool) auth()->user()?->isAdmin())
                         ->label('Relancer la détection')
                         ->icon('heroicon-o-arrow-path')
                         ->color('warning')

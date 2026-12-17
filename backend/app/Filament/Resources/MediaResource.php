@@ -24,7 +24,9 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class MediaResource extends Resource
 {
-    use \App\Filament\Concerns\AdminOnly;
+    use \App\Filament\Concerns\NeedsPermission;
+
+    public const PERMISSION = 'admin.media';
 
     protected static ?string $model = Media::class;
 
@@ -150,7 +152,7 @@ class MediaResource extends Resource
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
-                    ForceDeleteBulkAction::make(),
+                    ForceDeleteBulkAction::make()->visible(fn () => (bool) auth()->user()?->isAdmin()),
                     RestoreBulkAction::make(),
                 ]),
             ]);
@@ -181,6 +183,8 @@ class MediaResource extends Resource
         return parent::getEloquentQuery()
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
-            ]);
+            ])
+            // Rôle paramétrable : seulement ses photos et vidéos.
+            ->when(static::scopedUser(), fn (Builder $q, $user) => $q->where('user_id', $user->id));
     }
 }

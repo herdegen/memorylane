@@ -20,7 +20,9 @@ use Filament\Tables\Table;
 
 class TagResource extends Resource
 {
-    use \App\Filament\Concerns\AdminOnly;
+    use \App\Filament\Concerns\NeedsPermission;
+
+    public const PERMISSION = 'admin.tags';
 
     protected static ?string $model = Tag::class;
 
@@ -31,6 +33,13 @@ class TagResource extends Resource
     protected static ?string $modelLabel = 'Tag';
 
     protected static ?string $pluralModelLabel = 'Tags';
+
+    /** Rôle paramétrable : les tags des photos qu'il voit, et ceux encore inutilisés. */
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()->when(static::scopedUser(), fn ($q, $user) => $q
+            ->where(fn ($w) => $w->whereHas('media', fn ($m) => $m->accessibleBy($user))->orWhereDoesntHave('media')));
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -64,7 +73,7 @@ class TagResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('media_count')
                     ->label('Médias')
-                    ->counts('media')
+                    ->counts(['media' => fn ($q) => $q->when(static::scopedUser(), fn ($m, $user) => $m->accessibleBy($user))])
                     ->sortable(),
                 TextColumn::make('created_at')
                     ->label('Créé le')

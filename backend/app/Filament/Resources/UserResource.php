@@ -17,10 +17,13 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class UserResource extends Resource
 {
-    use \App\Filament\Concerns\AdminOnly;
+    use \App\Filament\Concerns\NeedsPermission;
+
+    public const PERMISSION = 'admin.users';
 
     protected static ?string $model = User::class;
 
@@ -31,6 +34,32 @@ class UserResource extends Resource
     protected static ?string $modelLabel = 'Utilisateur';
 
     protected static ?string $pluralModelLabel = 'Utilisateurs';
+
+    /**
+     * Rôle paramétrable : les comptes qu'il a fait entrer (invitation par
+     * e-mail acceptée, ou ajout à un cercle), en consultation seulement.
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->when(static::scopedUser(), fn (Builder $q, $user) => $q->where(fn ($w) => $w
+            ->whereIn('users.id', \App\Models\Invitation::where('invited_by', $user->id)->whereNotNull('user_id')->select('user_id'))
+            ->orWhereIn('users.id', \Illuminate\Support\Facades\DB::table('household_user')->where('invited_by', $user->id)->where('user_id', '!=', $user->id)->select('user_id'))));
+    }
+
+    public static function canCreate(): bool
+    {
+        return (bool) auth()->user()?->isAdmin();
+    }
+
+    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return (bool) auth()->user()?->isAdmin();
+    }
+
+    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return (bool) auth()->user()?->isAdmin();
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -149,6 +178,7 @@ class UserResource extends Resource
             ])
             ->recordActions([
                 Action::make('impersonate')
+                    ->hidden(fn () => ! auth()->user()?->isAdmin())
                     ->label('Se connecter en tant que')
                     ->icon('heroicon-o-eye')
                     ->color('gray')
@@ -163,6 +193,7 @@ class UserResource extends Resource
                     }),
                 // Membre décédé : on conserve tout, on coupe connexion et notifications.
                 Action::make('memorial')
+                    ->hidden(fn () => ! auth()->user()?->isAdmin())
                     ->label('En mémoire')
                     ->icon('heroicon-o-heart')
                     ->color('gray')
@@ -179,6 +210,7 @@ class UserResource extends Resource
                 // Fermer un compte (départ décidé par l'admin) : mêmes choix
                 // qu'un départ, appliqué tout de suite ; la personne est prévenue.
                 Action::make('removeAccount')
+                    ->hidden(fn () => ! auth()->user()?->isAdmin())
                     ->label('Retirer de MemoryLane')
                     ->icon('heroicon-o-user-minus')
                     ->color('danger')
@@ -237,13 +269,14 @@ class UserResource extends Resource
                         \Filament\Notifications\Notification::make()->title("{$name} a été retiré·e de MemoryLane")->success()->send();
                     }),
                 Action::make('unmemorial')
+                    ->hidden(fn () => ! auth()->user()?->isAdmin())
                     ->label('Réactiver')
                     ->icon('heroicon-o-arrow-uturn-left')
                     ->color('gray')
                     ->visible(fn (User $record) => $record->isMemorial())
                     ->requiresConfirmation()
                     ->action(fn (User $record) => $record->unmarkMemorial()),
-                EditAction::make(),
+                EditAction::make()->hidden(fn () => ! auth()->user()?->isAdmin()),
             ])
             // Pas de suppression ici : un départ passe par la procédure qui
             // transfère ou retire d'abord photos, albums, fiches et cercles

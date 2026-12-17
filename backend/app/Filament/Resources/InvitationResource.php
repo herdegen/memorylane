@@ -249,12 +249,10 @@ class InvitationResource extends Resource
      * Fiches pouvant recevoir une invitation : vivantes, sans compte, sans
      * invitation en cours.
      */
-    /** Rôle paramétrable : les invitations de ses cercles (ou de fiches qu'il voit). */
+    /** Rôle paramétrable : les invitations qu'il a envoyées. */
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->when(static::scopedUser(), fn (Builder $q, $user) => $q->where(fn ($w) => $w
-            ->whereIn('household_id', $user->householdIds())
-            ->orWhere(fn ($n) => $n->whereNull('household_id')->whereIn('person_id', Person::visibleTo($user)->select('people.id')))));
+        return parent::getEloquentQuery()->when(static::scopedUser(), fn (Builder $q, $user) => $q->where('invited_by', $user->id));
     }
 
     /** Nouvelle invitation depuis l'administration : l'admin (les autres invitent depuis la fiche). */

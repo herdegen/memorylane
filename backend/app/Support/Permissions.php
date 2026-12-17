@@ -32,11 +32,16 @@ final class Permissions
             'invitations.manage' => 'Inviter dans ses familles, et corriger, annuler ou renvoyer toutes leurs invitations (sans limite par jour)',
         ],
         'Outils d’administration' => [
+            'admin.albums' => 'Ses albums (ceux dont il est propriétaire)',
+            'admin.media' => 'Ses photos et vidéos (celles dont il est propriétaire)',
+            'admin.vision' => 'Reconnaissance de visages (photos qu’il voit ; relancer seulement une première détection)',
+            'admin.tags' => 'Tags',
+            'admin.users' => 'Les comptes qu’il a invités (consultation)',
             'admin.duplicates' => 'Doublons et quasi-doublons (mise à la corbeille)',
             'admin.faces' => 'Vérification des visages (identifications douteuses, en double, par personne)',
             'admin.research' => 'Questions de recherche',
             'admin.tree_history' => 'Historique de l’arbre (annuler une modification)',
-            'admin.invitations' => 'Liste des invitations',
+            'admin.invitations' => 'Les invitations qu’il a envoyées',
         ],
     ];
 

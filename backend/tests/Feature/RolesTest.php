@@ -146,13 +146,14 @@ class RolesTest extends TestCase
         $this->actingAs($this->bruno)->get('/admin')->assertForbidden();
 
         $this->actingAs($this->annick);
-        foreach (['/admin', '/admin/duplicates', '/admin/similar-media', '/admin/disputed-faces', '/admin/duplicate-faces', '/admin/person-faces', '/admin/research-questions', '/admin/person-changes', '/admin/invitations'] as $url) {
+        foreach (['/admin', '/admin/duplicates', '/admin/similar-media', '/admin/disputed-faces', '/admin/duplicate-faces', '/admin/person-faces', '/admin/research-questions', '/admin/person-changes', '/admin/invitations',
+            \App\Filament\Resources\AlbumResource::getUrl(), \App\Filament\Resources\MediaResource::getUrl(), \App\Filament\Resources\FaceRecognitionResource::getUrl(), '/admin/tags', '/admin/users'] as $url) {
             $this->get($url)->assertOk();
         }
         $this->get('/admin')->assertDontSee('Importer un GEDCOM');
         $this->actingAs($this->admin)->get('/admin')->assertSee('Importer un GEDCOM');
         $this->actingAs($this->annick);
-        foreach (['/admin/users', '/admin/roles', '/admin/'.\App\Filament\Pages\SiteSettingsPage::getSlug(), '/admin/tags', '/admin/invitations/create', '/horizon'] as $url) {
+        foreach (['/admin/roles', '/admin/'.\App\Filament\Pages\SiteSettingsPage::getSlug(), '/admin/invitations/create', '/admin/users/create', \App\Filament\Resources\PersonResource::getUrl(), \App\Filament\Resources\HouseholdResource::getUrl(), '/horizon'] as $url) {
             $this->get($url)->assertForbidden();
         }
 
@@ -194,5 +195,56 @@ class RolesTest extends TestCase
             ->assertFormSet([$group => ['stories.edit', 'tags.manage']])
             ->fillForm([$group => ['tags.manage']])->call('save')->assertHasNoFormErrors();
         $this->assertSame(['tags.manage'], $role->fresh()->permissions);
+    }
+
+    public function test_nettoyage_et_vision_sans_les_photos_privees_de_l_admin(): void
+    {
+        $this->actingAs($this->annick);
+        $hash = fn (string $c) => str_repeat($c, 64);
+        $private = Media::factory()->count(2)->create(['user_id' => $this->admin->id, 'type' => 'photo', 'content_hash' => $hash('a')]);
+        $shared = Media::factory()->count(2)->create(['user_id' => $this->admin->id, 'type' => 'photo', 'content_hash' => $hash('b')]);
+        $this->family->media()->attach($shared->pluck('id'), ['added_by' => $this->admin->id]);
+
+        Livewire::test(\App\Filament\Resources\DuplicateResource\Pages\ListDuplicates::class)
+            ->assertCanSeeTableRecords($shared)->assertCanNotSeeTableRecords($private);
+        Livewire::test(\App\Filament\Resources\FaceRecognitionResource\Pages\ListFaceRecognition::class)
+            ->assertCanSeeTableRecords($shared)->assertCanNotSeeTableRecords($private);
+        // Relancer (efface les visages) : pas sur une photo déjà analysée.
+        $shared[0]->metadata()->create(['vision_status' => 'completed']);
+        Livewire::test(\App\Filament\Resources\FaceRecognitionResource\Pages\ListFaceRecognition::class)
+            ->assertTableActionHidden('reanalyzeDetection', $shared[0]->fresh())
+            ->assertTableActionVisible('reanalyzeDetection', $shared[1])
+            ->assertTableBulkActionHidden('reanalyzeDetection');
+    }
+
+    public function test_ses_albums_ses_medias_ses_invites_ses_invitations(): void
+    {
+        $this->actingAs($this->annick);
+        $mine = \App\Models\Album::factory()->create(['user_id' => $this->annick->id]);
+        $theirs = \App\Models\Album::factory()->create(['user_id' => $this->admin->id]);
+        Livewire::test(\App\Filament\Resources\AlbumResource\Pages\ListAlbums::class)
+            ->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$theirs]);
+        $this->get(\App\Filament\Resources\AlbumResource::getUrl('edit', ['record' => $mine]))->assertOk()->assertDontSee('Propriétaire');
+        $this->get(\App\Filament\Resources\AlbumResource::getUrl('edit', ['record' => $theirs]))->assertNotFound();
+
+        $photo = Media::factory()->create(['user_id' => $this->annick->id]);
+        $other = Media::factory()->create(['user_id' => $this->admin->id]);
+        $this->family->media()->attach($other->id, ['added_by' => $this->admin->id]);
+        Livewire::test(\App\Filament\Resources\MediaResource\Pages\ListMedia::class)
+            ->assertCanSeeTableRecords([$photo])->assertCanNotSeeTableRecords([$other])
+            ->assertTableBulkActionHidden('forceDelete');
+
+        // Comptes : ceux qu'elle a fait entrer, en consultation.
+        $brother = User::factory()->create(['name' => 'Son frère']);
+        Invitation::create(['email' => 'frere@example.fr', 'person_id' => $this->fiche->id, 'household_id' => $this->family->id, 'invited_by' => $this->annick->id, 'user_id' => $brother->id]);
+        Invitation::create(['email' => 'autre@example.fr', 'person_id' => $this->fiche->id, 'household_id' => $this->family->id, 'invited_by' => $this->admin->id, 'user_id' => $this->bruno->id]);
+        Livewire::test(\App\Filament\Resources\UserResource\Pages\ListUsers::class)
+            ->assertCanSeeTableRecords([$brother])->assertCanNotSeeTableRecords([$this->bruno, $this->admin, $this->zoe])
+            ->assertTableActionHidden('impersonate', $brother)->assertTableActionHidden('removeAccount', $brother);
+        $this->get(\App\Filament\Resources\UserResource::getUrl('edit', ['record' => $brother]))->assertForbidden();
+
+        Livewire::test(\App\Filament\Resources\InvitationResource\Pages\ListInvitations::class)
+            ->assertCanSeeTableRecords(Invitation::where('invited_by', $this->annick->id)->get())
+            ->assertCanNotSeeTableRecords(Invitation::where('invited_by', $this->admin->id)->get());
     }
 }
