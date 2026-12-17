@@ -88,10 +88,25 @@ class NameDayService
             }
 
             $prenoms = $response->json('response.prenoms') ?? [];
-            $names = array_merge(
-                array_keys($prenoms['majeurs'] ?? []),
-                array_keys($prenoms['derives'] ?? []),
-            );
+            // Lien vers la fiche de chaque prénom (« majeur » pour les
+            // prénoms principaux, directement dans « derives » pour les autres).
+            $links = [];
+            foreach ($prenoms['majeurs'] ?? [] as $name => $info) {
+                $links[$name] = $prenoms['majeur'][$name]['lien'] ?? null;
+            }
+            foreach ($prenoms['derives'] ?? [] as $name => $info) {
+                $links[$name] = $info['lien'] ?? null;
+            }
+
+            // Un prénom peut revenir plusieurs fois dans l'année (Daniel le 11
+            // et le 17 décembre) : on ne le fête qu'à sa date principale, celle
+            // de sa fiche (« Fête le 11 décembre »). Date inconnue : on garde.
+            $day = sprintf('%02d-%02d', $date->month, $date->day);
+            $names = array_filter(array_keys($links), function ($name) use ($links, $day) {
+                $main = $this->mainDate($name, $links[$name]);
+
+                return $main === null || $main === $day;
+            });
 
             return array_values(array_unique(array_map(
                 fn ($name) => self::normalize($name),
@@ -105,6 +120,40 @@ class NameDayService
 
             return null;
         }
+    }
+
+    private const MONTHS = ['janvier' => 1, 'fevrier' => 2, 'mars' => 3, 'avril' => 4, 'mai' => 5, 'juin' => 6,
+        'juillet' => 7, 'aout' => 8, 'septembre' => 9, 'octobre' => 10, 'novembre' => 11, 'decembre' => 12];
+
+    /**
+     * Date de fête principale d'un prénom (« MM-JJ »), lue une fois sur sa
+     * fiche Nominis puis gardée : null si la fiche est injoignable ou muette.
+     */
+    public function mainDate(string $name, ?string $link): ?string
+    {
+        if (! $link) {
+            return null;
+        }
+        $key = 'nameday-main:'.self::normalize($name);
+        $known = Cache::get($key);
+        if (is_string($known)) {
+            return $known === '' ? null : $known;
+        }
+        $main = null;
+        try {
+            $url = preg_replace('#^http://nominis\.cef\.fr(:80)?#', 'https://nominis.cef.fr', $link);
+            $html = Http::timeout(6)->get($url);
+            if ($html->ok() && preg_match('/F[êe]te le (\d{1,2})(?:er)? ([[:alpha:]\x{00C0}-\x{017F}]+)/u', $html->body(), $m)) {
+                $month = self::MONTHS[self::normalize($m[2])] ?? null;
+                $main = $month ? sprintf('%02d-%02d', $month, (int) $m[1]) : null;
+            }
+            // Fiche lue : on garde la réponse (même sans date) pour de bon.
+            Cache::forever($key, $main ?? '');
+        } catch (\Throwable $e) {
+            Log::warning('NameDayService: fiche prénom illisible', ['name' => $name, 'error' => $e->getMessage()]);
+        }
+
+        return $main;
     }
 
     private function cacheKey(Carbon $date): string

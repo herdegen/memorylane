@@ -28,7 +28,8 @@ Schedule::command('memorylane:process-departures')->dailyAt('03:45');
 Schedule::command('households:process-closures')->dailyAt('03:50');
 
 // Fêtes des prénoms : précharge le cache Nominis pour les prochains jours.
-Schedule::command('memorylane:refresh-namedays')->dailyAt('00:10');
+// 8 jours : la lettre du dimanche annonce les fêtes de la semaine.
+Schedule::command('memorylane:refresh-namedays --days=8')->dailyAt('00:10');
 
 // Sauvegarde de la base chaque nuit : dump local + copie sur Scaleway
 // (_backups/db/), rotation 7 jours / 4 dimanches / 6 mois.
