@@ -495,6 +495,7 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
     Route::get('/stories/{story}/translation', [\App\Http\Controllers\TranslationController::class, 'story'])->name('stories.translation');
     Route::get('/media/{media}/translation', [\App\Http\Controllers\TranslationController::class, 'media'])->name('media.translation');
     Route::get('/people/{person}/translation', [\App\Http\Controllers\TranslationController::class, 'person'])->name('people.translation');
+    Route::post('/translations/lookup', [\App\Http\Controllers\TranslationController::class, 'lookup'])->name('translations.lookup');
     Route::prefix('stories')->name('stories.')->controller(\App\Http\Controllers\StoryController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');

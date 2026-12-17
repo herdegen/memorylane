@@ -18,7 +18,7 @@ const LABELS = {
  * dans la langue du lecteur, à la demande. `url` : /stories/{id}/translation…
  * La traduction reste en mémoire : basculer original / traduction est instantané.
  */
-export function useContentTranslation(url, { source = null, always = false } = {}) {
+export function useContentTranslation(url, { source = null, always = false, texts = null } = {}) {
   const page = usePage();
   const locale = computed(() => page.props.i18n?.locale ?? 'fr');
   // Bouton proposé seulement si le texte n'est pas déjà dans la langue du
@@ -33,7 +33,7 @@ export function useContentTranslation(url, { source = null, always = false } = {
   // Sans DeepL, le bouton n'apparaît que si une traduction existe déjà : on
   // la cherche discrètement (histoires : toujours traduites à l'enregistrement).
   const cached = computed(() => !!data.value && Object.entries(data.value.texts ?? {}).some(([k, v]) => v && v !== k));
-  const enabled = computed(() => needed.value && (always || live.value || cached.value));
+  const enabled = computed(() => needed.value && (always || (live.value && !texts) || cached.value));
   const label = computed(() => (LABELS[locale.value] ?? LABELS.fr)());
   const shown = ref(false);
   const loading = ref(false);
@@ -41,12 +41,19 @@ export function useContentTranslation(url, { source = null, always = false } = {
   const href = () => (typeof url === 'function' ? url() : url);
 
   async function fetchData() {
+    // Textes déjà affichés (moments, albums) : seulement ce qui est déjà traduit.
+    if (texts) {
+      ({ data: data.value } = await axios.post('/translations/lookup', { locale: locale.value, texts: texts().filter(Boolean) }));
+      return;
+    }
     ({ data: data.value } = await axios.get(href(), { params: { locale: locale.value } }));
   }
-  // Nouvelle photo ou nouvelle fiche dans la même vue : on repart de zéro.
-  watch([href, needed, live], ([, need, withKey], old) => {
-    if (old && old[0] !== href()) { data.value = null; shown.value = false; error.value = null; }
-    if (need && !withKey && !always && !data.value) fetchData().catch(() => {});
+  // Nouvelle photo, nouvelle fiche ou nouveaux textes dans la même vue : on repart de zéro.
+  const textsKey = () => (texts ? texts().filter(Boolean).join('\u0001') : '');
+  watch([href, textsKey, needed, live], ([h, k, need, withKey], old) => {
+    if (old && (old[0] !== h || old[1] !== k)) { data.value = null; shown.value = false; error.value = null; }
+    if (texts && !k) return;
+    if (need && (texts || !withKey) && !always && !data.value) fetchData().catch(() => {});
   }, { immediate: true });
 
   async function toggle() {

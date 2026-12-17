@@ -1,7 +1,10 @@
 <template>
   <div id="frise" class="pt-9 pb-2 scroll-mt-16">
     <div class="flex items-center justify-between mb-4 px-4 sm:px-8">
-      <h2 class="font-display text-xl sm:text-2xl font-semibold text-surface-900">{{ $t('Sa vie') }}</h2>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 class="font-display text-xl sm:text-2xl font-semibold text-surface-900">{{ $t('Sa vie') }}</h2>
+        <TranslateButton :tr="tr" />
+      </div>
       <div class="flex items-center gap-2">
       <button
         v-if="hasPlayable"
@@ -141,19 +144,19 @@
                 {{ formatEventDate(item.date, item.date_precision) }}<span v-if="item.end_date"> → {{ formatEventDate(item.end_date, item.date_precision) }}</span>
               </p>
               <p class="text-sm font-semibold text-surface-900 leading-snug">
-                <Link v-if="item.related" :href="`/people/${item.related.id}`" class="hover:text-brand-700">{{ kindIcon(item.kind) }} {{ item.title }}</Link>
-                <span v-else>{{ kindIcon(item.kind) }} {{ item.title }}</span>
+                <Link v-if="item.related" :href="`/people/${item.related.id}`" class="hover:text-brand-700">{{ kindIcon(item.kind) }} {{ tr.text(item.title) }}</Link>
+                <span v-else>{{ kindIcon(item.kind) }} {{ tr.text(item.title) }}</span>
               </p>
               <p v-if="item.place" class="text-xs text-surface-500">
                 {{ item.place }}<span v-if="item.latitude" :title="$t('Lieu géolocalisé')"> 📍</span>
               </p>
-              <p v-if="item.description" class="text-xs text-surface-500 line-clamp-2">{{ item.description }}</p>
+              <p v-if="item.description" class="text-xs text-surface-500 line-clamp-2">{{ tr.text(item.description) }}</p>
               <Link
                 v-if="item.album"
                 :href="`/albums/${item.album.id}`"
                 class="inline-flex items-center gap-1 text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline"
               >
-                📁 {{ item.album.name }}
+                📁 {{ tr.text(item.album.name) }}
               </Link>
             </div>
           </li>
@@ -208,6 +211,8 @@
 import { ref, shallowRef, computed, onMounted, onBeforeUnmount, nextTick, watch, defineAsyncComponent } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import axios from 'axios';
+import TranslateButton from '@/Components/TranslateButton.vue';
+import { useContentTranslation } from '@/Composables/useContentTranslation';
 import { useToast } from '@/Composables/useToast';
 import { useConfirm } from '@/Composables/useConfirm';
 import { buildStoryEvents, kindIcon, kindLabel, formatEventDate } from '@/utils/lifeStory';
@@ -232,6 +237,9 @@ const props = defineProps({
 const emit = defineEmits(['edit-person']);
 
 const items = ref([]);
+// Traduction des moments (titres, descriptions, albums liés), faite à l'avance.
+const momentTexts = () => items.value.filter((i) => i.kind !== 'photo').flatMap((i) => [i.title, i.description, i.album?.name]).filter(Boolean);
+const tr = useContentTranslation(() => `timeline:${props.personId}`, { source: momentTexts, texts: momentTexts });
 const loading = ref(true);
 const showModal = ref(false);
 const editing = ref(null);
