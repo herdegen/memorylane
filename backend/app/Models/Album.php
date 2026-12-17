@@ -50,6 +50,13 @@ class Album extends Model
      */
     protected $hidden = ['share_token', 'book_pdf_path'];
 
+    /**
+     * Infos de l'album dont la modification compte pour « Mis à jour le… »
+     * (content_updated_at). Ajouts et retraits de photos : déclencheurs
+     * PostgreSQL sur album_media (cf. migration add_content_updated_at).
+     */
+    public const CONTENT_FIELDS = ['name', 'description', 'date', 'theme', 'cover_media_id', 'is_smart', 'smart_rules'];
+
     protected $appends = ['has_share_link'];
 
     public function getHasShareLinkAttribute(): bool
@@ -65,6 +72,7 @@ class Album extends Model
             'smart_rules' => 'array',
             'share_with_tagged' => 'boolean',
             'date' => 'date:Y-m-d',
+            'content_updated_at' => 'datetime',
         ];
     }
 
@@ -76,11 +84,15 @@ class Album extends Model
             if (empty($album->slug)) {
                 $album->slug = Str::slug($album->name);
             }
+            $album->content_updated_at ??= now();
         });
 
         static::updating(function ($album) {
             if ($album->isDirty('name')) {
                 $album->slug = Str::slug($album->name);
+            }
+            if ($album->isDirty(self::CONTENT_FIELDS) && ! $album->isDirty('content_updated_at')) {
+                $album->content_updated_at = now();
             }
         });
     }

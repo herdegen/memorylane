@@ -3712,6 +3712,7 @@
     "Retirer les photos ajoutées automatiquement (celles ajoutées à la main restent)": "Automatisch hinzugefügte Fotos entfernen (von Hand hinzugefügte bleiben)",
     "Impossible de laisser revenir ces médias.": "Diese Medien konnten nicht zurückgeholt werden.",
     "Choisissez au moins un critère : une personne, un tag, une année, une période ou un type.": "Wähle mindestens ein Kriterium: eine Person, ein Tag, ein Jahr, einen Zeitraum oder einen Typ.",
+    "Mis à jour le :date": "Aktualisiert am :date",
     "Retirer :count média de l'album ? Il ne sera pas supprimé et ne reviendra pas automatiquement.|Retirer :count médias de l'album ? Ils ne seront pas supprimés et ne reviendront pas automatiquement.": ":count Medium aus dem Album entfernen? Es wird nicht gelöscht und kommt nicht automatisch zurück.|:count Medien aus dem Album entfernen? Sie werden nicht gelöscht und kommen nicht automatisch zurück.",
     "L’année de fin doit venir après l’année de début.": "Das Endjahr muss nach dem Anfangsjahr liegen.",
     ":count média retiré à la main peut revenir.|:count médias retirés à la main peuvent revenir.": ":count von Hand entferntes Medium kann zurückkommen.|:count von Hand entfernte Medien können zurückkommen.",

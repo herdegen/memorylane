@@ -3712,6 +3712,7 @@
     "Retirer les photos ajoutées automatiquement (celles ajoutées à la main restent)": "Quitar las fotos añadidas automáticamente (las añadidas a mano se quedan)",
     "Impossible de laisser revenir ces médias.": "No se han podido recuperar estos elementos.",
     "Choisissez au moins un critère : une personne, un tag, une année, une période ou un type.": "Elige al menos un criterio: una persona, una etiqueta, un año, un periodo o un tipo.",
+    "Mis à jour le :date": "Actualizado el :date",
     "Retirer :count média de l'album ? Il ne sera pas supprimé et ne reviendra pas automatiquement.|Retirer :count médias de l'album ? Ils ne seront pas supprimés et ne reviendront pas automatiquement.": "¿Quitar :count elemento del álbum? No se eliminará y no volverá automáticamente.|¿Quitar :count elementos del álbum? No se eliminarán y no volverán automáticamente.",
     "L’année de fin doit venir après l’année de début.": "El año final debe ser posterior al año inicial.",
     ":count média retiré à la main peut revenir.|:count médias retirés à la main peuvent revenir.": ":count elemento quitado a mano puede volver.|:count elementos quitados a mano pueden volver.",

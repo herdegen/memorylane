@@ -177,6 +177,10 @@
             </span>
             <span v-if="album.description" class="hidden sm:inline truncate">{{ album.description }}</span>
           </div>
+          <!-- Dernier ajout ou retrait de photo, ou dernière modification de l'album -->
+          <p v-if="album.content_updated_at" class="mt-1 text-xs" :class="heroLight ? 'text-ink/65' : 'text-snow/75'">
+            {{ $t('Mis à jour le :date', { date: formatLongDate(album.content_updated_at) }) }}
+          </p>
         </div>
       </div>
     </div>
@@ -554,7 +558,7 @@ import SharePanel from '@/Components/SharePanel.vue';
 import MediaPickerModal from '@/Components/MediaPickerModal.vue';
 import FullscreenSlideshow from '@/Components/FullscreenSlideshow.vue';
 import BaseModal from '@/Components/BaseModal.vue';
-import { formatDuration, formatMediaDate } from '@/utils/format';
+import { formatDuration, formatLongDate, formatMediaDate } from '@/utils/format';
 import { usePhotoSwipe } from '@/Composables/usePhotoSwipe';
 import { useToast } from '@/Composables/useToast';
 import { useConfirm } from '@/Composables/useConfirm';

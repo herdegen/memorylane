@@ -63,6 +63,7 @@
       {{ album.name }}
     </h3>
     <p class="mt-0.5 px-0.5 text-xs text-surface-500">{{ subLine }}</p>
+    <p v-if="updatedOn" class="px-0.5 text-[11px] text-surface-400">{{ $t('Mis à jour le :date', { date: updatedOn }) }}</p>
   </Link>
 </template>
 
@@ -70,6 +71,7 @@
 import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { t, tc, intlLocale } from '@/i18n';
+import { formatLongDate } from '@/utils/format';
 
 const props = defineProps({
   album: { type: Object, required: true },
@@ -129,6 +131,9 @@ const period = computed(() => {
   if (a.slice(0, 4) === b.slice(0, 4)) return a.slice(0, 4);
   return `${a.slice(0, 4)} → ${b.slice(0, 4)}`;
 });
+
+// Dernier ajout ou retrait de photo, ou dernière modification de l'album.
+const updatedOn = computed(() => formatLongDate(props.album.content_updated_at));
 
 const subLine = computed(() => [
   tc(':count média|:count médias', props.album.media_count || 0),
