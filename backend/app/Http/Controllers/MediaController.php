@@ -317,6 +317,13 @@ class MediaController extends Controller
             'can' => ['edit_details' => Gate::allows('editDetails', $media)],
             'history' => \App\Http\Controllers\MediaChangeController::payload($media, $viewer),
             'ficheRequest' => $ficheRequest,
+            // Albums où se trouve ce média, parmi ceux que le lecteur peut ouvrir.
+            'albums' => \App\Models\Album::accessibleBy($viewer)
+                ->whereHas('media', fn ($q) => $q->whereKey($media->id))
+                ->orderBy('name')
+                ->get(['albums.id', 'albums.name'])
+                ->map(fn ($a) => ['id' => $a->id, 'name' => $a->name])
+                ->values(),
             // Document (lettre, acte, journal, PDF) : la liseuse (texte découpé
             // en pages et langues, versions, doutes) et les histoires qui le citent.
             'reader' => ($isDocument = $media->is_document || $media->mime_type === 'application/pdf')

@@ -3724,5 +3724,8 @@
     "Un air de famille": "Un aire de familia",
     ":relation de :name": ":relation de :name",
     "Pour le jeu : d’après les visages reconnus sur vos photos.": "Para jugar: según las caras reconocidas en tus fotos.",
-    ":relation d’:name": ":relation de :name"
+    ":relation d’:name": ":relation de :name",
+    "Sans album": "Sin álbum",
+    "Dans les albums": "En los álbumes",
+    "Dans aucun album.": "En ningún álbum."
 }

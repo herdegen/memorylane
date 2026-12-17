@@ -3720,5 +3720,8 @@
     "Un air de famille": "A family likeness",
     ":relation de :name": ":name's :relation",
     "Pour le jeu : d’après les visages reconnus sur vos photos.": "Just for fun: based on the faces recognised in your photos.",
-    ":relation d’:name": ":name's :relation"
+    ":relation d’:name": ":name's :relation",
+    "Sans album": "No album",
+    "Dans les albums": "In albums",
+    "Dans aucun album.": "Not in any album."
 }
