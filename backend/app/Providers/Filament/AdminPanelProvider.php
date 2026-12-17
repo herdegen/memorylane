@@ -49,6 +49,7 @@ class AdminPanelProvider extends PanelProvider
                     ->url('/family-tree/import', shouldOpenInNewTab: false)
                     ->icon('heroicon-o-arrow-up-tray')
                     ->group('Arbre')
+                    ->visible(fn () => (bool) auth()->user()?->isAdmin())
                     ->sort(99),
             ])
             ->middleware([

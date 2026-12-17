@@ -149,6 +149,9 @@ class RolesTest extends TestCase
         foreach (['/admin', '/admin/duplicates', '/admin/similar-media', '/admin/disputed-faces', '/admin/duplicate-faces', '/admin/person-faces', '/admin/research-questions', '/admin/person-changes', '/admin/invitations'] as $url) {
             $this->get($url)->assertOk();
         }
+        $this->get('/admin')->assertDontSee('Importer un GEDCOM');
+        $this->actingAs($this->admin)->get('/admin')->assertSee('Importer un GEDCOM');
+        $this->actingAs($this->annick);
         foreach (['/admin/users', '/admin/roles', '/admin/'.\App\Filament\Pages\SiteSettingsPage::getSlug(), '/admin/tags', '/admin/invitations/create', '/horizon'] as $url) {
             $this->get($url)->assertForbidden();
         }
