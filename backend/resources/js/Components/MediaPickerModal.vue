@@ -42,11 +42,6 @@
         >
           {{ tp.label }}
         </button>
-        <label class="flex items-center gap-1.5 text-sm text-surface-600 ml-auto">
-          <input id="picker-no-album" v-model="noAlbum" type="checkbox" class="rounded border-surface-300 text-brand-600 focus:ring-brand-500" />
-          {{ $t('Pas encore dans un album') }}
-          <span v-if="options.counts?.no_album != null" class="text-xs text-surface-400">{{ options.counts.no_album }}</span>
-        </label>
       </div>
       <input
         id="picker-search"
@@ -322,13 +317,13 @@ const TYPES = [
 ];
 const type = ref('all');
 const search = ref('');
-const noAlbum = ref(false);
-const filterState = reactive({ sort: 'recent', yearFrom: null, yearTo: null, undated: false, people: [], peopleMode: null, tags: [] });
+// « Sans album » : la même pastille que dans « Mes photos ».
+const filterState = reactive({ sort: 'recent', yearFrom: null, yearTo: null, undated: false, people: [], peopleMode: null, tags: [], noAlbum: false });
 const options = ref({});
 const params = () => ({
   type: type.value === 'all' ? undefined : type.value,
   search: search.value.trim() || undefined,
-  no_album: noAlbum.value ? 1 : undefined,
+  no_album: filterState.noAlbum ? 1 : undefined,
   sort: filterState.sort,
   year_from: filterState.undated ? undefined : filterState.yearFrom || undefined,
   year_to: filterState.undated ? undefined : filterState.yearTo || undefined,
@@ -354,7 +349,7 @@ const reload = async () => {
   }
 };
 const onFiltersChange = (patch) => { Object.assign(filterState, patch); reload(); };
-watch([type, noAlbum], reload);
+watch(type, reload);
 let searchTimer = null;
 watch(search, () => { clearTimeout(searchTimer); searchTimer = setTimeout(reload, 300); });
 
