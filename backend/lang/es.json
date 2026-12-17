@@ -3716,5 +3716,13 @@
     "Retirer :count média de l'album ? Il ne sera pas supprimé et ne reviendra pas automatiquement.|Retirer :count médias de l'album ? Ils ne seront pas supprimés et ne reviendront pas automatiquement.": "¿Quitar :count elemento del álbum? No se eliminará y no volverá automáticamente.|¿Quitar :count elementos del álbum? No se eliminarán y no volverán automáticamente.",
     "L’année de fin doit venir après l’année de début.": "El año final debe ser posterior al año inicial.",
     ":count média retiré à la main peut revenir.|:count médias retirés à la main peuvent revenir.": ":count elemento quitado a mano puede volver.|:count elementos quitados a mano pueden volver.",
-    "Album mis à jour : :count média ajouté automatiquement a été retiré.|Album mis à jour : :count médias ajoutés automatiquement ont été retirés.": "Álbum actualizado: se ha quitado :count elemento añadido automáticamente.|Álbum actualizado: se han quitado :count elementos añadidos automáticamente."
+    "Album mis à jour : :count média ajouté automatiquement a été retiré.|Album mis à jour : :count médias ajoutés automatiquement ont été retirés.": "Álbum actualizado: se ha quitado :count elemento añadido automáticamente.|Álbum actualizado: se han quitado :count elementos añadidos automáticamente.",
+    "Qui ressemble à qui ?": "¿Quién se parece a quién?",
+    ":name ressemble à…": ":name se parece a…",
+    "Très ressemblant": "Muy parecido",
+    "Ressemblant": "Parecido",
+    "Un air de famille": "Un aire de familia",
+    ":relation de :name": ":relation de :name",
+    "Pour le jeu : d’après les visages reconnus sur vos photos.": "Para jugar: según las caras reconocidas en tus fotos.",
+    ":relation d’:name": ":relation de :name"
 }

@@ -35,6 +35,9 @@ class DashboardController extends Controller
             'showGuide' => auth()->user()->dashboard_guide_hidden_at === null,
             // « Une histoire de famille » : la plus récente du mois, sinon une par semaine.
             'story' => $this->storyOfTheWeek(),
+            // « Qui ressemble à qui ? » : la carte se charge à part (calcul
+            // mis en cache pour la journée), seulement si le réglage est actif.
+            'lookalikeEnabled' => app(\App\Services\LookalikeService::class)->availableFor(auth()->user()),
             // Invitations reçues dans un cercle, à accepter ou refuser.
             'circleInvitations' => \App\Models\CircleInvitation::waitingFor(auth()->user()),
             // Personnes qui se sont identifiées sur MES photos, à confirmer.
@@ -86,6 +89,15 @@ class DashboardController extends Controller
             'main' => $main ? ['id' => $main->id, 'name' => $main->name] : null,
             'new' => $story->published_at->gte(now()->subDays(30)),
         ];
+    }
+
+    /**
+     * « Qui ressemble à qui ? » : la personne du jour et ses sosies (null s'il
+     * n'y a pas de candidat ou si le réglage est coupé).
+     */
+    public function lookalike(Request $request, \App\Services\LookalikeService $lookalikes)
+    {
+        return response()->json(['lookalike' => $lookalikes->forDashboard($request->user())]);
     }
 
     /**

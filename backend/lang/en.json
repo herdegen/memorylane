@@ -3712,5 +3712,13 @@
     "Retirer :count média de l'album ? Il ne sera pas supprimé et ne reviendra pas automatiquement.|Retirer :count médias de l'album ? Ils ne seront pas supprimés et ne reviendront pas automatiquement.": "Remove :count item from the album? It won't be deleted and won't come back automatically.|Remove :count items from the album? They won't be deleted and won't come back automatically.",
     "L’année de fin doit venir après l’année de début.": "The end year must come after the start year.",
     ":count média retiré à la main peut revenir.|:count médias retirés à la main peuvent revenir.": ":count item removed by hand can come back.|:count items removed by hand can come back.",
-    "Album mis à jour : :count média ajouté automatiquement a été retiré.|Album mis à jour : :count médias ajoutés automatiquement ont été retirés.": "Album updated: :count automatically added item was removed.|Album updated: :count automatically added items were removed."
+    "Album mis à jour : :count média ajouté automatiquement a été retiré.|Album mis à jour : :count médias ajoutés automatiquement ont été retirés.": "Album updated: :count automatically added item was removed.|Album updated: :count automatically added items were removed.",
+    "Qui ressemble à qui ?": "Who looks like whom?",
+    ":name ressemble à…": ":name looks like…",
+    "Très ressemblant": "Striking resemblance",
+    "Ressemblant": "Strong resemblance",
+    "Un air de famille": "A family likeness",
+    ":relation de :name": ":name's :relation",
+    "Pour le jeu : d’après les visages reconnus sur vos photos.": "Just for fun: based on the faces recognised in your photos.",
+    ":relation d’:name": ":name's :relation"
 }

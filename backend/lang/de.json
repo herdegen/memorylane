@@ -3716,5 +3716,13 @@
     "Retirer :count média de l'album ? Il ne sera pas supprimé et ne reviendra pas automatiquement.|Retirer :count médias de l'album ? Ils ne seront pas supprimés et ne reviendront pas automatiquement.": ":count Medium aus dem Album entfernen? Es wird nicht gelöscht und kommt nicht automatisch zurück.|:count Medien aus dem Album entfernen? Sie werden nicht gelöscht und kommen nicht automatisch zurück.",
     "L’année de fin doit venir après l’année de début.": "Das Endjahr muss nach dem Anfangsjahr liegen.",
     ":count média retiré à la main peut revenir.|:count médias retirés à la main peuvent revenir.": ":count von Hand entferntes Medium kann zurückkommen.|:count von Hand entfernte Medien können zurückkommen.",
-    "Album mis à jour : :count média ajouté automatiquement a été retiré.|Album mis à jour : :count médias ajoutés automatiquement ont été retirés.": "Album aktualisiert: :count automatisch hinzugefügtes Medium wurde entfernt.|Album aktualisiert: :count automatisch hinzugefügte Medien wurden entfernt."
+    "Album mis à jour : :count média ajouté automatiquement a été retiré.|Album mis à jour : :count médias ajoutés automatiquement ont été retirés.": "Album aktualisiert: :count automatisch hinzugefügtes Medium wurde entfernt.|Album aktualisiert: :count automatisch hinzugefügte Medien wurden entfernt.",
+    "Qui ressemble à qui ?": "Wer sieht wem ähnlich?",
+    ":name ressemble à…": ":name sieht ähnlich aus wie…",
+    "Très ressemblant": "Sehr ähnlich",
+    "Ressemblant": "Ähnlich",
+    "Un air de famille": "Eine Familienähnlichkeit",
+    ":relation de :name": ":relation von :name",
+    "Pour le jeu : d’après les visages reconnus sur vos photos.": "Nur zum Spaß: nach den auf den Fotos erkannten Gesichtern.",
+    ":relation d’:name": ":relation von :name"
 }
