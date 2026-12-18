@@ -78,7 +78,13 @@ class AlbumParticipants
             return false;
         }
 
-        foreach ($refs as [, , $embedding]) {
+        // Un participant déjà identifié sur la photo n'y est pas deux fois :
+        // ressembler à lui seul ne retient pas le visage (foule, passants).
+        $onPhoto = DetectedFace::where('media_id', $media->id)->whereNotNull('person_id')->where('id', '!=', $face->id)->pluck('person_id')->all();
+        foreach ($refs as [, $personId, $embedding]) {
+            if (in_array($personId, $onPhoto, true)) {
+                continue;
+            }
             if ($this->matcher->euclideanDistance($target, $embedding) <= $this->matcher->matchThreshold()) {
                 return false; // ressemble à un participant : on demandera
             }

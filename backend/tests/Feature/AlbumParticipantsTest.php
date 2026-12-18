@@ -112,6 +112,20 @@ class AlbumParticipantsTest extends TestCase
         $this->assertSame('dismissed', $passerby->fresh()->status);
     }
 
+    public function test_un_visage_qui_ne_rappelle_qu_un_participant_deja_sur_la_photo_perd_son_cadre(): void
+    {
+        $photo = $this->photo();
+        $this->trip->media()->attach($photo->id);
+        $this->face($photo, 0.10, $this->me);       // Matthieu, déjà identifié sur la photo
+        $lookalike = $this->face($photo, 0.12);     // ressemble à Matthieu… qui est déjà là
+
+        $this->actingAs($this->user)
+            ->putJson("/albums/{$this->trip->id}/participants", ['person_ids' => [$this->me->id, $this->marion->id]])
+            ->assertOk()->assertJsonPath('auto_rejected', 1);
+
+        $this->assertSame('dismissed', $lookalike->fresh()->status);
+    }
+
     public function test_un_participant_sans_visage_connu_bloque_le_tri(): void
     {
         $eliott = $this->person('Eliott'); // jamais identifié
