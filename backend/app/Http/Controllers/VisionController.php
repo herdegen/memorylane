@@ -460,10 +460,9 @@ class VisionController extends Controller
     }
 
     /**
-     * « Personne de connu ici » : sur ces photos (visibles du compte), tous
-     * les visages encore à identifier passent en « personne inconnue »
-     * (restent visibles, ne sont plus proposés). Les visages nommés ne
-     * bougent pas.
+     * « Personne de connu ici » : sur ces photos (visibles du compte), les
+     * cadres des visages encore à identifier sont retirés (foule, passants,
+     * arrière-plan) — masqués, pas effacés. Les visages nommés ne bougent pas.
      */
     public function noKnownFaces(Request $request): JsonResponse
     {
@@ -479,7 +478,7 @@ class VisionController extends Controller
         $count = DetectedFace::whereIn('media_id', $mediaIds)
             ->where('status', 'unmatched')
             ->whereNull('person_id')
-            ->update(['status' => FaceMatcher::REJECTED_STATUS]);
+            ->update(['status' => 'dismissed']);
 
         return response()->json(['marked' => $count, 'photos' => $mediaIds->count()]);
     }

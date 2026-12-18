@@ -379,7 +379,7 @@
               @rerun="runDetection"
             />
             <!-- « Personne de connu ici » : visages d'arrière-plan d'un monument,
-                 d'une foule… → tous en « personne inconnue » d'un clic. -->
+                 d'une foule… → leurs cadres retirés d'un clic (identifiés gardés). -->
             <button
               v-if="unidentifiedCount > 0 && !detecting"
               type="button"

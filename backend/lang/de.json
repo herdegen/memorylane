@@ -3729,5 +3729,8 @@
     "Dans les albums": "In Alben",
     "Dans aucun album.": "In keinem Album.",
     ":count album géolocalisé|:count albums géolocalisés": ":count Album mit Ort|:count Alben mit Ort",
-    "Albums à proximité de :place": "Alben in der Nähe von :place"
+    "Albums à proximité de :place": "Alben in der Nähe von :place",
+    ":count visage associé à un participant.|:count visages associés à un participant.": ":count Gesicht einem Teilnehmer zugeordnet.|:count Gesichter einem Teilnehmer zugeordnet.",
+    ":count cadre retiré (personne qui ne ressemble à aucun participant).|:count cadres retirés (personnes qui ne ressemblent à aucun participant).": ":count Rahmen entfernt (sieht keinem Teilnehmer ähnlich).|:count Rahmen entfernt (sehen keinem Teilnehmer ähnlich).",
+    ":count visage encore à identifier.|:count visages encore à identifier.": ":count Gesicht noch zu erkennen.|:count Gesichter noch zu erkennen."
 }

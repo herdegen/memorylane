@@ -3725,5 +3725,8 @@
     "Dans les albums": "In albums",
     "Dans aucun album.": "Not in any album.",
     ":count album géolocalisé|:count albums géolocalisés": ":count geotagged album|:count geotagged albums",
-    "Albums à proximité de :place": "Albums near :place"
+    "Albums à proximité de :place": "Albums near :place",
+    ":count visage associé à un participant.|:count visages associés à un participant.": ":count face matched to a participant.|:count faces matched to a participant.",
+    ":count cadre retiré (personne qui ne ressemble à aucun participant).|:count cadres retirés (personnes qui ne ressemblent à aucun participant).": ":count frame removed (someone who looks like none of the participants).|:count frames removed (people who look like none of the participants).",
+    ":count visage encore à identifier.|:count visages encore à identifier.": ":count face still to identify.|:count faces still to identify."
 }

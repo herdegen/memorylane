@@ -12,10 +12,12 @@ use Illuminate\Support\Facades\DB;
  * « Qui était du voyage ? » : les participants d'un album.
  *
  * - Suggestions de visages limitées aux participants (FaceMatcher).
- * - Un visage non identifié qui ne ressemble à AUCUN participant (distance
- *   au-delà du seuil de suggestion) est rangé en « inconnu » — marqué par
- *   auto_rejected_album_id, donc annulable. Jamais d'identification
- *   automatique ici : on ne fait qu'écarter des inconnus.
+ * - Un visage qui ressemble à un participant, même de loin (sous le seuil de
+ *   suggestion) et nettement plus qu'aux autres participants, lui est associé
+ *   d'office : on sait qu'il était là (choix de l'user, 18/12/2026).
+ * - Un visage qui ne ressemble à AUCUN participant n'est pas de la famille :
+ *   son cadre est retiré (dismissed), marqué par auto_rejected_album_id,
+ *   donc annulable.
  * - Prudence : tant qu'un participant n'a aucun visage de référence, on ne
  *   peut pas affirmer qu'un visage n'est pas lui → rien n'est écarté.
  */
@@ -62,6 +64,11 @@ class AlbumParticipants
             return false;
         }
 
+        // Il était là et le visage lui ressemble : associé d'office.
+        if ($this->matchParticipant($face)) {
+            return false;
+        }
+
         $refs = array_values(array_filter(
             $this->matcher->referencesFor($media->user_id),
             fn ($row) => in_array($row[1], $participants, true) && $row[0] !== $face->id,
@@ -82,7 +89,39 @@ class AlbumParticipants
             ->where('am.media_id', $media->id)
             ->value('am.album_id');
 
-        $face->update(['status' => FaceMatcher::REJECTED_STATUS, 'auto_rejected_album_id' => $albumId]);
+        $face->update(['status' => 'dismissed', 'auto_rejected_album_id' => $albumId]);
+
+        return true;
+    }
+
+    /** Avance minimale sur le 2e participant le plus ressemblant. */
+    public const PARTICIPANT_MARGIN = 0.10;
+
+    /**
+     * Associe le visage au participant qu'il rappelle (sous le seuil de
+     * suggestion), s'il devance nettement les autres participants, n'est pas
+     * déjà sur la photo et n'est pas un tout-petit (âge trop incertain).
+     */
+    public function matchParticipant(DetectedFace $face): bool
+    {
+        if (! config('memorylane.faces.auto_match') || $face->person_id || $face->status !== 'unmatched') {
+            return false;
+        }
+        $media = $face->media;
+        $onPhoto = DetectedFace::where('media_id', $media->id)->whereNotNull('person_id')->where('id', '!=', $face->id)->pluck('person_id')->all();
+        // Candidats déjà limités aux participants (FaceMatcher), plausibles à la date.
+        $candidates = array_values(array_filter(
+            $this->matcher->rankedCandidates($face, $this->matcher->matchThreshold(), $media->user_id),
+            fn ($c) => ! in_array($c['person']['id'], $onPhoto, true),
+        ));
+        $best = $candidates[0] ?? null;
+        if (! $best || in_array('baby', $best['doubts'], true)) {
+            return false;
+        }
+        if (isset($candidates[1]) && $candidates[1]['distance'] - $best['distance'] < self::PARTICIPANT_MARGIN) {
+            return false;
+        }
+        $this->matcher->applyMatch($face, $best['person']['id']);
 
         return true;
     }
@@ -111,6 +150,7 @@ class AlbumParticipants
 
         $rejected = 0;
         $toIdentify = 0;
+        $before = DetectedFace::whereIn('media_id', $album->media()->pluck('media.id'))->whereNotNull('person_id')->count();
         $faces = DetectedFace::whereIn('media_id', $album->media()->pluck('media.id'))
             ->where('status', 'unmatched')
             ->whereNull('person_id')
@@ -120,7 +160,9 @@ class AlbumParticipants
             $this->classify($face) ? $rejected++ : $toIdentify++;
         }
 
-        return ['rejected' => $rejected, 'to_identify' => $toIdentify, 'missing_refs' => $missing];
+        $matched = DetectedFace::whereIn('media_id', $album->media()->pluck('media.id'))->whereNotNull('person_id')->count() - $before;
+
+        return ['rejected' => $rejected, 'to_identify' => $toIdentify - $matched, 'matched' => $matched, 'missing_refs' => $missing];
     }
 
     /** Annule les rejets automatiques dus à cet album. */
@@ -128,7 +170,7 @@ class AlbumParticipants
     {
         return DetectedFace::where('auto_rejected_album_id', $album->id)
             ->whereNull('person_id')
-            ->where('status', FaceMatcher::REJECTED_STATUS)
+            ->whereIn('status', [FaceMatcher::REJECTED_STATUS, 'dismissed'])
             ->update(['status' => 'unmatched', 'auto_rejected_album_id' => null]);
     }
 

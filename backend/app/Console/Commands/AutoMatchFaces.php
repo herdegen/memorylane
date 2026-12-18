@@ -41,6 +41,18 @@ class AutoMatchFaces extends Command
             }
         }
 
+        // Albums « Qui était là ? » : associer les participants, retirer les inconnus.
+        if (! $this->option('dry-run')) {
+            $albums = \App\Models\Album::whereHas('participants')->get();
+            $fromAlbums = ['matched' => 0, 'rejected' => 0];
+            foreach ($albums as $album) {
+                $stats = app(\App\Services\Vision\AlbumParticipants::class)->classifyAlbum($album);
+                $fromAlbums['matched'] += $stats['matched'];
+                $fromAlbums['rejected'] += $stats['rejected'];
+            }
+            $this->info("Albums « Qui était là ? » ({$albums->count()}) : {$fromAlbums['matched']} visage(s) associé(s), {$fromAlbums['rejected']} cadre(s) retiré(s).");
+        }
+
         arsort($byPerson);
         $this->info(($this->option('dry-run') ? 'Simulation : ' : '')."{$matched} visage(s) associé(s) sur {$faces->count()} à identifier.");
         foreach (array_slice($byPerson, 0, 15, true) as $name => $n) {

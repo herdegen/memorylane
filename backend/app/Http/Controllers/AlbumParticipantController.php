@@ -54,6 +54,7 @@ class AlbumParticipantController extends Controller
             'can_edit' => true,
             'auto_rejected' => $stats['rejected'],
             'to_identify' => $stats['to_identify'],
+            'matched' => $stats['matched'],
             'missing_refs' => $stats['missing_refs'],
         ]);
     }

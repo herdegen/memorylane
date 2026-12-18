@@ -57,3 +57,7 @@ Schedule::command('people:geocode-places')->dailyAt('05:10')->timezone('Europe/P
 
 // Lecture du texte des photos jamais lues (repère les documents), par lots la nuit.
 Schedule::command('media:read-documents --limit=400')->dailyAt('01:10')->timezone('Europe/Paris')->withoutOverlapping();
+
+// Chaque nuit : les identifications faites dans la journée servent aussi aux
+// visages des photos déjà analysées (sinon seules les nouvelles photos en profitent).
+Schedule::command('faces:auto-match')->dailyAt('03:40')->withoutOverlapping(120);

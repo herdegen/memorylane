@@ -34,17 +34,11 @@
         />
 
         <div v-if="result" class="rounded-xl bg-surface-100 px-4 py-3 text-sm text-surface-700 space-y-1">
+          <p v-if="result.matched">{{ $tc(':count visage associé à un participant.|:count visages associés à un participant.', result.matched) }}</p>
           <p>
-            <Trans text=":count visages rangés en « inconnu »" v-if="result.auto_rejected > 1">
-              <template #count><strong>{{ result.auto_rejected }}</strong></template>
-            </Trans>
-            <Trans v-else text=":count visage rangé en « inconnu »">
-              <template #count><strong>{{ result.auto_rejected }}</strong></template>
-            </Trans>
+            {{ $tc(':count cadre retiré (personne qui ne ressemble à aucun participant).|:count cadres retirés (personnes qui ne ressemblent à aucun participant).', result.auto_rejected) }}
             <template v-if="result.to_identify !== undefined">
-              · <Trans text=":count encore à identifier (ressemblent peut-être à un participant).">
-                <template #count><strong>{{ result.to_identify }}</strong></template>
-              </Trans>
+              · {{ $tc(':count visage encore à identifier.|:count visages encore à identifier.', result.to_identify) }}
             </template>
           </p>
           <p v-if="result.missing_refs?.length" class="text-amber-700 dark:text-amber-300">
@@ -69,7 +63,6 @@ import axios from 'axios';
 import BaseModal from '@/Components/BaseModal.vue';
 import RelationshipPicker from '@/Components/RelationshipPicker.vue';
 import { useToast } from '@/Composables/useToast';
-import Trans from '@/Components/Trans.vue';
 import { t } from '@/i18n';
 
 const props = defineProps({

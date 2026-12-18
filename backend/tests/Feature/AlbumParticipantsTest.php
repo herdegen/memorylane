@@ -85,7 +85,7 @@ class AlbumParticipantsTest extends TestCase
 
         $this->assertSame('unmatched', $likeMe->fresh()->status);
         foreach ([$passerby1, $passerby2] as $f) {
-            $this->assertSame(FaceMatcher::REJECTED_STATUS, $f->fresh()->status);
+            $this->assertSame('dismissed', $f->fresh()->status); // cadre retiré
             $this->assertSame($this->trip->id, $f->fresh()->auto_rejected_album_id);
         }
 
@@ -93,6 +93,23 @@ class AlbumParticipantsTest extends TestCase
         $this->actingAs($this->user)->putJson("/albums/{$this->trip->id}/participants", ['person_ids' => []])->assertOk();
         $this->assertSame('unmatched', $passerby1->fresh()->status);
         $this->assertNull($passerby1->fresh()->auto_rejected_album_id);
+    }
+
+    public function test_un_visage_qui_rappelle_un_participant_lui_est_associe_d_office(): void
+    {
+        config(['memorylane.faces.auto_match' => true]);
+        // 0.12 ressemble à Matthieu (même de loin, il était là) ; 5.0 = passant.
+        [$likeMe, $passerby] = $this->tripPhotoWithFaces(0.12, 5.0);
+
+        $this->actingAs($this->user)
+            ->putJson("/albums/{$this->trip->id}/participants", ['person_ids' => [$this->me->id, $this->marion->id]])
+            ->assertOk()
+            ->assertJsonPath('matched', 1)
+            ->assertJsonPath('auto_rejected', 1)
+            ->assertJsonPath('to_identify', 0);
+
+        $this->assertSame($this->me->id, $likeMe->fresh()->person_id);
+        $this->assertSame('dismissed', $passerby->fresh()->status);
     }
 
     public function test_un_participant_sans_visage_connu_bloque_le_tri(): void
@@ -136,7 +153,7 @@ class AlbumParticipantsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('marked', 1);
 
-        $this->assertSame(FaceMatcher::REJECTED_STATUS, $unknown->fresh()->status);
+        $this->assertSame('dismissed', $unknown->fresh()->status); // cadre retiré
         $this->assertSame('matched', $named->fresh()->status);
         $this->assertSame('unmatched', $notMine->fresh()->status); // photo qu'il ne voit pas
     }
