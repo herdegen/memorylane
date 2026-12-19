@@ -53,7 +53,7 @@ class DocumentReaderTest extends TestCase
 
     public function test_assez_de_texte_c_est_un_document_et_son_texte_est_propose(): void
     {
-        $letter = Media::factory()->create(['user_id' => $this->user->id, 'type' => 'photo']);
+        $letter = Media::factory()->create(['user_id' => $this->user->id, 'type' => 'photo', 'mime_type' => 'image/jpeg']);
         $this->assertTrue($this->readerReading(120)->classify($letter));
         $letter->refresh();
         $this->assertTrue($letter->is_document);
@@ -62,7 +62,7 @@ class DocumentReaderTest extends TestCase
         $this->assertSame('ocr', $letter->transcription_source);
         $this->assertNotNull($letter->text_checked_at);
 
-        $holiday = Media::factory()->create(['user_id' => $this->user->id, 'type' => 'photo']);
+        $holiday = Media::factory()->create(['user_id' => $this->user->id, 'type' => 'photo', 'mime_type' => 'image/jpeg']);
         $this->assertFalse($this->readerReading(4, 'PLAGE')->classify($holiday));
         $this->assertFalse($holiday->refresh()->is_document);
         $this->assertNull($holiday->transcription);
@@ -106,7 +106,7 @@ class DocumentReaderTest extends TestCase
     public function test_jamais_de_retour_sur_ce_qui_a_ete_fait_a_la_main(): void
     {
         $media = Media::factory()->create([
-            'user_id' => $this->user->id, 'type' => 'photo',
+            'user_id' => $this->user->id, 'type' => 'photo', 'mime_type' => 'image/jpeg',
             'is_document' => false, 'document_source' => 'manual', 'transcription' => 'Texte relu',
         ]);
 
@@ -119,8 +119,8 @@ class DocumentReaderTest extends TestCase
 
     public function test_onglets_photos_et_documents(): void
     {
-        $photo = Media::factory()->create(['user_id' => $this->user->id, 'type' => 'photo']);
-        $scan = Media::factory()->create(['user_id' => $this->user->id, 'type' => 'photo', 'is_document' => true]);
+        $photo = Media::factory()->create(['user_id' => $this->user->id, 'type' => 'photo', 'mime_type' => 'image/jpeg']);
+        $scan = Media::factory()->create(['user_id' => $this->user->id, 'type' => 'photo', 'mime_type' => 'image/jpeg', 'is_document' => true]);
 
         $ids = fn (string $type) => collect($this->actingAs($this->user)->getJson("/media?type={$type}")->assertOk()->json('data'))->pluck('id')->all();
 
@@ -130,7 +130,7 @@ class DocumentReaderTest extends TestCase
 
     public function test_classer_et_recopier_a_la_main(): void
     {
-        $media = Media::factory()->create(['user_id' => $this->user->id, 'type' => 'photo', 'is_document' => true, 'document_source' => 'ocr', 'transcription' => 'lu', 'transcription_source' => 'ocr']);
+        $media = Media::factory()->create(['user_id' => $this->user->id, 'type' => 'photo', 'mime_type' => 'image/jpeg', 'is_document' => true, 'document_source' => 'ocr', 'transcription' => 'lu', 'transcription_source' => 'ocr']);
 
         $this->actingAs($this->user)->putJson("/media/{$media->id}", ['is_document' => false])->assertOk();
         $this->assertFalse($media->refresh()->is_document);
@@ -151,7 +151,7 @@ class DocumentReaderTest extends TestCase
         // Sans Tesseract (machines de test), la ligne n'est jamais atteinte :
         // un job sans Dispatchable cassait les conversions en production.
         \Illuminate\Support\Facades\Queue::fake();
-        $media = Media::factory()->create(['user_id' => $this->user->id, 'type' => 'photo']);
+        $media = Media::factory()->create(['user_id' => $this->user->id, 'type' => 'photo', 'mime_type' => 'image/jpeg']);
         \App\Jobs\ReadDocumentText::dispatch($media);
         \Illuminate\Support\Facades\Queue::assertPushedOn('faces', \App\Jobs\ReadDocumentText::class);
     }
