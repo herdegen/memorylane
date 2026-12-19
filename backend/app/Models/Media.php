@@ -388,6 +388,20 @@ class Media extends Model
                     ->whereHas('households', fn ($h) => $h->whereIn('households.id', $ids))
                     ->orWhereHas('albums', fn ($a) => $a->whereHas('households', fn ($h) => $h->whereIn('households.id', $ids)));
                 $query->where(fn ($w) => $w->whereNot($tied($others))->orWhere($tied([$circle->id])));
+
+                // Partagée avec aucune famille (publiée sur une fiche, partage
+                // par branche, album privé confié…) : seulement si une personne
+                // dessus, ou la racine de la branche, est de la famille affichée.
+                $here = Person::inContext($user)->select('people.id');
+                $branchRoots = fn (string $type) => DB::table('branch_shares')->where('shareable_type', $type)
+                    ->whereIn('person_id', Person::inContext($user)->select('people.id'))->select('shareable_id');
+                $query->where(fn ($w) => $w
+                    ->whereHas('households')
+                    ->orWhereHas('albums', fn ($a) => $a->whereHas('households'))
+                    ->orWhere('media.user_id', $user->id)
+                    ->orWhereHas('people', fn ($p) => $p->whereIn('people.id', $here))
+                    ->orWhereIn('media.id', $branchRoots('media'))
+                    ->orWhereHas('albums', fn ($a) => $a->whereIn('albums.id', $branchRoots('album'))));
             }
 
             return $query;
