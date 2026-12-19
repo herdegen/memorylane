@@ -3742,5 +3742,6 @@
     "Une erreur est survenue.": "Something went wrong.",
     ":name · demande envoyée": ":name · request sent",
     "Visible aussi dans les autres familles": "Also visible in the other families",
-    "L’histoire apparaît dans chaque famille où figure une des personnes de l’histoire. Sinon, elle reste dans la famille où elle a été écrite.": "The story appears in every family that includes one of its people. Otherwise it stays in the family where it was written."
+    "L’histoire apparaît dans chaque famille où figure une des personnes de l’histoire. Sinon, elle reste dans la famille où elle a été écrite.": "The story appears in every family that includes one of its people. Otherwise it stays in the family where it was written.",
+    ":count lien|:count liens": ":count link|:count links"
 }

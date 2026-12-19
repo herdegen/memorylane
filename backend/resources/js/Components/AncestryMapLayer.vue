@@ -240,6 +240,10 @@ let clustered = new Set();
 let treeEdges = new Map(); // personne d'un mini-arbre → bords gauche/droit de l'arbre (px)
 const CLUSTER_MIN = 4;   // à partir de 4 naissances au même lieu : un badge
 const SPREAD_ZOOM = 11;  // zoom « ville » : le badge s'ouvre en mini-arbre
+// Au-delà, le badge reste fermé à tout zoom (un village de 50 ancêtres en
+// mini-arbre couvre la carte) : liste au clic ; une branche ou un côté
+// choisi réduit le groupe et l'ouvre.
+const TREE_MAX = 12;
 // Écarts du mini-arbre (px), de plus en plus larges en zoomant.
 const ROW_BASE = 26;     // entre deux générations
 const COL_BASE = 24;     // entre deux personnes d'une génération
@@ -268,7 +272,7 @@ function computeOffsets(list) {
   const blocks = [];
   for (const g of groups.values()) {
     const center = props.map.latLngToContainerPoint([g[0].latitude, g[0].longitude]);
-    if (g.length >= CLUSTER_MIN && !open) {
+    if (g.length >= CLUSTER_MIN && (!open || g.length > TREE_MAX)) {
       // Lieu très peuplé, vu de loin : un seul badge (pas d'arbre ni de
       // fils internes) ; il s'ouvre en zoomant au niveau de la ville.
       g.forEach((p) => clustered.add(p.id));
@@ -436,26 +440,43 @@ async function draw({ refit = true, animate = refit } = {}) {
   // Fils : de chaque enfant situé vers ses premiers ancêtres situés, à la
   // couleur de leur nom ; en arc (comme des racines), plus fins et plus
   // pâles en remontant les générations.
-  const lines = [];
+  // Beaucoup d'ancêtres d'un lieu à l'autre (deux villages voisins sur dix
+  // générations) : un seul fil par paire de points, plus épais selon le
+  // nombre de liens, à la couleur du nom le plus présent.
+  const links = new Map();
   for (const child of list.filter(placed)) {
     for (const pid of [child.father_id, child.mother_id].filter(Boolean)) {
       for (const parent of placedAbove(pid, set)) {
         if (pos(parent).equals(pos(child))) continue;
-        const g = parent.generation;
-        const samePlace = parent.latitude === child.latitude && parent.longitude === child.longitude;
-        const line = L.polyline(samePlace ? [pos(child), pos(parent)] : route(child, parent, pid === child.father_id ? 1 : -1), {
-          color: colorOf(parent),
-          weight: samePlace ? 1.6 : Math.max(1.3, 4.6 - g * 0.32),
-          opacity: Math.max(0.4, 0.92 - g * 0.04),
-          dashArray: pid === parent.id ? null : '5 7',
-          lineCap: 'round',
-        })
-          .bindTooltip(escapeHtml(parent.name), { sticky: true })
-          .on('click', () => { branch.value = parent.id; })
-          .addTo(layer);
-        lines.push({ line, g, dashed: pid !== parent.id });
+        const k = `${pos(child).lat},${pos(child).lng}|${pos(parent).lat},${pos(parent).lng}`;
+        const link = links.get(k);
+        if (link) {
+          link.parents.push(parent);
+          link.dashed = link.dashed && pid !== parent.id;
+        } else {
+          links.set(k, { child, parent, parents: [parent], side: pid === child.father_id ? 1 : -1, dashed: pid !== parent.id });
+        }
       }
     }
+  }
+  const lines = [];
+  for (const { child, parent, parents, side, dashed } of links.values()) {
+    const n = parents.length;
+    const g = Math.min(...parents.map((p) => p.generation));
+    const samePlace = parent.latitude === child.latitude && parent.longitude === child.longitude;
+    const line = L.polyline(samePlace ? [pos(child), pos(parent)] : route(child, parent, side), {
+      color: n > 1 ? dominantColor(parents) : colorOf(parent),
+      weight: (samePlace ? 1.6 : Math.max(1.3, 4.6 - g * 0.32)) + (n > 1 ? Math.min(5, Math.log2(n) * 1.4) : 0),
+      opacity: Math.max(0.4, 0.92 - g * 0.04),
+      dashArray: dashed ? '5 7' : null,
+      lineCap: 'round',
+    })
+      .bindTooltip(escapeHtml(n > 1
+        ? `${shortPlace(child.birth_place)} → ${shortPlace(parent.birth_place)} : ${tc(':count lien|:count liens', n)}`
+        : parent.name), { sticky: true })
+      .addTo(layer);
+    if (n === 1) line.on('click', () => { branch.value = parent.id; });
+    lines.push({ line, g, dashed });
   }
   if (animate) grow(lines, list);
 
@@ -498,7 +519,8 @@ async function draw({ refit = true, animate = refit } = {}) {
         permanent: true, direction: 'right', offset: [6, 0], className: 'ml-origins-label',
       });
     }
-    const zoomBtn = isCluster ? `<button type="button" data-zoom="1" style="margin-top:6px;font-size:12px;font-weight:600;color:#b45309;text-decoration:underline">${escapeHtml(t('Zoomer pour voir chacun'))}</button>` : '';
+    // Trop peuplé pour s'ouvrir en zoomant : la liste suffit.
+    const zoomBtn = isCluster && group.length <= TREE_MAX ? `<button type="button" data-zoom="1" style="margin-top:6px;font-size:12px;font-weight:600;color:#b45309;text-decoration:underline">${escapeHtml(t('Zoomer pour voir chacun'))}</button>` : '';
     const label = escapeHtml(t('Voir sa branche'));
     const rows = group.map((p) => `<li style="margin:2px 0"><a href="/people/${p.id}" class="font-semibold">${escapeHtml(p.name)}</a>${years(p) ? ` <span style="opacity:.7">(${years(p)})</span>` : ''}${p.id === meId.value ? '' : `<br><button type="button" data-branch="${p.id}" style="font-size:12px;color:#b45309;text-decoration:underline">${label}</button>`}</li>`).join('');
     marker.bindPopup(`<div style="min-width:190px"><div style="font-weight:600;margin-bottom:4px">${escapeHtml(first.birth_place)}${isCluster ? ` · ${escapeHtml(tc(':count ancêtre|:count ancêtres', group.length))}` : ''}</div><ul style="margin:0;padding-left:16px;max-height:220px;overflow-y:auto">${rows}</ul>${zoomBtn}</div>`);
