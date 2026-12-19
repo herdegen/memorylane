@@ -60,7 +60,7 @@ import { onTvKey, focusInitial } from '@/Tv/remote';
 import { L, createTvMap, showAll } from '@/Tv/map';
 import '@/utils/leafletHeat';
 import { t, tc, intlLocale } from '@/i18n';
-import { createAnimator, createGlowLayer, createTimeScale, dataBounds, regionsFor, timeLabelParts, tripSpans } from '@/utils/familyTimeline';
+import { MONTHLY_FROM, createAnimator, createGlowLayer, createTimeScale, dataBounds, regionsFor, timeLabelParts, tripSpans } from '@/utils/familyTimeline';
 
 defineProps({ tab: String, circle: Object, circles: Array, account: Object, family: Boolean });
 
@@ -151,7 +151,10 @@ async function reload() {
     return;
   }
   range.value = { from: Number(data.range.from), to: Number(data.range.to) };
-  scale = createTimeScale(range.value, trips.value ? { slowSpans: tripSpans(tracks) } : { secondsPerYear: 0.5 });
+  // Au mois depuis le premier album « Voyage » (donné par le serveur).
+  scale = createTimeScale(range.value, trips.value
+    ? { slowSpans: tripSpans(tracks), monthlyFrom: data.monthly_from ? Number(data.monthly_from) : MONTHLY_FROM }
+    : { secondsPerYear: 0.5 });
   // Rendu sobre : points nets qui glissent, ni onde, ni traînée, ni éclair.
   animator = createAnimator(tracks, { rangeTo: range.value.to, moveMs: 700, ringMs: 0 });
   heat = L.heatLayer([], HEAT).addTo(map);

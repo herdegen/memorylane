@@ -904,4 +904,19 @@ class FamilyTimelineMapTest extends TestCase
         $this->artisan('people:geocode-places')->assertSuccessful();
         Http::assertSentCount(8);
     }
+
+    /** Le passage au mois suit le premier album « Voyage » (seulement avec les voyages). */
+    public function test_passage_au_mois_au_premier_album_voyage(): void
+    {
+        $this->parent(['birth_date' => '1950-01-01', 'birth_place' => 'Paris']);
+        $this->assertNull($this->timeline()['monthly_from'] ?? null);
+
+        \App\Models\Album::factory()->create(['user_id' => $this->viewer->id, 'theme' => 'voyage', 'date' => '2004-07-14']);
+        \App\Models\Album::factory()->create(['user_id' => $this->viewer->id, 'theme' => 'voyage', 'date' => '2011-08-01']);
+        \App\Models\Album::factory()->create(['user_id' => $this->viewer->id, 'theme' => 'mariage', 'date' => '1998-06-01']);
+
+        $this->assertSame(2004, $this->timeline()['monthly_from']);
+        $this->assertNull($this->timeline(null, ['voyages' => 0])['monthly_from']);
+    }
 }
+

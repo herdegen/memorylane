@@ -3,7 +3,8 @@
 // { from, to, lat, lng } en années décimales (déplacement déjà placé à la
 // médiane entre deux étapes, cf. FamilyTimelineService). Ici :
 //   - createTimeScale : la lecture ; les siècles anciens défilent vite,
-//     puis, depuis 1990, la frise passe au mois.
+//     puis, depuis le premier album « Voyage » (donné par le serveur), la
+//     frise passe au mois.
 //   - createAnimator : à chaque image, où est chaque point et avec quelle
 //     opacité. Au passage d'une médiane, le point glisse vers son nouveau
 //     lieu en suivant une courbe, avec easing, sur une courte durée (en
@@ -36,7 +37,7 @@ export function decimalYearNow(date = new Date()) {
   return y + (date.getTime() - start) / (Date.UTC(y + 1, 0, 1) - start);
 }
 
-/** Année à partir de laquelle la frise passe au mois (comme le serveur). */
+/** Passage au mois par défaut, quand le serveur n'en donne pas (aucun album « Voyage »). */
 export const MONTHLY_FROM = 1990;
 
 /**

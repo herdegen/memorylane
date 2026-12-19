@@ -39,9 +39,10 @@ use Illuminate\Support\Facades\DB;
  *  1. un moment de vie daté et situé (voyage, fiançailles, mariage…) : le
  *     mois de sa date, ou toute sa durée s'il a une date de fin ;
  *  2. une photo où la personne est identifiée : celles d'un moment (elle
- *     était du moment), et depuis 1990 les photos géolocalisées, au lieu le
+ *     était du moment), et depuis le premier album « Voyage » les photos
+ *     géolocalisées, au lieu le
  *     plus photographié du mois ;
- *  3. depuis 1990, le photographe : le propriétaire de photos géolocalisées
+ *  3. depuis ce même premier voyage, le photographe : le propriétaire de photos géolocalisées
  *     (au moins trois le même mois, au même endroit, prises avec un
  *     appareil — ni scan ni date reprise d'un album) était sur place.
  * Seulement dans la vie de la personne et assez loin de chez elle. Ces
@@ -89,6 +90,26 @@ class FamilyTimelineService
 
     public function __construct(private GeocodeService $geocoder) {}
 
+    /** Année où la frise passe au mois (null : jamais), cf. firstTripYear. */
+    private ?int $monthlyFrom = null;
+
+    /**
+     * Année du premier album « Voyage » que le compte voit dans la famille
+     * affichée : sa date, sinon celle de sa plus ancienne photo datée.
+     */
+    public static function firstTripYear(User $viewer): ?int
+    {
+        $first = \App\Models\Album::accessibleBy($viewer)->inContext($viewer)
+            ->where('albums.theme', 'voyage')
+            ->selectRaw('min(coalesce(albums.date, (
+                select min(m.taken_at) from album_media am join media m on m.id = am.media_id
+                where am.album_id = albums.id and m.deleted_at is null and m.taken_at is not null
+            ))) as first')
+            ->value('first');
+
+        return $first ? Carbon::parse($first)->year : null;
+    }
+
     /**
      * @param  iterable<Person>  $people  avec leurs moments de vie chargés (lifeEvents)
      *                                    et father_id / mother_id
@@ -107,6 +128,9 @@ class FamilyTimelineService
     public function build(iterable $people, ?User $viewer = null, ?CarbonInterface $now = null, ?string $originCountry = null): array
     {
         $today = self::decimalYear($now ?? now());
+        // La frise passe au mois à partir du premier album « Voyage » (seulement
+        // avec les voyages : sans eux, rien à voir de plus près).
+        $this->monthlyFrom = $viewer ? self::firstTripYear($viewer) : null;
         $people = collect($people)->keyBy('id');
         $ids = $people->keys()->all();
 
@@ -168,6 +192,7 @@ class FamilyTimelineService
                 'to' => max(array_map(fn (array $t) => $t[count($t) - 1]['to'], $tracks)),
             ],
             'pending_places' => count($pending),
+            'monthly_from' => $this->monthlyFrom,
             'origin' => $originCountry ? self::countryFrame($originCountry, $coords) : null,
         ];
     }
@@ -641,7 +666,7 @@ class FamilyTimelineService
      */
     private function geolocatedPhotos(User $viewer)
     {
-        $since = (int) config('memorylane.timeline.monthly_from', 1990);
+        $since = $this->monthlyFrom ?? (int) config('memorylane.timeline.monthly_from', 1990);
 
         return DB::table('media as m')
             ->join('media_metadata as mm', 'mm.media_id', '=', 'm.id')

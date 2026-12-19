@@ -169,7 +169,9 @@ import { t, tc, intlLocale } from '@/i18n';
 import { apiError } from '@/utils/apiError';
 import { useToast } from '@/Composables/useToast';
 import { useTheme } from '@/Composables/useTheme';
-import { createAnimator, createGlowLayer, createTimeScale, dataBounds, timeLabelParts, tripSpans } from '@/utils/familyTimeline';
+import { MONTHLY_FROM, createAnimator, createGlowLayer, createTimeScale, dataBounds, timeLabelParts, tripSpans } from '@/utils/familyTimeline';
+// Passage au mois : année du premier album « Voyage » (donnée par le serveur).
+let monthlyFrom = MONTHLY_FROM;
 
 const props = defineProps({
   // Instance Leaflet de la page (markRaw : jamais rendue réactive).
@@ -314,6 +316,7 @@ onMounted(async () => {
       return;
     }
     range.value = { from: Number(data.range.from), to: Number(data.range.to) };
+    monthlyFrom = data.monthly_from ? Number(data.monthly_from) : MONTHLY_FROM;
     await start(tracks);
   } catch (error) {
     if (destroyed) return;
@@ -325,10 +328,10 @@ onMounted(async () => {
 
 async function start(tracks) {
   const map = props.map;
-  // Lecture : vite pour les siècles anciens, au mois depuis 1990, au
-  // ralenti sur les mois de voyage et de réunion de famille. Sans voyages :
-  // à l'année jusqu'au bout, plus rapide.
-  scale = createTimeScale(range.value, props.trips ? { slowSpans: tripSpans(tracks) } : { secondsPerYear: 0.5 });
+  // Lecture : vite pour les siècles anciens, au mois depuis le premier album
+  // « Voyage », au ralenti sur les mois de voyage et de réunion de famille.
+  // Sans voyages : à l'année jusqu'au bout, plus rapide.
+  scale = createTimeScale(range.value, props.trips ? { slowSpans: tripSpans(tracks), monthlyFrom } : { secondsPerYear: 0.5 });
   monthlyTick.value = props.trips ? scale.monthlyAt : null;
   animator = createAnimator(tracks, {
     rangeTo: range.value.to,
