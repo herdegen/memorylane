@@ -264,6 +264,21 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
     }
 
     /**
+     * Ses AUTRES cercles famille quand il regarde une famille (vide s'il n'en
+     * a qu'une ou s'il est dans un cercle d'amis) : ce qui n'est partagé
+     * qu'avec elles ne s'affiche pas dans la famille courante.
+     */
+    public function otherFamilyCircleIds(): array
+    {
+        $current = $this->currentCircle();
+        if (! $current || $current->isFriends()) {
+            return [];
+        }
+
+        return array_values(array_diff($this->familyCircleIds(), [$current->id]));
+    }
+
+    /**
      * Cercle famille où entrent ses nouvelles fiches : le cercle courant
      * s'il est familial, sinon son premier cercle famille.
      */

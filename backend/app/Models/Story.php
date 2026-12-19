@@ -18,13 +18,14 @@ class Story extends Model
     public const KINDS = ['documented', 'memory', 'legend'];
 
     protected $fillable = [
-        'user_id', 'title', 'summary', 'kind', 'credits', 'album_id', 'sensitive', 'disagreements', 'published_at',
+        'user_id', 'household_id', 'share_with_families', 'title', 'summary', 'kind', 'credits', 'album_id', 'sensitive', 'disagreements', 'published_at',
     ];
 
     protected function casts(): array
     {
         return [
             'sensitive' => 'boolean',
+            'share_with_families' => 'boolean',
             'published_at' => 'datetime',
         ];
     }
@@ -83,7 +84,11 @@ class Story extends Model
         return $query
             ->where(fn ($q) => $q->whereNotNull('published_at')->orWhere('user_id', $user->id)
                 ->orWhereHas('editors', fn ($e) => $e->where('users.id', $user->id)))
-            ->whereHas('people', fn ($p) => $p->where('story_person.is_main', true)->visibleTo($user));
+            ->where(fn ($w) => $w
+                ->whereHas('people', fn ($p) => $p->where('story_person.is_main', true)->visibleTo($user))
+                // Partagée avec les autres familles : lisible par qui voit une de ses personnes.
+                ->orWhere(fn ($x) => $x->where('stories.share_with_families', true)
+                    ->whereHas('people', fn ($p) => $p->visibleTo($user))));
     }
 
     /**
@@ -92,13 +97,27 @@ class Story extends Model
      * listes (accueil, bibliothèque, télé, quêtes, arbre) : un admin ou un
      * membre de plusieurs cercles n'y voit pas les histoires d'un autre
      * groupe. Ouvrir une histoire par son lien reste régi par visibleTo.
+     * Plusieurs familles : une histoire reste dans la famille où elle a été
+     * écrite, sauf si l'auteur la partage avec les autres familles.
      */
     public function scopeInContext($query, User $user)
     {
-        return $query
-            ->where(fn ($q) => $q->whereNotNull('published_at')->orWhere('user_id', $user->id)
-                ->orWhereHas('editors', fn ($e) => $e->where('users.id', $user->id)))
-            ->whereHas('people', fn ($p) => $p->where('story_person.is_main', true)->inContext($user));
+        $query->where(fn ($q) => $q->whereNotNull('published_at')->orWhere('user_id', $user->id)
+            ->orWhereHas('editors', fn ($e) => $e->where('users.id', $user->id)));
+
+        $main = fn ($p) => $p->where('story_person.is_main', true)->inContext($user);
+        $circle = $user->currentCircle();
+        if (! $circle || $circle->isFriends()) {
+            return $query->whereHas('people', $main);
+        }
+
+        // Famille : celles écrites ici, plus celles que leur auteur a rendues
+        // visibles dans les autres familles où figure une de leurs personnes.
+        return $query->where(fn ($w) => $w
+            ->where('stories.household_id', $circle->id)
+            ->orWhere(fn ($x) => $x->whereNull('stories.household_id')->whereHas('people', $main))
+            ->orWhere(fn ($x) => $x->where('stories.share_with_families', true)
+                ->whereHas('people', fn ($p) => $p->inContext($user))));
     }
 
     public function isVisibleTo(?User $user): bool

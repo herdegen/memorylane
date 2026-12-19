@@ -92,6 +92,22 @@
         </button>
       </div>
 
+      <!-- Demandes reçues : partager un de mes albums avec une autre famille -->
+      <div v-if="shareRequests.length" class="mb-5 rounded-2xl border border-brand-200 dark:border-brand-500/30 bg-brand-50 dark:bg-brand-500/10 px-4 py-3">
+        <p class="text-sm font-semibold text-surface-900">{{ $tc(':count demande de partage|:count demandes de partage', shareRequests.length) }}</p>
+        <ul class="mt-2 space-y-2">
+          <li v-for="r in shareRequests" :key="r.id" class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span class="text-sm text-surface-700 min-w-0 flex-1">
+              {{ $t(':name aimerait partager « :album » avec :circle.', { name: r.requester || $t('Quelqu\'un'), album: r.album.name, circle: r.circle }) }}
+            </span>
+            <span class="flex gap-2 shrink-0">
+              <button type="button" class="h-8 px-3 rounded-full text-xs font-semibold bg-brand-600 text-white disabled:opacity-50" :disabled="deciding === r.id" @click="decide(r, 'accept')">{{ $t('Accepter') }}</button>
+              <button type="button" class="h-8 px-3 rounded-full text-xs font-semibold border border-surface-300 text-surface-700 disabled:opacity-50" :disabled="deciding === r.id" @click="decide(r, 'refuse')">{{ $t('Refuser') }}</button>
+            </span>
+          </li>
+        </ul>
+      </div>
+
       <!-- À redécouvrir : un seul album, change à chaque visite -->
       <Link
         v-if="featured && !filtering"
@@ -206,6 +222,20 @@
                   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                   {{ $t('Partager avec :name', { name: current.name }) }}
                 </button>
+                <!-- Pas à moi : on demande au propriétaire -->
+                <p v-else-if="current && album.share_request_id" class="text-xs text-surface-500">
+                  {{ $t('Demande envoyée') }} ·
+                  <button type="button" class="font-semibold text-brand-700 dark:text-brand-400 hover:underline" :disabled="sharing === album.id" @click="cancelRequest(album)">{{ $t('Annuler') }}</button>
+                </p>
+                <button
+                  v-else-if="current && album.user"
+                  type="button"
+                  class="self-start inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold border border-dashed border-surface-300 text-surface-700 hover:border-brand-400 hover:text-brand-700"
+                  :disabled="sharing === album.id"
+                  @click="shareWithCurrent(album)"
+                >
+                  {{ $t('Demander à :name', { name: firstName(album.user.name) }) }}
+                </button>
               </div>
             </div>
           </div>
@@ -275,6 +305,8 @@ const props = defineProps({
   albums: { type: Array, default: () => [] },
   // Album à l'honneur (change à chaque visite)
   discovery: { type: Object, default: () => ({ featured: null }) },
+  // Demandes reçues pour partager mes albums avec une autre famille
+  shareRequests: { type: Array, default: () => [] },
 });
 
 const showCreateModal = ref(false);
@@ -431,12 +463,42 @@ const sharing = ref(null);
 const shareWithCurrent = async (album) => {
   sharing.value = album.id;
   try {
-    await axios.post(`/albums/${album.id}/circles`, { household_id: current.value.id });
+    const { data } = await axios.post(`/albums/${album.id}/circles`, { household_id: current.value.id });
+    if (data?.request_sent) toast.success(data.message);
     router.reload({ only: ['albums'], preserveScroll: true });
   } catch (e) {
     toast.error(e.response?.data?.message || t('Impossible de partager cet album.'));
   } finally {
     sharing.value = null;
+  }
+};
+
+const firstName = (name) => (name || '').trim().split(' ')[0] || name;
+
+const cancelRequest = async (album) => {
+  sharing.value = album.id;
+  try {
+    await axios.delete(`/album-share-requests/${album.share_request_id}`);
+    router.reload({ only: ['albums'], preserveScroll: true });
+  } catch (e) {
+    toast.error(e.response?.data?.message || t('Une erreur est survenue.'));
+  } finally {
+    sharing.value = null;
+  }
+};
+
+// ---- Demandes reçues : accepter ou refuser -----------------------------------
+const deciding = ref(null);
+const decide = async (r, action) => {
+  deciding.value = r.id;
+  try {
+    const { data } = await axios.post(`/album-share-requests/${r.id}/${action}`);
+    toast.success(data.message);
+    router.reload({ only: ['albums', 'shareRequests'], preserveScroll: true });
+  } catch (e) {
+    toast.error(e.response?.data?.message || t('Une erreur est survenue.'));
+  } finally {
+    deciding.value = null;
   }
 };
 </script>

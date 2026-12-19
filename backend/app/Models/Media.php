@@ -378,7 +378,19 @@ class Media extends Model
             // Famille : tout ce que le compte voit, SAUF ce qui n'est partagé
             // qu'avec des cercles d'amis (album ou partage direct) — les deux
             // mondes sont séparés dans les deux sens.
-            return $query->exceptFriendsOnly();
+            $query->exceptFriendsOnly();
+
+            // Plusieurs familles : ce qui n'est partagé (directement ou par un
+            // album) qu'avec ses autres familles reste chez elles.
+            $others = $user->otherFamilyCircleIds();
+            if ($others && $circle) {
+                $tied = fn (array $ids) => fn ($w) => $w
+                    ->whereHas('households', fn ($h) => $h->whereIn('households.id', $ids))
+                    ->orWhereHas('albums', fn ($a) => $a->whereHas('households', fn ($h) => $h->whereIn('households.id', $ids)));
+                $query->where(fn ($w) => $w->whereNot($tied($others))->orWhere($tied([$circle->id])));
+            }
+
+            return $query;
         }
 
         $friendIds = $circle->people()

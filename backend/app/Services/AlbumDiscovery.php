@@ -196,8 +196,13 @@ class AlbumDiscovery
         }
 
         $familyCircles = Household::where('kind', Household::KIND_FAMILY)->pluck('id')->flip();
+        $others = array_flip($user->otherFamilyCircleIds());
         foreach ($albums as $album) {
             $circles = $album->households->pluck('id');
+            // Partagé seulement avec ses autres familles : il reste chez elles.
+            if ($others && ! $circles->contains($circle?->id) && $circles->contains(fn ($id) => isset($others[$id]))) {
+                continue;
+            }
             if ($circles->isEmpty() || $circles->contains(fn ($id) => isset($familyCircles[$id]))) {
                 $ids[$album->id] = true;
             }

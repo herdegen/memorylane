@@ -277,9 +277,20 @@ class Album extends Model
                 ->orWhereHas('media.people', fn ($p) => $p->whereIn('people.id', $friendIds)));
         }
 
-        return $query->where(fn ($w) => $w
+        $query->where(fn ($w) => $w
             ->whereDoesntHave('households')
             ->orWhereHas('households', fn ($h) => $h->where('kind', Household::KIND_FAMILY)));
+
+        // Plusieurs familles : un album partagé seulement avec ses autres
+        // familles reste chez elles (il suit la famille choisie, comme les fiches).
+        $others = $user->otherFamilyCircleIds();
+        if ($others) {
+            $query->where(fn ($w) => $w
+                ->whereDoesntHave('households', fn ($h) => $h->whereIn('households.id', $others))
+                ->orWhereHas('households', fn ($h) => $h->whereKey($circle->id)));
+        }
+
+        return $query;
     }
 
     public function scopeAccessibleBy($query, ?User $user)

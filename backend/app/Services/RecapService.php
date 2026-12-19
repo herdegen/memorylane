@@ -276,7 +276,7 @@ class RecapService
             ->withCount(['detectedFaces as matched' => fn ($q) => $q->where('status', 'matched')])
             ->get(['media.id', 'media.taken_at', 'media.user_id']);
         $ids = $photos->pluck('id');
-        $albums = \App\Models\Album::accessibleBy($user)->whereYear('albums.created_at', $year)->count();
+        $albums = \App\Models\Album::accessibleBy($user)->inContext($user)->whereYear('albums.created_at', $year)->count();
         $faces = DB::table('detected_faces')->whereIn('media_id', (clone $added)->select('media.id'))
             ->where('status', 'matched')->count();
         $people = Person::inContext($user)->whereYear('people.created_at', $year)->count();
@@ -307,7 +307,7 @@ class RecapService
         }
 
         // Les voyages : un album « Voyage » qui a reçu des photos cette année
-        $trips = \App\Models\Album::accessibleBy($user)->where('theme', 'voyage')
+        $trips = \App\Models\Album::accessibleBy($user)->inContext($user)->where('theme', 'voyage')
             ->whereHas('media', fn ($q) => $q->whereIn('media.id', $ids))
             ->withCount('media')->orderByDesc('media_count')->take(4)->get();
         foreach ($trips as $album) {
@@ -417,7 +417,7 @@ class RecapService
                 ->whereColumn('seen.media_id', 'm.id')->whereColumn('seen.person_id', 'mp.person_id')
                 ->where('seen.status', 'matched'))
             ->where(fn ($q) => $q->whereNull('mp.fiche_status')->orWhere('mp.fiche_status', '!=', FichePublisher::PRIVATE))
-            ->whereIn('m.id', Media::accessibleBy($user)->select('media.id'));
+            ->whereIn('m.id', Media::query()->inContext($user)->select('media.id'));
     }
 
     private function firstName(Person $p): string

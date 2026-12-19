@@ -3732,5 +3732,19 @@
     "Albums à proximité de :place": "Alben in der Nähe von :place",
     ":count visage associé à un participant.|:count visages associés à un participant.": ":count Gesicht einem Teilnehmer zugeordnet.|:count Gesichter einem Teilnehmer zugeordnet.",
     ":count cadre retiré (personne qui ne ressemble à aucun participant).|:count cadres retirés (personnes qui ne ressemblent à aucun participant).": ":count Rahmen entfernt (sieht keinem Teilnehmer ähnlich).|:count Rahmen entfernt (sehen keinem Teilnehmer ähnlich).",
-    ":count visage encore à identifier.|:count visages encore à identifier.": ":count Gesicht noch zu erkennen.|:count Gesichter noch zu erkennen."
+    ":count visage encore à identifier.|:count visages encore à identifier.": ":count Gesicht noch zu erkennen.|:count Gesichter noch zu erkennen.",
+    "Demande de partage": "Teilungsanfrage",
+    ":name aimerait partager votre album « :album » avec :circle.": ":name möchte dein Album „:album“ mit :circle teilen.",
+    ":name a accepté : l'album « :album » est partagé avec :circle.": ":name hat zugestimmt: Das Album „:album“ wird mit :circle geteilt.",
+    "Demande envoyée à :name.": "Anfrage an :name gesendet.",
+    "L'album est partagé avec :circle.": "Das Album wird mit :circle geteilt.",
+    "Demande refusée.": "Anfrage abgelehnt.",
+    "Demande annulée.": "Anfrage zurückgezogen.",
+    ":count demande de partage|:count demandes de partage": ":count Teilungsanfrage|:count Teilungsanfragen",
+    ":name aimerait partager « :album » avec :circle.": ":name möchte „:album“ mit :circle teilen.",
+    "Demander à :name": ":name fragen",
+    "Une erreur est survenue.": "Es ist ein Fehler aufgetreten.",
+    ":name · demande envoyée": ":name · Anfrage gesendet",
+    "Visible aussi dans les autres familles": "Auch in den anderen Familien sichtbar",
+    "L’histoire apparaît dans chaque famille où figure une des personnes de l’histoire. Sinon, elle reste dans la famille où elle a été écrite.": "Die Geschichte erscheint in jeder Familie, zu der eine ihrer Personen gehört. Sonst bleibt sie in der Familie, in der sie geschrieben wurde."
 }

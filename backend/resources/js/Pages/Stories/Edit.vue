@@ -53,6 +53,13 @@
             {{ $t('Histoire douloureuse') }}
           </label>
         </div>
+        <label v-if="multiFamily" class="flex items-start gap-2 text-sm text-surface-700">
+          <input id="story-share-families" v-model="form.share_with_families" type="checkbox" class="mt-0.5 rounded border-surface-300 text-brand-600 focus:ring-brand-500" />
+          <span>
+            {{ $t('Visible aussi dans les autres familles') }}
+            <span class="block text-xs text-surface-500">{{ $t('L’histoire apparaît dans chaque famille où figure une des personnes de l’histoire. Sinon, elle reste dans la famille où elle a été écrite.') }}</span>
+          </span>
+        </label>
       </section>
 
       <!-- Les personnes -->
@@ -259,6 +266,8 @@ const props = defineProps({
   canManageEditors: { type: Boolean, default: false },
   editorCandidates: { type: Array, default: () => [] },
   versionsCount: { type: Number, default: 1 },
+  // Plusieurs familles sur le site : option « visible dans les autres familles »
+  multiFamily: { type: Boolean, default: false },
 });
 
 let seq = 0;
@@ -274,6 +283,7 @@ const form = useForm({
   kind: props.story.kind || 'memory',
   credits: props.story.credits || '',
   sensitive: !!props.story.sensitive,
+  share_with_families: !!props.story.share_with_families,
   disagreements: props.story.disagreements || '',
   album_id: props.story.album_id || null,
   people: (props.story.people || []).map((p) => ({ ...p, role: p.role || '' })),

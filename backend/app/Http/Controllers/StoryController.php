@@ -141,6 +141,7 @@ class StoryController extends Controller
                 'kind' => 'memory',
                 'credits' => '',
                 'sensitive' => false,
+                'share_with_families' => false,
                 'disagreements' => '',
                 'album_id' => $album?->id,
                 'published' => false,
@@ -148,6 +149,7 @@ class StoryController extends Controller
                 'chapters' => $chapters,
                 'questions' => [],
             ],
+            'multiFamily' => $this->multiFamily(),
         ]);
     }
 
@@ -157,7 +159,7 @@ class StoryController extends Controller
         $data = $this->validated($request, $user);
 
         $story = DB::transaction(function () use ($data, $user) {
-            $story = Story::create(['user_id' => $user->id] + $this->attributes($data));
+            $story = Story::create(['user_id' => $user->id, 'household_id' => $user->currentFamilyCircle()?->id] + $this->attributes($data));
             $this->sync($story, $data);
             $this->versions->record($story, $user);
             \App\Jobs\TranslateStory::dispatch($story->id);
@@ -179,6 +181,7 @@ class StoryController extends Controller
         return Inertia::render('Stories/Edit', [
             'story' => [
                 ...$this->basePayload($story),
+                'share_with_families' => $story->share_with_families,
                 'disagreements' => $story->disagreements ?? '',
                 'album_id' => $story->album_id,
                 'published' => $story->published_at !== null,
@@ -196,6 +199,7 @@ class StoryController extends Controller
                 'editors' => $story->editors()->pluck('users.id')->all(),
             ],
             'canManageEditors' => $story->canManageEditors($user),
+            'multiFamily' => $this->multiFamily(),
             'canDelete' => ! $story->exists || $story->canDelete($user),
             'editorCandidates' => $story->canManageEditors($user)
                 ? $this->editorCandidates($story)->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name])->all()
@@ -329,6 +333,12 @@ class StoryController extends Controller
 
     // ------------------------------------------------------------------ données
 
+    /** Plusieurs familles sur le site : l'option « autres familles » a un sens. */
+    private function multiFamily(): bool
+    {
+        return \App\Models\Household::where('kind', \App\Models\Household::KIND_FAMILY)->count() > 1;
+    }
+
     private function validated(Request $request, User $user, ?Story $story = null): array
     {
         $data = $request->validate([
@@ -337,6 +347,7 @@ class StoryController extends Controller
             'kind' => ['required', Rule::in(Story::KINDS)],
             'credits' => 'nullable|string|max:255',
             'sensitive' => 'boolean',
+            'share_with_families' => 'boolean',
             'disagreements' => 'nullable|string|max:5000',
             'album_id' => 'nullable|uuid',
             'publish' => 'boolean',
@@ -393,6 +404,7 @@ class StoryController extends Controller
             'kind' => $data['kind'],
             'credits' => self::clean($data['credits'] ?? null),
             'sensitive' => (bool) ($data['sensitive'] ?? false),
+            'share_with_families' => (bool) ($data['share_with_families'] ?? false),
             'disagreements' => self::clean($data['disagreements'] ?? null),
             'album_id' => $data['album_id'] ?? $story?->album_id,
             'published_at' => $publish ? ($story?->published_at ?? now()) : null,

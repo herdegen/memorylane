@@ -90,7 +90,7 @@
     </div>
 
     <!-- Partage avec un cercle entier (membres actuels et futurs) -->
-    <div v-if="circlesShared.length || circlesAvailable.length" class="py-4 border-t border-surface-200">
+    <div v-if="circlesShared.length || circlesAvailable.length || circlesRequested.length" class="py-4 border-t border-surface-200">
       <p class="text-sm font-medium text-surface-700 mb-2">{{ $t('Cercles') }}</p>
       <p class="text-xs text-surface-500 mb-3">
         {{ $t('Tous les membres du cercle voient l\'album, y compris ceux qui le rejoindront plus tard.') }}
@@ -122,7 +122,21 @@
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           {{ c.name }}
         </button>
+        <!-- Demandé au propriétaire (album d'une autre famille) -->
+        <span
+          v-for="c in circlesRequested"
+          :key="c.id"
+          class="inline-flex items-center gap-1.5 h-9 pl-3 pr-1.5 rounded-full text-sm border border-dashed border-surface-300 text-surface-500"
+        >
+          {{ $t(':name · demande envoyée', { name: c.name }) }}
+          <button
+            type="button"
+            class="h-6 px-2 rounded-full text-xs font-semibold text-brand-700 dark:text-brand-400 hover:bg-black/5"
+            @click="cancelCircleRequest(c)"
+          >{{ $t('Annuler') }}</button>
+        </span>
       </div>
+      <p v-if="circleNotice" class="mt-2 text-xs text-surface-600">{{ circleNotice }}</p>
     </div>
 
     <!-- Partage vivant avec une branche de l'arbre (propriétaire) -->
@@ -339,10 +353,23 @@ const removeBranch = async (b) => {
 // ---- Cercles ----
 const circlesShared = ref([]);
 const circlesAvailable = ref([]);
+const circlesRequested = ref([]);
+const circleNotice = ref(null);
 
 const applyCircles = (data) => {
   circlesShared.value = data.shared;
   circlesAvailable.value = data.available;
+  circlesRequested.value = data.requested || [];
+};
+
+const cancelCircleRequest = async (c) => {
+  try {
+    await axios.delete(`/album-share-requests/${c.request_id}`);
+    circleNotice.value = null;
+    await loadCircles();
+  } catch (e) {
+    errorMessage.value = e.response?.data?.message || t('Impossible de partager avec ce cercle.');
+  }
 };
 
 const loadCircles = async () => {
@@ -358,6 +385,7 @@ const shareCircle = async (c) => {
   try {
     const { data } = await axios.post(`/albums/${props.album.id}/circles`, { household_id: c.id });
     applyCircles(data);
+    circleNotice.value = data.request_sent ? data.message : null;
     emit('updated');
   } catch (e) {
     errorMessage.value = e.response?.data?.message || t('Impossible de partager avec ce cercle.');

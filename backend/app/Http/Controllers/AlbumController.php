@@ -12,6 +12,7 @@ use App\Models\AlbumAccess;
 use App\Models\Media;
 use App\Models\Person;
 use App\Models\User;
+use App\Models\AlbumShareRequest;
 use App\Notifications\Push\AlbumAccessGranted;
 use App\Notifications\Push\PushNotification;
 use App\Services\PushNotifier;
@@ -154,8 +155,12 @@ class AlbumController extends Controller
             ->get();
 
         $inContext = app(AlbumDiscovery::class)->inContextIds($request->user(), $albums);
+        $current = $request->user()->currentCircle();
+        $myRequests = $current
+            ? AlbumShareRequest::where('requested_by', $request->user()->id)->where('household_id', $current->id)->pluck('id', 'album_id')
+            : collect();
 
-        $albums->transform(function ($album) use ($inContext) {
+        $albums->transform(function ($album) use ($inContext, $myRequests) {
             $album->is_owner = $album->user_id === auth()->id();
             // Cercles de l'album : l'uploader ne propose que ceux du cercle courant.
             $album->household_ids = $album->households->pluck('id')->values();
@@ -163,6 +168,8 @@ class AlbumController extends Controller
             // Rangement de la page : albums du cercle courant d'abord, les
             // autres à part (grisés, avec « Partager avec ce cercle »).
             $album->in_context = isset($inContext[$album->id]);
+            // Demande envoyée au propriétaire pour l'ajouter à la famille courante.
+            $album->share_request_id = $myRequests[$album->id] ?? null;
             $cover = $this->coverMediaFor($album);
             if ($cover) {
                 $album->cover_url = $this->getCoverUrl($cover);
@@ -180,6 +187,18 @@ class AlbumController extends Controller
             'albums' => $albums,
             // Seul l'album à l'honneur sert ici (les rangées restent pour la télévision).
             'discovery' => app(AlbumDiscovery::class)->sections($request->user(), $albums, withRows: false),
+            // Demandes reçues : d'autres membres aimeraient partager mes albums avec leur famille.
+            'shareRequests' => AlbumShareRequest::query()
+                ->whereHas('album', fn ($a) => $a->where('user_id', $request->user()->id))
+                ->with(['album:id,name', 'household:id,name', 'requester:id,name'])
+                ->oldest()
+                ->get()
+                ->map(fn ($r) => [
+                    'id' => $r->id,
+                    'album' => ['id' => $r->album->id, 'name' => $r->album->name],
+                    'circle' => $r->household->name,
+                    'requester' => $r->requester?->name,
+                ]),
         ]);
     }
 
@@ -1065,7 +1084,11 @@ class AlbumController extends Controller
 
         $canGrant = Gate::allows('grantAccess', $album);
 
+        $requested = AlbumShareRequest::where('album_id', $album->id)->where('requested_by', $user->id)->pluck('id', 'household_id');
+
         return response()->json([
+            'requested' => $mine->whereIn('id', $requested->keys())
+                ->map(fn ($h) => ['id' => $h->id, 'name' => $h->name, 'kind' => $h->kind, 'request_id' => $requested[$h->id]])->values(),
             'shared' => $shared->map(fn ($h) => [
                 'id' => $h->id,
                 'name' => $h->name,
@@ -1073,7 +1096,7 @@ class AlbumController extends Controller
                 'can_revoke' => $album->user_id === $user->id || $user->isAdmin() || $h->pivot->granted_by === $user->id,
             ])->values(),
             'available' => $canGrant
-                ? $mine->whereNotIn('id', $shared->pluck('id'))
+                ? $mine->whereNotIn('id', $shared->pluck('id'))->whereNotIn('id', $requested->keys())
                     ->map(fn ($h) => ['id' => $h->id, 'name' => $h->name, 'kind' => $h->kind])->values()
                 : [],
         ]);
@@ -1098,9 +1121,21 @@ class AlbumController extends Controller
             __('Vous ne pouvez partager qu\'avec vos propres cercles.')
         );
 
+        // Album d'une autre famille, et pas le sien : on demande au propriétaire.
+        $household = Household::findOrFail($validated['household_id']);
+        if (AlbumShareRequestController::needsOwner($user, $album, $household)) {
+            AlbumShareRequestController::open($user, $album, $household);
+
+            return response()->json($this->circles($request, $album)->getData(true) + [
+                'request_sent' => true,
+                'message' => __('Demande envoyée à :name.', ['name' => PushNotification::firstName($album->user?->name ?? '')]),
+            ], 202);
+        }
+
         $album->households()->syncWithoutDetaching([
             $validated['household_id'] => ['granted_by' => $user->id],
         ]);
+        AlbumShareRequest::where('album_id', $album->id)->where('household_id', $household->id)->delete();
 
         return $this->circles($request, $album);
     }

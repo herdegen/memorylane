@@ -380,6 +380,11 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::post('/{album}/branches', [\App\Http\Controllers\MediaBranchShareController::class, 'shareAlbum'])->name('branches.share');
     });
 
+    // Demandes de partage d'un album avec une autre famille
+    Route::post('/album-share-requests/{shareRequest}/accept', [\App\Http\Controllers\AlbumShareRequestController::class, 'accept'])->name('album-share-requests.accept');
+    Route::post('/album-share-requests/{shareRequest}/refuse', [\App\Http\Controllers\AlbumShareRequestController::class, 'refuse'])->name('album-share-requests.refuse');
+    Route::delete('/album-share-requests/{shareRequest}', [\App\Http\Controllers\AlbumShareRequestController::class, 'cancel'])->name('album-share-requests.cancel');
+
     // Cercle courant (sélecteur de l'en-tête)
     Route::post('/circles/current', [HouseholdController::class, 'switchCurrent'])->name('circles.current');
 

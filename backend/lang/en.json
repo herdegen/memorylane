@@ -3728,5 +3728,19 @@
     "Albums à proximité de :place": "Albums near :place",
     ":count visage associé à un participant.|:count visages associés à un participant.": ":count face matched to a participant.|:count faces matched to a participant.",
     ":count cadre retiré (personne qui ne ressemble à aucun participant).|:count cadres retirés (personnes qui ne ressemblent à aucun participant).": ":count frame removed (someone who looks like none of the participants).|:count frames removed (people who look like none of the participants).",
-    ":count visage encore à identifier.|:count visages encore à identifier.": ":count face still to identify.|:count faces still to identify."
+    ":count visage encore à identifier.|:count visages encore à identifier.": ":count face still to identify.|:count faces still to identify.",
+    "Demande de partage": "Share request",
+    ":name aimerait partager votre album « :album » avec :circle.": ":name would like to share your album “:album” with :circle.",
+    ":name a accepté : l'album « :album » est partagé avec :circle.": ":name accepted: the album “:album” is now shared with :circle.",
+    "Demande envoyée à :name.": "Request sent to :name.",
+    "L'album est partagé avec :circle.": "The album is now shared with :circle.",
+    "Demande refusée.": "Request declined.",
+    "Demande annulée.": "Request cancelled.",
+    ":count demande de partage|:count demandes de partage": ":count share request|:count share requests",
+    ":name aimerait partager « :album » avec :circle.": ":name would like to share “:album” with :circle.",
+    "Demander à :name": "Ask :name",
+    "Une erreur est survenue.": "Something went wrong.",
+    ":name · demande envoyée": ":name · request sent",
+    "Visible aussi dans les autres familles": "Also visible in the other families",
+    "L’histoire apparaît dans chaque famille où figure une des personnes de l’histoire. Sinon, elle reste dans la famille où elle a été écrite.": "The story appears in every family that includes one of its people. Otherwise it stays in the family where it was written."
 }
