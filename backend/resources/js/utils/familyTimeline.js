@@ -3,7 +3,7 @@
 // { from, to, lat, lng } en années décimales (déplacement déjà placé à la
 // médiane entre deux étapes, cf. FamilyTimelineService). Ici :
 //   - createTimeScale : la lecture ; les siècles anciens défilent vite,
-//     puis, depuis le premier album « Voyage » (donné par le serveur), la
+//     puis, depuis le début des voyages en album (donné par le serveur), la
 //     frise passe au mois.
 //   - createAnimator : à chaque image, où est chaque point et avec quelle
 //     opacité. Au passage d'une médiane, le point glisse vers son nouveau

@@ -151,7 +151,7 @@ async function reload() {
     return;
   }
   range.value = { from: Number(data.range.from), to: Number(data.range.to) };
-  // Au mois depuis le premier album « Voyage » (donné par le serveur).
+  // Au mois depuis le début des albums « Voyage » (donné par le serveur).
   scale = createTimeScale(range.value, trips.value
     ? { slowSpans: tripSpans(tracks), monthlyFrom: data.monthly_from ? Number(data.monthly_from) : MONTHLY_FROM }
     : { secondsPerYear: 0.5 });

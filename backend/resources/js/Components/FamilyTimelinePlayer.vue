@@ -170,7 +170,7 @@ import { apiError } from '@/utils/apiError';
 import { useToast } from '@/Composables/useToast';
 import { useTheme } from '@/Composables/useTheme';
 import { MONTHLY_FROM, createAnimator, createGlowLayer, createTimeScale, dataBounds, timeLabelParts, tripSpans } from '@/utils/familyTimeline';
-// Passage au mois : année du premier album « Voyage » (donnée par le serveur).
+// Passage au mois : début de la série d’albums « Voyage » (donnée par le serveur).
 let monthlyFrom = MONTHLY_FROM;
 
 const props = defineProps({

@@ -905,14 +905,16 @@ class FamilyTimelineMapTest extends TestCase
         Http::assertSentCount(8);
     }
 
-    /** Le passage au mois suit le premier album « Voyage » (seulement avec les voyages). */
+    /** Le passage au mois suit le début de la série d'albums « Voyage » (seulement avec les voyages). */
     public function test_passage_au_mois_au_premier_album_voyage(): void
     {
         $this->parent(['birth_date' => '1950-01-01', 'birth_place' => 'Paris']);
         $this->assertNull($this->timeline()['monthly_from'] ?? null);
 
+        // Un voyage isolé, bien plus ancien : ignoré.
+        \App\Models\Album::factory()->create(['user_id' => $this->viewer->id, 'theme' => 'voyage', 'date' => '1947-08-18']);
         \App\Models\Album::factory()->create(['user_id' => $this->viewer->id, 'theme' => 'voyage', 'date' => '2004-07-14']);
-        \App\Models\Album::factory()->create(['user_id' => $this->viewer->id, 'theme' => 'voyage', 'date' => '2011-08-01']);
+        \App\Models\Album::factory()->create(['user_id' => $this->viewer->id, 'theme' => 'voyage', 'date' => '2007-08-01']);
         \App\Models\Album::factory()->create(['user_id' => $this->viewer->id, 'theme' => 'mariage', 'date' => '1998-06-01']);
 
         $this->assertSame(2004, $this->timeline()['monthly_from']);
