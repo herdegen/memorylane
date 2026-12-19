@@ -41,6 +41,9 @@ class DocumentReader
      */
     public function read(Media $media): ?array
     {
+        if ($media->mime_type === 'application/pdf') {
+            return $this->readPdf($media);
+        }
         $source = $this->faces->sourcePath($media);
         if (! $source) {
             return null;
@@ -63,6 +66,66 @@ class DocumentReader
         return $output === null ? null : self::parse($output);
     }
 
+    /** Pages lues au plus dans un PDF scanné (au-delà : la liseuse, à la main). */
+    public const PDF_MAX_PAGES = 10;
+
+    /**
+     * PDF : son texte s'il en contient (PDF « numérique »), sinon chaque page
+     * (jusqu'à PDF_MAX_PAGES) convertie en image puis lue par Tesseract.
+     *
+     * @return array{words: int, text: string}|null
+     */
+    public function readPdf(Media $media): ?array
+    {
+        $bytes = $media->file_path ? Storage::disk($this->s3->getDisk())->get($media->file_path) : null;
+        if (! $bytes) {
+            return null;
+        }
+        $pdf = tempnam(sys_get_temp_dir(), 'pdf_');
+        file_put_contents($pdf, $bytes);
+        $pages = [];
+        try {
+            $text = Process::timeout(60)->run(['pdftotext', '-enc', 'UTF-8', '-l', (string) self::PDF_MAX_PAGES, $pdf, '-']);
+            if ($text->successful() && self::countWords($text->output()) >= self::MIN_WORDS) {
+                return ['words' => self::countWords($text->output()), 'text' => trim(preg_replace("/\f/", "\n\n", $text->output()))];
+            }
+            $render = Process::timeout(180)->run(['pdftoppm', '-r', '200', '-png', '-l', (string) self::PDF_MAX_PAGES, $pdf, $pdf]);
+            if (! $render->successful()) {
+                Log::warning('DocumentReader : PDF illisible', ['media_id' => $media->id, 'error' => mb_substr($render->errorOutput(), 0, 300)]);
+
+                return null;
+            }
+            $pages = glob($pdf.'-*.png') ?: [];
+            sort($pages, SORT_NATURAL);
+            $words = 0;
+            $texts = [];
+            foreach ($pages as $i => $page) {
+                $out = $this->tesseractFile($page, $error);
+                if ($out === null) {
+                    continue;
+                }
+                $read = self::parse($out);
+                $words += $read['words'];
+                if ($read['text'] !== '') {
+                    $texts[] = (count($pages) > 1 ? '— '.__('Page :n', ['n' => $i + 1])." —\n" : '').$read['text'];
+                }
+            }
+
+            return $pages ? ['words' => $words, 'text' => implode("\n\n", $texts)] : null;
+        } finally {
+            @unlink($pdf);
+            foreach ($pages as $page) {
+                @unlink($page);
+            }
+        }
+    }
+
+    /** Mots fiables d'un texte brut (3 lettres ou plus), comme dans parse(). */
+    private static function countWords(string $text): int
+    {
+        return count(array_filter(preg_split('/\s+/u', $text), fn ($w) => mb_strlen(preg_replace('/[^\pL]/u', '', $w)) >= 3));
+    }
+
     /** Sortie brute de Tesseract pour un fichier du stockage, ou null ($error : son message, null si fichier absent). */
     private function tesseract(string $path, ?string &$error = null): ?string
     {
@@ -75,17 +138,24 @@ class DocumentReader
         file_put_contents($file, $bytes);
 
         try {
-            // psm 1 : découpe automatique avec détection de l'orientation (scans à l'envers).
-            $result = Process::timeout(180)->run([self::binary(), $file, 'stdout', '-l', 'fra+deu', '--psm', '1', 'tsv']);
-            if ($result->successful()) {
-                return $result->output();
-            }
-            $error = $result->errorOutput() ?: 'code '.$result->exitCode();
-
-            return null;
+            return $this->tesseractFile($file, $error);
         } finally {
             @unlink($file);
         }
+    }
+
+    /** Sortie brute de Tesseract pour un fichier local. */
+    private function tesseractFile(string $file, ?string &$error = null): ?string
+    {
+        $error = null;
+        // psm 1 : découpe automatique avec détection de l'orientation (scans à l'envers).
+        $result = Process::timeout(180)->run([self::binary(), $file, 'stdout', '-l', 'fra+deu', '--psm', '1', 'tsv']);
+        if ($result->successful()) {
+            return $result->output();
+        }
+        $error = $result->errorOutput() ?: 'code '.$result->exitCode();
+
+        return null;
     }
 
     /**
@@ -133,7 +203,8 @@ class DocumentReader
      */
     public function classify(Media $media): ?bool
     {
-        if ($media->type !== 'photo') {
+        $pdf = $media->mime_type === 'application/pdf';
+        if ($media->type !== 'photo' && ! $pdf) {
             return null;
         }
         $read = $this->read($media);
@@ -141,13 +212,14 @@ class DocumentReader
             return null;
         }
 
-        $isDocument = $read['words'] >= self::MIN_WORDS;
+        // Un PDF est un document par nature, même peu lisible.
+        $isDocument = $pdf || $read['words'] >= self::MIN_WORDS;
         $changes = ['text_checked_at' => now()];
         if ($isDocument && $media->document_source === null) {
             $changes['is_document'] = true;
             $changes['document_source'] = 'ocr';
         }
-        if ($isDocument && blank($media->transcription)) {
+        if ($isDocument && blank($media->transcription) && $read['text'] !== '') {
             $changes['transcription'] = $read['text']."\n\n(".__('Lecture automatique du texte, à relire.').')';
             $changes['transcription_source'] = 'ocr';
         }

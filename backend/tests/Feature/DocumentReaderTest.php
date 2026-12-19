@@ -69,6 +69,40 @@ class DocumentReaderTest extends TestCase
         $this->assertNotNull($holiday->text_checked_at, 'lue une fois, pas relue chaque nuit');
     }
 
+    public function test_un_pdf_scanne_est_lu_et_reste_un_document(): void
+    {
+        $pdf = Media::factory()->create(['user_id' => $this->user->id, 'type' => 'document', 'mime_type' => 'application/pdf', 'is_document' => false]);
+        $this->assertTrue($this->readerReading(3, 'UNIAT bulletin')->classify($pdf), 'un PDF est un document même peu lisible');
+        $pdf->refresh();
+        $this->assertStringStartsWith('UNIAT bulletin', $pdf->transcription);
+        $this->assertNotNull($pdf->text_checked_at);
+    }
+
+    public function test_le_texte_d_un_pdf_numerique_est_lu_sans_tesseract(): void
+    {
+        if (! is_executable('/usr/bin/pdftotext')) {
+            $this->markTestSkipped('pdftotext absent');
+        }
+        $words = implode(' ', array_fill(0, 40, 'Monsieur'));
+        $content = "BT /F1 12 Tf 20 700 Td ({$words}) Tj ET";
+        $objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 3000 800] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            "<< /Length ".strlen($content)." >>\nstream\n{$content}\nendstream", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"];
+        $pdfText = "%PDF-1.4\n"; $offsets = [];
+        foreach ($objs as $n => $o) { $offsets[] = strlen($pdfText); $pdfText .= ($n + 1)." 0 obj\n{$o}\nendobj\n"; }
+        $xref = strlen($pdfText);
+        $pdfText .= "xref\n0 ".(count($objs) + 1)."\n0000000000 65535 f \n".implode('', array_map(fn ($o) => sprintf("%010d 00000 n \n", $o), $offsets));
+        $pdfText .= "trailer\n<< /Size ".(count($objs) + 1)." /Root 1 0 R >>\nstartxref\n{$xref}\n%%EOF\n";
+        $disk = app(\App\Services\S3Service::class)->getDisk();
+        \Illuminate\Support\Facades\Storage::fake($disk);
+        \Illuminate\Support\Facades\Storage::disk($disk)->put('docs/lettre.pdf', $pdfText);
+        $media = Media::factory()->create(['user_id' => $this->user->id, 'type' => 'document', 'mime_type' => 'application/pdf', 'file_path' => 'docs/lettre.pdf']);
+
+        $read = app(DocumentReader::class)->readPdf($media);
+        $this->assertSame(40, $read['words']);
+        $this->assertStringStartsWith('Monsieur Monsieur', $read['text']);
+    }
+
     public function test_jamais_de_retour_sur_ce_qui_a_ete_fait_a_la_main(): void
     {
         $media = Media::factory()->create([

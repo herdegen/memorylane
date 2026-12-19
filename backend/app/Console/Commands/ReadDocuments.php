@@ -17,7 +17,7 @@ class ReadDocuments extends Command
         {--media=* : identifiants précis (relit même si déjà lus)}
         {--dry-run : affiche le résultat sans rien enregistrer}';
 
-    protected $description = 'Repère les documents parmi les photos (lecture automatique du texte)';
+    protected $description = 'Repère les documents parmi les photos et lit le texte des photos et des PDF (lecture automatique)';
 
     public function handle(DocumentReader $reader): int
     {
@@ -27,7 +27,8 @@ class ReadDocuments extends Command
             return self::FAILURE;
         }
 
-        $query = Media::where('type', 'photo');
+        // Photos et PDF (scannés ou non).
+        $query = Media::where(fn ($q) => $q->where('type', 'photo')->orWhere('mime_type', 'application/pdf'));
         $ids = $this->option('media');
         $ids ? $query->whereIn('id', $ids) : $query->whereNull('text_checked_at')->orderByDesc('created_at')->limit((int) $this->option('limit'));
 
