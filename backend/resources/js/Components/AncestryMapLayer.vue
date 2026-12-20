@@ -219,6 +219,8 @@ const emit = defineEmits(['close', 'update:branch', 'update:side']);
 const toast = useToast();
 const { isDark } = useTheme();
 
+// Téléphone : la grille d'un lieu reste dans le panneau, le cadrage ignore les extrêmes.
+const narrow = window.matchMedia?.('(max-width: 639px)').matches ?? false;
 const state = ref('loading');
 const people = ref([]);
 const meId = ref(null);
@@ -742,7 +744,6 @@ const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 let drawSeq = 0;
 let alive = true;
 let fitting = false;
-const narrow = window.matchMedia?.('(max-width: 639px)').matches ?? false;
 /** Boîte qui garde les points entre les quantiles f et 1 − f, en latitude et en longitude. */
 function coreBox(points, f) {
   const q = (values) => {
