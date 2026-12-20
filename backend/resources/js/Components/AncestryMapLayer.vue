@@ -523,6 +523,14 @@ const placeGrid = computed(() => {
     if (!outside(c) || nodes.has(c.id)) continue;
     if ([c.father_id, c.mother_id].some((pid) => pid && here.has(pid))) nodes.set(c.id, { p: c, out: true, down: true });
   }
+  // Né ailleurs mais lieu inconnu : rien à suivre, on ne l'affiche que s'il
+  // fait le pont entre deux nœuds (enfant de l'un, parent de l'autre).
+  for (const [k, n] of [...nodes]) {
+    if (!n.out || placed(n.p)) continue;
+    const hasParent = [n.p.father_id, n.p.mother_id].some((pid) => pid && nodes.has(pid));
+    const hasChild = [...nodes.values()].some((m) => m.p.father_id === k || m.p.mother_id === k);
+    if (!(hasParent && hasChild)) nodes.delete(k);
+  }
   // Liens directs parent → enfant entre nœuds.
   const edges = [];
   for (const { p } of nodes.values()) {
