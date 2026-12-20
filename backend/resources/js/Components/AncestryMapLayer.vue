@@ -1,7 +1,33 @@
 <template>
   <!-- Par-dessus la carte : seuls les contrôles captent le pointeur. -->
-  <div class="pointer-events-none absolute inset-0 z-[1000]">
-    <div class="absolute inset-x-0 bottom-3 md:bottom-5 flex justify-center px-3">
+  <div ref="root" class="pointer-events-none absolute inset-0 z-[1000]">
+    <!-- Ordinateur : la grille d'un lieu posée sur la ville ; les fils vers
+         les lieux des parents (et des enfants) nés ailleurs partent de ses
+         points, passent sous la grille et filent vers leur lieu. -->
+    <template v-if="placeOnMap && placeGrid">
+      <svg class="absolute inset-0 h-full w-full" aria-hidden="true">
+        <g v-for="w in wires" :key="w.key">
+          <path :d="w.d" fill="none" :stroke="w.color" stroke-width="2.4" opacity=".9" :stroke-dasharray="w.down ? '7 5' : null" stroke-linecap="round" />
+          <path :d="w.head" :fill="w.color" />
+          <circle v-if="w.onScreen" :cx="w.ex" :cy="w.ey" r="5" :fill="w.color" stroke="#fff" stroke-width="2" />
+          <text v-if="w.label" :x="w.lx" :y="w.ly" :text-anchor="w.anchor" font-size="12" font-weight="700" :fill="w.color" stroke="#fff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">{{ w.label }}</text>
+        </g>
+      </svg>
+      <div
+        ref="overlay"
+        class="pointer-events-auto absolute rounded-2xl border border-surface-200 bg-white/[.97] p-3 shadow-warm-lg backdrop-blur dark:bg-surface-50/[.97]"
+        :style="{ left: `${anchor.x}px`, top: `${anchor.y}px`, transform: 'translate(-50%, -50%)', maxWidth: 'min(70vw, 1100px)' }"
+        @keydown.esc="placeView = null"
+      >
+        <OriginsPlaceGrid
+          :grid="placeGrid" :place="placeView.place" :picked="picked" :picked-id="pickedId" :me-id="meId"
+          :color-of="colorOf" :years="years" :short-first="shortFirst" :show-outs="false" scroll-class="max-h-[58vh]"
+          @pick="pickedId = $event" @branch="branch = $event; placeView = null" @back="placeView = null" @scrolled="computeWires"
+        />
+      </div>
+    </template>
+    <!-- Grille posée sur la ville : le panneau s'efface le temps de la lire. -->
+    <div v-show="!placeOnMap" class="absolute inset-x-0 bottom-3 md:bottom-5 flex justify-center px-3">
       <div
         ref="card"
         class="pointer-events-auto w-full rounded-2xl border border-surface-200 bg-white/95 p-3 shadow-warm-lg backdrop-blur dark:bg-surface-50/95"
@@ -92,61 +118,12 @@
 
         <!-- Lieu très peuplé : ses ancêtres en grille, une colonne par nom de
              famille, une rangée par génération (la plus ancienne en haut). -->
-        <template v-else-if="state === 'ready' && placeView && placeGrid">
-          <div class="mt-1 flex items-center gap-2">
-            <p class="min-w-0 flex-1 truncate text-sm font-semibold text-surface-800">
-              📍 {{ placeView.place }} · {{ tc(':count ancêtre|:count ancêtres', placeGrid.count) }}
-            </p>
-            <button type="button" class="shrink-0 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline" @click="placeView = null">{{ $t('Retour') }}</button>
-          </div>
-          <p class="mt-1 min-h-[1.25rem] text-xs text-surface-600">
-            <template v-if="picked">
-              <a :href="`/people/${picked.id}`" class="font-semibold text-surface-900 hover:underline">{{ picked.name }}</a>
-              <span v-if="years(picked)" class="text-surface-500"> ({{ years(picked) }})</span>
-              <template v-if="picked.id !== meId">
-                · <button type="button" class="text-brand-700 dark:text-brand-300 underline" @click="branch = picked.id; placeView = null">{{ $t('Voir sa branche') }}</button>
-              </template>
-            </template>
-            <template v-else>{{ $t('Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est et ses liens avec les autres familles.') }}</template>
-          </p>
-          <div class="mt-1 max-h-[46vh] sm:max-h-[68vh] overflow-auto rounded-xl border border-surface-100">
-            <svg :width="placeGrid.width" :height="placeGrid.height" class="block text-surface-700" role="img" :aria-label="placeView.place">
-              <!-- Années des générations, à gauche -->
-              <text v-for="r in placeGrid.rows" :key="`r${r.gen}`" :x="8" :y="r.y + 4" font-size="12" fill="currentColor" opacity=".55">{{ r.label }}</text>
-              <!-- Noms de famille, en tête de colonne -->
-              <g v-for="c in placeGrid.cols" :key="`c${c.key}`">
-                <circle :cx="c.x - 2" :cy="16" r="5" :fill="c.color" />
-                <text :x="c.x + 7" :y="20.5" font-size="12.5" font-weight="700" fill="currentColor">{{ c.label }}</text>
-              </g>
-              <!-- Même nom : le fil de la lignée, toujours. Vers une autre
-                   famille (par une mère) : en pointillé léger pour un lieu
-                   modeste, sinon seulement autour du point touché. -->
-              <path
-                v-for="(l, i) in placeGrid.links.filter((l) => l.same || placeGrid.showCross || (pickedId && (l.c === pickedId || l.a === pickedId)))"
-                :key="`l${i}`"
-                :d="l.d"
-                fill="none"
-                :stroke="l.color"
-                :stroke-dasharray="l.same || (pickedId && (l.c === pickedId || l.a === pickedId)) ? null : '3 3'"
-                :stroke-width="pickedId && (l.c === pickedId || l.a === pickedId) ? 3.2 : (l.same ? 2.6 : 1.6)"
-                :opacity="pickedId ? (l.c === pickedId || l.a === pickedId ? 0.95 : 0.2) : (l.same ? 0.75 : 0.45)"
-              />
-              <g v-for="d in placeGrid.dots" :key="d.p.id" style="cursor:pointer" @click="pickedId = d.p.id">
-                <title>{{ d.p.name }}{{ years(d.p) ? ` (${years(d.p)})` : '' }}</title>
-                <circle :cx="d.x" :cy="d.y" :r="pickedId === d.p.id ? 11 : 9" :fill="colorOf(d.p)" :stroke="pickedId === d.p.id ? '#111827' : '#fff'" stroke-width="2" />
-                <text :x="d.x + 14" :y="d.y + 1" font-size="12" font-weight="600" fill="currentColor" opacity=".9">{{ shortFirst(d.p) }}</text>
-                <text v-if="d.p.birth_year" :x="d.x + 14" :y="d.y + 14" font-size="11" fill="currentColor" opacity=".6">{{ d.p.birth_year }}</text>
-              </g>
-              <!-- Parent né ailleurs : une amorce qui sort (père à gauche,
-                   mère à droite), avec le lieu ; sa branche continue là-bas. -->
-              <g v-for="o in placeGrid.outs" :key="o.key" opacity=".7">
-                <title>{{ o.title }}</title>
-                <path :d="o.d" fill="none" :stroke="o.color" stroke-width="1.5" stroke-dasharray="2 2" />
-                <path :d="o.head" :fill="o.color" />
-                <text :x="o.tx" :y="o.ty" :text-anchor="o.father ? 'end' : 'start'" font-size="10.5" fill="currentColor">{{ o.place }}</text>
-              </g>
-            </svg>
-          </div>
+        <template v-else-if="state === 'ready' && placeView && placeGrid && !placeOnMap">
+          <OriginsPlaceGrid
+            :grid="placeGrid" :place="placeView.place" :picked="picked" :picked-id="pickedId" :me-id="meId"
+            :color-of="colorOf" :years="years" :short-first="shortFirst"
+            @pick="pickedId = $event" @branch="branch = $event; placeView = null" @back="placeView = null"
+          />
         </template>
 
         <template v-else-if="state === 'ready' && !collapsed">
@@ -231,6 +208,7 @@ import { t, tc } from '@/i18n';
 import { apiError } from '@/utils/apiError';
 import { useToast } from '@/Composables/useToast';
 import { useTheme } from '@/Composables/useTheme';
+import OriginsPlaceGrid from '@/Components/OriginsPlaceGrid.vue';
 
 const props = defineProps({
   map: { type: Object, required: true },
@@ -508,6 +486,101 @@ watch(walk, (v, old) => {
   if (here && placed(here)) flyToVisible(L.latLng(here.latitude, here.longitude), Math.max(Math.min(props.map.getZoom(), 10), 8));
   if (!v && old) draw();
 });
+
+// ---- Ordinateur : grille posée sur la ville, fils accrochés à ses points -
+const root = ref(null);
+const overlay = ref(null);
+const anchor = ref({ x: 0, y: 0 });
+const wires = ref([]);
+const placeOnMap = computed(() => !!placeView.value && !narrow);
+function placeAnchor() {
+  if (!placeOnMap.value) return;
+  const pt = props.map.latLngToContainerPoint(placeView.value.latlng);
+  anchor.value = { x: pt.x, y: pt.y };
+  nextTick(computeWires);
+}
+// Point où le segment a→b sort du rectangle [x0,y0,x1,y1] (a à l'intérieur).
+function exitPoint(a, b, x0, y0, x1, y1) {
+  let t = 1;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  if (dx > 0) t = Math.min(t, (x1 - a.x) / dx); else if (dx < 0) t = Math.min(t, (x0 - a.x) / dx);
+  if (dy > 0) t = Math.min(t, (y1 - a.y) / dy); else if (dy < 0) t = Math.min(t, (y0 - a.y) / dy);
+  return L.point(a.x + dx * t, a.y + dy * t);
+}
+const arrowHead = (at, toward, size = 9) => {
+  const a = Math.atan2(toward.y - at.y, toward.x - at.x);
+  const p = (k) => `${at.x + Math.cos(a + k) * size} ${at.y + Math.sin(a + k) * size}`;
+  return `M${at.x + Math.cos(a) * size * 0.9} ${at.y + Math.sin(a) * size * 0.9} L${p(2.5)} L${p(-2.5)} Z`;
+};
+function computeWires() {
+  if (!placeOnMap.value || !overlay.value || !root.value) { wires.value = []; return; }
+  const base = root.value.getBoundingClientRect();
+  const box = overlay.value.getBoundingClientRect();
+  const bx0 = box.left - base.left;
+  const by0 = box.top - base.top;
+  const bx1 = bx0 + box.width;
+  const by1 = by0 + box.height;
+  const M = 16;
+  const W = base.width;
+  const H = base.height;
+  const here = new Set(placeView.value.ids);
+  const set = shown.value;
+  // Centre d'un point de la grille, s'il est visible (grille défilante).
+  const dotAt = (id) => {
+    const el = overlay.value.querySelector(`[data-dot="${id}"]`);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.bottom < box.top || r.top > box.bottom || r.right < box.left || r.left > box.right) return null;
+    return L.point(r.left + r.width / 2 - base.left, r.top + r.height / 2 - base.top);
+  };
+  const out = [];
+  const labelled = new Set();
+  const wire = (key, fromId, other, down) => {
+    const s = dotAt(fromId);
+    if (!s) return;
+    const t = props.map.latLngToContainerPoint([other.latitude, other.longitude]);
+    if (t.x >= bx0 && t.x <= bx1 && t.y >= by0 && t.y <= by1) return; // caché sous la grille
+    const onScreen = t.x >= M && t.x <= W - M && t.y >= M && t.y <= H - M;
+    const e = onScreen ? t : exitPoint(s, t, M, M, W - M, H - M);
+    const b = exitPoint(s, e, bx0, by0, bx1, by1); // sortie de la grille
+    const place = shortPlace(other.birth_place);
+    const first = !labelled.has(place);
+    labelled.add(place);
+    // Flèche dans le sens du mouvement : vers l'enfant.
+    const head = down ? arrowHead(e, L.point(e.x + (e.x - b.x), e.y + (e.y - b.y))) : arrowHead(b, s);
+    out.push({
+      key, color: colorOf(down ? byId.value.get(fromId) : other), down, onScreen,
+      d: `M${b.x} ${b.y} L${e.x} ${e.y}`, head, ex: e.x, ey: e.y,
+      label: first ? (place.length > 18 ? `${place.slice(0, 17)}…` : place) : '',
+      lx: e.x + (e.x > W / 2 ? -10 : 10), ly: e.y + (e.y > H / 2 ? -10 : 18), anchor: e.x > W / 2 ? 'end' : 'start',
+    });
+  };
+  for (const id of here) {
+    const p = byId.value.get(id);
+    if (!p) continue;
+    // Parents nés ailleurs : le fil vient de leur lieu.
+    for (const pid of [p.father_id, p.mother_id]) {
+      const parent = pid ? byId.value.get(pid) : null;
+      if (parent && !here.has(parent.id) && set.has(parent.id) && placed(parent)) wire(`${id}-${pid}`, id, parent, false);
+    }
+  }
+  // Enfants nés ailleurs : le fil descend vers leur lieu (vers moi).
+  for (const c of people.value) {
+    if (here.has(c.id) || !set.has(c.id) || !placed(c)) continue;
+    for (const pid of [c.father_id, c.mother_id]) if (pid && here.has(pid)) wire(`${pid}-${c.id}`, pid, c, true);
+  }
+  wires.value = out;
+}
+watch(placeOnMap, (v) => {
+  props.map.getContainer().classList.toggle('ml-origins-dim', v);
+  if (v) placeAnchor(); else wires.value = [];
+});
+watch(placeView, () => placeAnchor());
+watch(pickedId, () => nextTick(computeWires));
+const onMapMove = () => placeAnchor();
+const onMapClick = () => { if (placeOnMap.value) placeView.value = null; };
+const onEsc = (e) => { if (e.key === 'Escape' && placeView.value) placeView.value = null; };
 
 // ---- Lieu très peuplé : grille noms de famille × générations ------------
 const placeView = ref(null); // { place, ids }
@@ -799,7 +872,9 @@ async function draw({ refit = true, animate = refit } = {}) {
     // qu'une popup, sur ordinateur comme sur téléphone).
     if (isCluster) {
       marker.on('click', () => {
-        placeView.value = { place: shortPlace(first.birth_place), ids: group.map((p) => p.id) };
+        const latlng = L.latLng(first.latitude, first.longitude);
+        placeView.value = { place: shortPlace(first.birth_place), ids: group.map((p) => p.id), latlng };
+        if (!narrow) props.map.flyTo(latlng, Math.max(props.map.getZoom(), 10), { duration: 0.7 });
         collapsed.value = false;
       });
       marker.bindTooltip(escapeHtml(`${shortPlace(first.birth_place)} : ${tc(':count ancêtre|:count ancêtres', group.length)}`), { direction: 'top', offset: [0, -6] });
@@ -1024,6 +1099,9 @@ watch(surnameFilter, (v) => { if (v) branch.value = null; });
 
 onMounted(async () => {
   props.map.on('zoomend', onZoom);
+  props.map.on('move zoom', onMapMove);
+  props.map.on('click', onMapClick);
+  window.addEventListener('keydown', onEsc);
   softenTiles(true);
   try {
     const { data } = await axios.get('/map/origins');
@@ -1043,6 +1121,10 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   alive = false;
   props.map.off('zoomend', onZoom);
+  props.map.off('move zoom', onMapMove);
+  props.map.off('click', onMapClick);
+  window.removeEventListener('keydown', onEsc);
+  props.map.getContainer().classList.remove('ml-origins-dim');
   growTimers.forEach(clearTimeout);
   softenTiles(false);
   if (layer) layer.remove();
@@ -1050,6 +1132,8 @@ onBeforeUnmount(() => {
 </script>
 
 <style>
+/* Grille posée sur une ville : le reste de la carte s'estompe. */
+.ml-origins-dim .leaflet-overlay-pane, .ml-origins-dim .leaflet-marker-pane { opacity: .18; transition: opacity .2s; }
 /* Branche choisie : tirets qui glissent vers l'enfant (vers moi). */
 .leaflet-interactive.ml-origins-flow { stroke-dasharray: 10 8; animation: ml-origins-flow 1.6s linear infinite; }
 @keyframes ml-origins-flow { to { stroke-dashoffset: 18; } }
