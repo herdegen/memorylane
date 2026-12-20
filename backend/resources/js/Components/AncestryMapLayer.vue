@@ -36,7 +36,8 @@
           :title="pl.title"
           @click="followTo(pl.target)"
         >
-          <span class="h-2 w-2 rounded-full" :style="{ backgroundColor: pl.color }" aria-hidden="true"></span>
+          <!-- Repère de carte : un lieu -->
+          <svg class="h-3.5 w-3 shrink-0" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0C2.7 0 0 2.6 0 5.9 0 10.3 6 16 6 16s6-5.7 6-10.1C12 2.6 9.3 0 6 0z" :fill="pl.color" /><circle cx="6" cy="5.9" r="2.2" fill="#fff" /></svg>
           {{ pl.label }}
           <span aria-hidden="true" class="text-surface-400">→</span>
         </button>
@@ -713,9 +714,11 @@ function computeWires() {
       if (!parent || here.has(parent.id) || !set.has(parent.id) || !placed(parent)) continue;
       const other = otherId && here.has(otherId) ? dotAt(otherId) : null;
       const dx = other ? other.x - s.x : 0;
-      const side = Math.abs(dx) > 4 ? -Math.sign(dx) : byDefault;
-      const pill = pillOf(`${id}-${pid}`, s.x + side * 50 * sc, s.y - 32 * sc, parent, colorOf(parent));
-      const from = L.point(pill.x - side * 16, pill.y + 8);
+      // Seul parent connu : juste au-dessus de l'enfant.
+      const alone = !otherId || !byId.value.get(otherId);
+      const side = alone ? 0 : (Math.abs(dx) > 4 ? -Math.sign(dx) : byDefault);
+      const pill = pillOf(`${id}-${pid}`, s.x + side * 50 * sc, s.y - (alone ? 36 : 32) * sc, parent, colorOf(parent));
+      const from = L.point(pill.x - side * 16, pill.y + (alone ? 11 : 8));
       const to = L.point(s.x + side * 6 * sc, s.y - 8 * sc);
       ws.push({ key: `w${id}-${pid}`, color: colorOf(parent), down: false, d: `M${from.x} ${from.y} L${to.x} ${to.y}`, head: arrowHead(to, L.point(to.x + (to.x - from.x), to.y + (to.y - from.y)), 6) });
     }
