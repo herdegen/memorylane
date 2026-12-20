@@ -5,7 +5,7 @@
       <div
         ref="card"
         class="pointer-events-auto w-full rounded-2xl border border-surface-200 bg-white/95 p-3 shadow-warm-lg backdrop-blur dark:bg-surface-50/95"
-        :class="placeView ? 'max-w-4xl' : 'max-w-xl'"
+        :class="placeView ? 'max-w-6xl' : 'max-w-xl'"
         @keydown.esc="emit('close')"
       >
         <div class="flex items-center gap-2">
@@ -56,14 +56,14 @@
             </template>
             <template v-else>{{ $t('Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est et ses liens avec les autres familles.') }}</template>
           </p>
-          <div class="mt-1 max-h-[55vh] overflow-auto rounded-xl border border-surface-100">
+          <div class="mt-1 max-h-[68vh] overflow-auto rounded-xl border border-surface-100">
             <svg :width="placeGrid.width" :height="placeGrid.height" class="block text-surface-700" role="img" :aria-label="placeView.place">
               <!-- Années des générations, à gauche -->
-              <text v-for="r in placeGrid.rows" :key="`r${r.gen}`" :x="6" :y="r.y + 4" font-size="10" fill="currentColor" opacity=".55">{{ r.label }}</text>
+              <text v-for="r in placeGrid.rows" :key="`r${r.gen}`" :x="8" :y="r.y + 4" font-size="12" fill="currentColor" opacity=".55">{{ r.label }}</text>
               <!-- Noms de famille, en tête de colonne -->
               <g v-for="c in placeGrid.cols" :key="`c${c.key}`">
-                <circle :cx="c.x - 2" :cy="14" r="4" :fill="c.color" />
-                <text :x="c.x + 5" :y="18" font-size="10" font-weight="600" fill="currentColor">{{ c.label }}</text>
+                <circle :cx="c.x - 2" :cy="16" r="5" :fill="c.color" />
+                <text :x="c.x + 7" :y="20.5" font-size="12.5" font-weight="700" fill="currentColor">{{ c.label }}</text>
               </g>
               <!-- Même nom : le fil de la lignée, toujours. Vers une autre
                    famille (par une mère) : en pointillé léger pour un lieu
@@ -75,14 +75,14 @@
                 fill="none"
                 :stroke="l.color"
                 :stroke-dasharray="l.same || (pickedId && (l.c === pickedId || l.a === pickedId)) ? null : '3 3'"
-                :stroke-width="pickedId && (l.c === pickedId || l.a === pickedId) ? 2.6 : (l.same ? 2 : 1.3)"
+                :stroke-width="pickedId && (l.c === pickedId || l.a === pickedId) ? 3.2 : (l.same ? 2.6 : 1.6)"
                 :opacity="pickedId ? (l.c === pickedId || l.a === pickedId ? 0.95 : 0.2) : (l.same ? 0.75 : 0.45)"
               />
               <g v-for="d in placeGrid.dots" :key="d.p.id" style="cursor:pointer" @click="pickedId = d.p.id">
                 <title>{{ d.p.name }}{{ years(d.p) ? ` (${years(d.p)})` : '' }}</title>
-                <circle :cx="d.x" :cy="d.y" :r="pickedId === d.p.id ? 9 : 7" :fill="colorOf(d.p)" :stroke="pickedId === d.p.id ? '#111827' : '#fff'" stroke-width="2" />
-                <text :x="d.x + 11" :y="d.y + 3" font-size="9" font-weight="600" fill="currentColor" opacity=".85">{{ shortFirst(d.p) }}</text>
-                <text v-if="d.p.birth_year" :x="d.x + 11" :y="d.y + 13" font-size="8" fill="currentColor" opacity=".55">{{ d.p.birth_year }}</text>
+                <circle :cx="d.x" :cy="d.y" :r="pickedId === d.p.id ? 11 : 9" :fill="colorOf(d.p)" :stroke="pickedId === d.p.id ? '#111827' : '#fff'" stroke-width="2" />
+                <text :x="d.x + 14" :y="d.y + 1" font-size="12" font-weight="600" fill="currentColor" opacity=".9">{{ shortFirst(d.p) }}</text>
+                <text v-if="d.p.birth_year" :x="d.x + 14" :y="d.y + 14" font-size="11" fill="currentColor" opacity=".6">{{ d.p.birth_year }}</text>
               </g>
               <!-- Parent né ailleurs : une amorce qui sort (père à gauche,
                    mère à droite), avec le lieu ; sa branche continue là-bas. -->
@@ -90,7 +90,7 @@
                 <title>{{ o.title }}</title>
                 <path :d="o.d" fill="none" :stroke="o.color" stroke-width="1.5" stroke-dasharray="2 2" />
                 <path :d="o.head" :fill="o.color" />
-                <text :x="o.tx" :y="o.ty" :text-anchor="o.father ? 'end' : 'start'" font-size="8.5" fill="currentColor">{{ o.place }}</text>
+                <text :x="o.tx" :y="o.ty" :text-anchor="o.father ? 'end' : 'start'" font-size="10.5" fill="currentColor">{{ o.place }}</text>
               </g>
             </svg>
           </div>
@@ -430,11 +430,11 @@ const picked = computed(() => (pickedId.value ? byId.value.get(pickedId.value) :
 watch(placeView, () => { pickedId.value = null; });
 // Autre côté, branche ou lignée : la grille du lieu ne correspond plus.
 watch([side, branch, surnameFilter], () => { placeView.value = null; });
-const GRID_COL = 66;   // entre deux personnes d'une même case (prénom à droite du point)
-const GRID_GAP = 18;   // entre deux colonnes
-const GRID_ROW = 52;   // entre deux générations (prénom + année)
-const GRID_LEFT = 44;  // années à gauche
-const GRID_TOP = 34;   // noms en tête
+const GRID_COL = 92;   // entre deux personnes d'une même case (prénom à droite du point)
+const GRID_GAP = 26;   // entre deux colonnes
+const GRID_ROW = 66;   // entre deux générations (prénom + année)
+const GRID_LEFT = 62;  // années à gauche
+const GRID_TOP = 40;   // noms en tête
 const GRID_CROSS_MAX = 40; // au-delà, liens entre familles seulement autour du point touché
 // Prénom usuel, court : « Jean-Baptiste Joseph » → « Jean-Baptiste ».
 const shortFirst = (p) => {
@@ -455,18 +455,18 @@ function outsOf(group, here, at) {
       if (!parent || here.has(parent.id)) continue;
       // Branche qui revient au lieu plus haut (grand-parent né ici) : déjà reliée.
       if (linked.has(p.id) && [...ancestorsOf(parent.id)].some((id) => here.has(id))) continue;
-      const dx = father ? -9 : 9;
-      const x2 = pt.x + dx * 1.6;
-      const y2 = pt.y - 26;
+      const dx = father ? -11 : 11;
+      const x2 = pt.x + dx * 1.7;
+      const y2 = pt.y - 32;
       const place = parent.birth_place ? shortPlace(parent.birth_place) : '?';
       outs.push({
         key: `${p.id}-${father ? 'f' : 'm'}`,
         father,
         color: colorOf(parent),
-        d: `M${pt.x + dx * 0.6} ${pt.y - 6} L${x2} ${y2}`,
-        head: `M${x2} ${y2 - 3} l${father ? -1 : 1} 4 l${father ? 4 : -4} -1 z`,
-        tx: x2 + (father ? -2 : 2),
-        ty: y2 - 2,
+        d: `M${pt.x + dx * 0.6} ${pt.y - 8} L${x2} ${y2}`,
+        head: `M${x2} ${y2 - 4} l${father ? -1.5 : 1.5} 6 l${father ? 6 : -6} -1.5 z`,
+        tx: x2 + (father ? -3 : 3),
+        ty: y2 - 3,
         place: place.length > 12 ? `${place.slice(0, 11)}…` : place,
         title: parent.birth_place
           ? t(father ? 'Père né à :place' : 'Mère née à :place', { place: shortPlace(parent.birth_place) }) + ` — ${parent.name}`
@@ -650,12 +650,17 @@ async function draw({ refit = true, animate = refit } = {}) {
       opacity: Math.max(0.4, 0.92 - g * 0.04),
       dashArray: dashed ? '5 7' : null,
       lineCap: 'round',
+      // Branche choisie : un léger flux glisse vers moi le long du fil.
+      className: branch.value && !dashed ? 'ml-origins-flow' : '',
     })
       .bindTooltip(escapeHtml(n > 1
         ? `${shortPlace(child.birth_place)} → ${shortPlace(parent.birth_place)} : ${tc(':count lien|:count liens', n)}`
         : parent.name), { sticky: true })
       .addTo(layer);
     if (n === 1) line.on('click', () => { branch.value = parent.id; });
+    // Sens du mouvement : de l'ancêtre vers l'enfant (vers moi).
+    const chevron = chevronFor(line.getLatLngs(), colorOf(parent), Math.min(1, 0.92 - g * 0.04 + 0.2));
+    if (chevron) chevron.addTo(layer);
     lines.push({ line, g, dashed });
   }
   if (animate) grow(lines, list);
@@ -704,7 +709,7 @@ async function draw({ refit = true, animate = refit } = {}) {
     const label = escapeHtml(t('Voir sa branche'));
     const rows = group.map((p) => `<li style="margin:2px 0"><a href="/people/${p.id}" class="font-semibold">${escapeHtml(p.name)}</a>${years(p) ? ` <span style="opacity:.7">(${years(p)})</span>` : ''}${p.id === meId.value ? '' : `<br><button type="button" data-branch="${p.id}" style="font-size:12px;color:#b45309;text-decoration:underline">${label}</button>`}</li>`).join('');
     const body = isCluster
-      ? `<div data-info style="min-height:18px;font-size:12px;margin-bottom:6px;opacity:.75">${escapeHtml(t('Touche un point pour voir qui c’est.'))}</div><div style="max-height:300px;overflow-y:auto">${placeTreesHtml(group)}</div>`
+      ? `<div data-info style="min-height:18px;font-size:13px;margin-bottom:6px;opacity:.75">${escapeHtml(t('Touche un point pour voir qui c’est.'))}</div><div style="max-height:440px;overflow-y:auto">${placeTreesHtml(group)}</div>`
       : `<ul style="margin:0;padding-left:16px;max-height:220px;overflow-y:auto">${rows}</ul>`;
     if (isCluster && group.length > TREE_MAX) {
       marker.on('click', () => {
@@ -714,7 +719,7 @@ async function draw({ refit = true, animate = refit } = {}) {
       marker.bindTooltip(escapeHtml(`${shortPlace(first.birth_place)} : ${tc(':count ancêtre|:count ancêtres', group.length)}`), { direction: 'top', offset: [0, -6] });
       continue;
     }
-    marker.bindPopup(`<div style="min-width:220px;max-width:300px"><div style="font-weight:600;margin-bottom:4px">${escapeHtml(first.birth_place)}${isCluster ? ` · ${escapeHtml(tc(':count ancêtre|:count ancêtres', group.length))}` : ''}</div>${body}${zoomBtn}</div>`, { maxWidth: 320 });
+    marker.bindPopup(`<div style="min-width:240px;max-width:min(${isCluster ? 440 : 300}px, calc(100vw - 72px))"><div style="font-weight:600;margin-bottom:4px">${escapeHtml(first.birth_place)}${isCluster ? ` · ${escapeHtml(tc(':count ancêtre|:count ancêtres', group.length))}` : ''}</div>${body}${zoomBtn}</div>`, { maxWidth: Math.min(isCluster ? 460 : 320, window.innerWidth - 48) });
     marker.on('popupopen', (e) => {
       // Arbres du lieu : toucher un point affiche qui c'est, avec ses liens.
       const info = e.popup.getElement()?.querySelector('[data-info]');
@@ -745,8 +750,8 @@ async function draw({ refit = true, animate = refit } = {}) {
 // Deux personnes nées au même lieu sont dans le même arbre si l'une descend
 // de l'autre (même par des intermédiaires nés ailleurs). Arbres classés par
 // leur plus ancienne naissance ; les personnes sans lien sont à la fin.
-const TREE_COL = 22;
-const TREE_ROW = 30;
+const TREE_COL = 34;
+const TREE_ROW = 44;
 function placeLineages(group) {
   const inGroup = new Set(group.map((p) => p.id));
   const root = new Map(group.map((p) => [p.id, p.id]));
@@ -783,7 +788,7 @@ function placeLineages(group) {
 
 function placeTreesHtml(group) {
   const { trees, alone, links } = placeLineages(group);
-  const dot = (p, x, y) => `<g data-pick="${p.id}" style="cursor:pointer"><title>${escapeHtml(`${p.name}${years(p) ? ` (${years(p)})` : ''}`)}</title><circle cx="${x}" cy="${y}" r="7" fill="${colorOf(p)}" stroke="#fff" stroke-width="2"/>${p.birth_year ? `<text x="${x}" y="${y + 17}" text-anchor="middle" font-size="8" fill="currentColor" opacity=".65">${p.birth_year}</text>` : ''}</g>`;
+  const dot = (p, x, y) => `<g data-pick="${p.id}" style="cursor:pointer"><title>${escapeHtml(`${p.name}${years(p) ? ` (${years(p)})` : ''}`)}</title><circle cx="${x}" cy="${y}" r="8" fill="${colorOf(p)}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y + 20}" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor" opacity=".85">${escapeHtml(shortFirst(p))}</text>${p.birth_year ? `<text x="${x}" y="${y + 31}" text-anchor="middle" font-size="9" fill="currentColor" opacity=".6">${p.birth_year}</text>` : ''}</g>`;
   const span = (c) => {
     const ys = c.map((p) => p.birth_year).filter(Boolean);
     return ys.length ? `${Math.min(...ys)}–${Math.max(...ys)}` : '';
@@ -807,7 +812,7 @@ function placeTreesHtml(group) {
     const xs = [...x.values()];
     const minX = Math.min(...xs) - 14;
     const w = Math.max(...xs) - minX + 14;
-    const h = (gens.length - 1) * TREE_ROW + 30;
+    const h = (gens.length - 1) * TREE_ROW + 46;
     const X = (id) => x.get(id) - minX;
     const Y = (id) => y.get(id) + 10;
     const ids = new Set(tree.map((p) => p.id));
@@ -820,13 +825,44 @@ function placeTreesHtml(group) {
     html += `<div style="margin:6px 0 10px"><div style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px"><span style="width:9px;height:9px;border-radius:999px;background:${top};display:inline-block"></span>${escapeHtml(name.surname || name.name)} <span style="font-weight:400;opacity:.7">· ${span(tree)} · ${tree.length}</span></div><div style="overflow-x:auto"><svg width="${w}" height="${h}" style="display:block;margin:4px auto 0;color:inherit">${lines}${tree.map((p) => dot(p, X(p.id), Y(p.id))).join('')}</svg></div></div>`;
   }
   if (alone.length) {
-    const perRow = 10;
+    const perRow = 9;
     const rowsN = Math.ceil(alone.length / perRow);
     const w = Math.min(alone.length, perRow) * TREE_COL + 8;
     const svg = alone.map((p, i) => dot(p, 15 + (i % perRow) * TREE_COL, 10 + Math.floor(i / perRow) * TREE_ROW)).join('');
-    html += `<div style="margin:6px 0"><div style="font-size:12px;font-weight:600">${escapeHtml(t('Sans lien entre eux'))} <span style="font-weight:400;opacity:.7">· ${alone.length}</span></div><div style="overflow-x:auto"><svg width="${w}" height="${rowsN * TREE_ROW + 4}" style="display:block;margin-top:4px;color:inherit">${svg}</svg></div></div>`;
+    html += `<div style="margin:6px 0"><div style="font-size:12px;font-weight:600">${escapeHtml(t('Sans lien entre eux'))} <span style="font-weight:400;opacity:.7">· ${alone.length}</span></div><div style="overflow-x:auto"><svg width="${w}" height="${rowsN * TREE_ROW + 20}" style="display:block;margin-top:4px;color:inherit">${svg}</svg></div></div>`;
   }
   return html;
+}
+
+// Chevron au milieu d'un fil (points de l'enfant vers le parent), pointé
+// vers l'enfant ; rien pour un fil trop court à l'écran.
+function chevronFor(latlngs, color, opacity) {
+  const pts = latlngs.map((ll) => props.map.latLngToContainerPoint(ll));
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += pts[i].distanceTo(pts[i - 1]);
+  if (total < 46) return null;
+  let walked = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const seg = pts[i].distanceTo(pts[i - 1]);
+    if (walked + seg >= total / 2) {
+      const f = seg ? (total / 2 - walked) / seg : 0;
+      const at = L.point(pts[i - 1].x + (pts[i].x - pts[i - 1].x) * f, pts[i - 1].y + (pts[i].y - pts[i - 1].y) * f);
+      // Du parent (pts[i]) vers l'enfant (pts[i - 1]).
+      const angle = Math.atan2(pts[i - 1].y - pts[i].y, pts[i - 1].x - pts[i].x) * 180 / Math.PI;
+      return L.marker(props.map.containerPointToLatLng(at), {
+        interactive: false,
+        keyboard: false,
+        icon: L.divIcon({
+          className: 'ml-origins-chevron',
+          html: `<svg width="14" height="14" viewBox="-7 -7 14 14" style="transform:rotate(${angle}deg);opacity:${opacity}"><path d="M-3.5 -4.5 L3 0 L-3.5 4.5" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+          iconSize: [14, 14],
+          iconAnchor: [7, 7],
+        }),
+      });
+    }
+    walked += seg;
+  }
+  return null;
 }
 
 // « Cocheren, 57800, Moselle… » → « Cocheren ».
@@ -993,6 +1029,11 @@ onBeforeUnmount(() => {
 </script>
 
 <style>
+/* Branche choisie : tirets qui glissent vers l'enfant (vers moi). */
+.leaflet-interactive.ml-origins-flow { stroke-dasharray: 10 8; animation: ml-origins-flow 1.6s linear infinite; }
+@keyframes ml-origins-flow { to { stroke-dashoffset: 18; } }
+@media (prefers-reduced-motion: reduce) { .leaflet-interactive.ml-origins-flow { animation: none; stroke-dasharray: none; } }
+.ml-origins-chevron { background: none; border: 0; pointer-events: none; }
 .leaflet-tooltip.ml-origins-label {
   padding: 0 4px;
   border: 0;
