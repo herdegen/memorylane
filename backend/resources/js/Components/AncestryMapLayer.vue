@@ -4,7 +4,7 @@
     <!-- Ordinateur : la grille d'un lieu posée sur la ville ; les fils vers
          les lieux des parents (et des enfants) nés ailleurs partent de ses
          points, passent sous la grille et filent vers leur lieu. -->
-    <Transition name="ml-place">
+    <Transition name="ml-place" @after-enter="computeWires">
       <div
         v-if="placeOnMap && card2"
         ref="overlay"
@@ -30,7 +30,7 @@
           v-for="pl in pills"
           :key="pl.key"
           type="button"
-          class="absolute z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-white px-2.5 py-1 text-xs font-semibold text-surface-800 shadow-md transition-transform hover:scale-105 dark:bg-surface-100"
+          class="absolute z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-full border bg-white px-2 py-0.5 text-[11px] font-semibold text-surface-800 shadow-md transition-transform hover:scale-105 dark:bg-surface-100"
           :style="{ left: `${pl.x}px`, top: `${pl.y}px`, transform: 'translate(-50%, -50%)', borderColor: pl.color }"
           :title="pl.title"
           @click="followTo(pl.target)"
@@ -661,8 +661,10 @@ const arrowHead = (at, toward, size = 8) => {
 function computeWires() {
   if (!placeOnMap.value || !overlay.value) { wires.value = []; pills.value = []; return; }
   const box = overlay.value.getBoundingClientRect();
-  const W = box.width;
-  const H = box.height;
+  // Taille réelle (sans l'échelle de l'animation d'ouverture).
+  const W = overlay.value.offsetWidth;
+  const H = overlay.value.offsetHeight;
+  const k = box.width / (W || 1);
   const here = new Set(placeView.value.ids);
   const set = shown.value;
   // Centre d'un point de la grille (repère de la grille posée), s'il est visible.
@@ -671,7 +673,7 @@ function computeWires() {
     if (!el) return null;
     const r = el.getBoundingClientRect();
     if (r.bottom < box.top || r.top > box.bottom || r.right < box.left || r.left > box.right) return null;
-    return L.point(r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top);
+    return L.point((r.left + r.width / 2 - box.left) / k, (r.top + r.height / 2 - box.top) / k);
   };
   const ws = [];
   const list = [];
@@ -690,8 +692,8 @@ function computeWires() {
     for (const [pid, side] of [[p.father_id, -1], [p.mother_id, 1]]) {
       const parent = pid ? byId.value.get(pid) : null;
       if (!parent || here.has(parent.id) || !set.has(parent.id) || !placed(parent)) continue;
-      const pill = pillOf(`${id}-${pid}`, s.x + side * 52, s.y - 34, parent, colorOf(parent));
-      const from = L.point(pill.x - side * 18, pill.y + 9);
+      const pill = pillOf(`${id}-${pid}`, s.x + side * 50, s.y - 32, parent, colorOf(parent));
+      const from = L.point(pill.x - side * 16, pill.y + 8);
       const to = L.point(s.x + side * 6, s.y - 8);
       ws.push({ key: `w${id}-${pid}`, color: colorOf(parent), down: false, d: `M${from.x} ${from.y} L${to.x} ${to.y}`, head: arrowHead(to, L.point(to.x + (to.x - from.x), to.y + (to.y - from.y)), 6) });
     }
@@ -717,16 +719,16 @@ function computeWires() {
       for (let j = i + 1; j < list.length; j++) {
         const a = list[i];
         const b = list[j];
-        const wa = a.label.length * 6.5 + 40;
-        const wb = b.label.length * 6.5 + 40;
-        if (Math.abs(a.x - b.x) < (wa + wb) / 2 && Math.abs(a.y - b.y) < 24) {
+        const wa = a.label.length * 6 + 34;
+        const wb = b.label.length * 6 + 34;
+        if (Math.abs(a.x - b.x) < (wa + wb) / 2 && Math.abs(a.y - b.y) < 22) {
           const push = ((wa + wb) / 2 - Math.abs(a.x - b.x)) / 2 + 2;
           if (a.x <= b.x) { a.x -= push; b.x += push; } else { a.x += push; b.x -= push; }
         }
       }
     }
   }
-  for (const pl of list) pl.x = Math.min(W - (pl.label.length * 3.3 + 22), Math.max(pl.label.length * 3.3 + 22, pl.x));
+  for (const pl of list) pl.x = Math.min(W - (pl.label.length * 3 + 18), Math.max(pl.label.length * 3 + 18, pl.x));
   wires.value = ws;
   pills.value = list;
 }
