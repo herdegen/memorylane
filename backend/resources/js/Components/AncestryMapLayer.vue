@@ -354,12 +354,10 @@ let offsets = new Map();
 let clustered = new Set();
 const markerOf = new Map(); // personne seule sur son point → son marqueur
 let treeEdges = new Map(); // personne d'un mini-arbre → bords gauche/droit de l'arbre (px)
-const CLUSTER_MIN = 4;   // à partir de 4 naissances au même lieu : un badge
-const SPREAD_ZOOM = 11;  // zoom « ville » : le badge s'ouvre en mini-arbre
-// Au-delà, le badge reste fermé à tout zoom (un village de 50 ancêtres en
-// mini-arbre couvre la carte) : liste au clic ; une branche ou un côté
-// choisi réduit le groupe et l'ouvre.
-const TREE_MAX = 12;
+// Dès 2 naissances au même lieu : un badge, à tout zoom (le clic ouvre sa
+// grille ; plus de mini-arbre dessiné sur la carte, illisible).
+const CLUSTER_MIN = 2;
+const SPREAD_ZOOM = 11;  // zoom « ville » : écarts plus larges (un lieu = un badge, cf. CLUSTER_MIN)
 // Écarts du mini-arbre (px), de plus en plus larges en zoomant.
 const ROW_BASE = 26;     // entre deux générations
 const COL_BASE = 24;     // entre deux personnes d'une génération
@@ -379,7 +377,6 @@ function computeOffsets(list) {
     groups.get(k).push(p);
   }
   const zoom = props.map.getZoom();
-  const open = zoom >= SPREAD_ZOOM;
   const spread = Math.min(3, Math.max(1, 1 + (zoom - SPREAD_ZOOM) * 0.6)) * (touch && zoom >= LABEL_ZOOM ? 1.4 : 1);
   ROW = ROW_BASE * spread;
   COL = COL_BASE * spread;
@@ -388,7 +385,7 @@ function computeOffsets(list) {
   const blocks = [];
   for (const g of groups.values()) {
     const center = props.map.latLngToContainerPoint([g[0].latitude, g[0].longitude]);
-    if (g.length >= CLUSTER_MIN && (!open || g.length > TREE_MAX)) {
+    if (g.length >= CLUSTER_MIN) {
       // Lieu très peuplé, vu de loin : un seul badge (pas d'arbre ni de
       // fils internes) ; il s'ouvre en zoomant au niveau de la ville.
       g.forEach((p) => clustered.add(p.id));
