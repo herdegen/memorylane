@@ -615,6 +615,7 @@ const overlay = ref(null);
 const anchor = ref({ x: 0, y: 0 });
 const wires = ref([]);
 const placeOnMap = computed(() => !!placeView.value && !narrow);
+const PLACE_ZOOM = 14; // la ville et ses rues : les villages voisins sont hors de l'écran
 function placeAnchor() {
   if (!placeOnMap.value) return;
   const pt = props.map.latLngToContainerPoint(placeView.value.latlng);
@@ -666,50 +667,58 @@ function computeWires() {
   };
   const out = [];
   const labelled = new Set();
-  const wire = (key, fromId, other, down) => {
+  // Ancêtre né ailleurs : le fil sort par le HAUT de la grille, au-dessus de
+  // la personne ; descendant né ailleurs : par le BAS. Puis il s'incurve
+  // vers le lieu (jusqu'au point s'il est à l'écran, sinon jusqu'au bord).
+  const wire = (key, fromId, other, down, shift = 0) => {
     const s = dotAt(fromId);
     if (!s) return;
+    const bx = Math.min(bx1 - 10, Math.max(bx0 + 10, s.x + shift));
+    const b = L.point(bx, down ? by1 : by0);
+    const sign = down ? 1 : -1;
     let t = props.map.latLngToContainerPoint([other.latitude, other.longitude]);
     let onScreen = t.x >= M && t.x <= W - M && t.y >= M && t.y <= H - M;
+    const hidden = t.x >= bx0 && t.x <= bx1 && t.y >= by0 && t.y <= by1;
     let e;
-    if (t.x >= bx0 && t.x <= bx1 && t.y >= by0 && t.y <= by1) {
-      // Village voisin, caché sous la grille : le fil sort quand même par le
-      // bord, dans sa direction depuis la ville, avec son nom.
+    if (hidden) {
+      // Village voisin, caché sous la grille : une amorce qui sort dans sa direction.
       const c = L.point(anchor.value.x, anchor.value.y);
       const dx = t.x - c.x;
-      const dy = t.y - c.y;
-      const len = Math.hypot(dx, dy);
-      if (len < 0.5) return;
-      const edge = exitPoint(c, L.point(c.x + (dx / len) * 5000, c.y + (dy / len) * 5000), bx0, by0, bx1, by1);
-      e = L.point(edge.x + (dx / len) * 46, edge.y + (dy / len) * 46);
-      t = e;
+      e = L.point(b.x + Math.sign(dx || shift || 1) * 50, b.y + sign * 58);
       onScreen = false;
+    } else if (onScreen) {
+      e = t;
     } else {
-      e = onScreen ? t : exitPoint(s, t, M, M, W - M, H - M);
+      e = exitPoint(L.point(b.x, b.y + sign * 40), t, M, M, W - M, H - M);
     }
-    const b = exitPoint(s, e, bx0, by0, bx1, by1); // sortie de la grille
+    // Courbe : d'abord à la verticale (vers le haut ou le bas), puis vers le lieu.
+    const c1 = L.point(b.x, b.y + sign * Math.min(120, Math.max(40, Math.abs(e.y - b.y) * 0.6)));
+    const c2 = L.point(e.x, e.y - sign * 10);
     const place = shortPlace(other.birth_place);
     const first = !labelled.has(place);
     labelled.add(place);
     const label = first ? (place.length > 18 ? `${place.slice(0, 17)}…` : place) : '';
-    const dl = Math.hypot(e.x - b.x, e.y - b.y) || 1;
-    // Flèche dans le sens du mouvement : vers l'enfant.
-    const head = down ? arrowHead(e, L.point(e.x + (e.x - b.x), e.y + (e.y - b.y))) : arrowHead(b, s);
+    const tx = e.x - c2.x || 0.0001;
+    const ty = e.y - c2.y;
+    const dl = Math.hypot(tx, ty) || 1;
+    // Flèche dans le sens du mouvement, vers l'enfant : à l'entrée dans la
+    // grille pour un ancêtre, au bout du fil pour un descendant.
+    const head = down ? arrowHead(e, L.point(e.x + tx, e.y + ty)) : arrowHead(b, L.point(b.x, b.y + 10));
     out.push({
       key, color: colorOf(down ? byId.value.get(fromId) : other), down, onScreen,
-      d: `M${b.x} ${b.y} L${e.x} ${e.y}`, head, ex: e.x, ey: e.y,
+      d: `M${b.x} ${b.y} C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${e.x} ${e.y}`, head, ex: e.x, ey: e.y,
       label,
-      // Le nom part vers l'extérieur de la grille (jamais dessous).
-      ...labelPos(e, L.point((e.x - b.x) / dl, (e.y - b.y) / dl), label, W, H),
+      // Le nom dans le prolongement du fil, ramené dans l'écran.
+      ...labelPos(e, L.point(tx / dl, ty / dl), label, W, H),
     });
   };
   for (const id of here) {
     const p = byId.value.get(id);
     if (!p) continue;
     // Parents nés ailleurs : le fil vient de leur lieu.
-    for (const pid of [p.father_id, p.mother_id]) {
+    for (const [pid, shift] of [[p.father_id, -6], [p.mother_id, 6]]) {
       const parent = pid ? byId.value.get(pid) : null;
-      if (parent && !here.has(parent.id) && set.has(parent.id) && placed(parent)) wire(`${id}-${pid}`, id, parent, false);
+      if (parent && !here.has(parent.id) && set.has(parent.id) && placed(parent)) wire(`${id}-${pid}`, id, parent, false, shift);
     }
   }
   // Enfants nés ailleurs : le fil descend vers leur lieu (vers moi).
@@ -901,7 +910,8 @@ async function draw({ refit = true, animate = refit } = {}) {
       marker.on('click', () => {
         const latlng = L.latLng(first.latitude, first.longitude);
         placeView.value = { place: shortPlace(first.birth_place), ids: group.map((p) => p.id), latlng };
-        if (!narrow) props.map.flyTo(latlng, Math.max(props.map.getZoom(), 10), { duration: 0.7 });
+        // Ordinateur : zoom au plus près de la ville (niveau village).
+        if (!narrow) props.map.flyTo(latlng, Math.min(props.map.getMaxZoom() || 18, PLACE_ZOOM), { duration: 0.8 });
         collapsed.value = false;
       });
       marker.bindTooltip(escapeHtml(`${shortPlace(first.birth_place)} : ${tc(':count ancêtre|:count ancêtres', group.length)}`), { direction: 'top', offset: [0, -6] });
