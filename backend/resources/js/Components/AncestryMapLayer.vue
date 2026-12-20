@@ -56,7 +56,7 @@
             </template>
             <template v-else>{{ $t('Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est et ses liens avec les autres familles.') }}</template>
           </p>
-          <div class="mt-1 max-h-[68vh] overflow-auto rounded-xl border border-surface-100">
+          <div class="mt-1 max-h-[46vh] sm:max-h-[68vh] overflow-auto rounded-xl border border-surface-100">
             <svg :width="placeGrid.width" :height="placeGrid.height" class="block text-surface-700" role="img" :aria-label="placeView.place">
               <!-- Années des générations, à gauche -->
               <text v-for="r in placeGrid.rows" :key="`r${r.gen}`" :x="8" :y="r.y + 4" font-size="12" fill="currentColor" opacity=".55">{{ r.label }}</text>
@@ -704,14 +704,12 @@ async function draw({ refit = true, animate = refit } = {}) {
         permanent: true, direction: 'right', offset: [6, 0], className: 'ml-origins-label',
       });
     }
-    // Trop peuplé pour s'ouvrir en zoomant : la liste suffit.
-    const zoomBtn = isCluster && group.length <= TREE_MAX ? `<button type="button" data-zoom="1" style="margin-top:6px;font-size:12px;font-weight:600;color:#b45309;text-decoration:underline">${escapeHtml(t('Zoomer pour voir chacun'))}</button>` : '';
     const label = escapeHtml(t('Voir sa branche'));
     const rows = group.map((p) => `<li style="margin:2px 0"><a href="/people/${p.id}" class="font-semibold">${escapeHtml(p.name)}</a>${years(p) ? ` <span style="opacity:.7">(${years(p)})</span>` : ''}${p.id === meId.value ? '' : `<br><button type="button" data-branch="${p.id}" style="font-size:12px;color:#b45309;text-decoration:underline">${label}</button>`}</li>`).join('');
-    const body = isCluster
-      ? `<div data-info style="min-height:18px;font-size:13px;margin-bottom:6px;opacity:.75">${escapeHtml(t('Touche un point pour voir qui c’est.'))}</div><div style="max-height:440px;overflow-y:auto">${placeTreesHtml(group)}</div>`
-      : `<ul style="margin:0;padding-left:16px;max-height:220px;overflow-y:auto">${rows}</ul>`;
-    if (isCluster && group.length > TREE_MAX) {
+    const body = `<ul style="margin:0;padding-left:16px;max-height:220px;overflow-y:auto">${rows}</ul>`;
+    // Un lieu regroupé s'ouvre en grille dans le panneau (plus de place
+    // qu'une popup, sur ordinateur comme sur téléphone).
+    if (isCluster) {
       marker.on('click', () => {
         placeView.value = { place: shortPlace(first.birth_place), ids: group.map((p) => p.id) };
         collapsed.value = false;
@@ -719,24 +717,8 @@ async function draw({ refit = true, animate = refit } = {}) {
       marker.bindTooltip(escapeHtml(`${shortPlace(first.birth_place)} : ${tc(':count ancêtre|:count ancêtres', group.length)}`), { direction: 'top', offset: [0, -6] });
       continue;
     }
-    marker.bindPopup(`<div style="min-width:240px;max-width:min(${isCluster ? 440 : 300}px, calc(100vw - 72px))"><div style="font-weight:600;margin-bottom:4px">${escapeHtml(first.birth_place)}${isCluster ? ` · ${escapeHtml(tc(':count ancêtre|:count ancêtres', group.length))}` : ''}</div>${body}${zoomBtn}</div>`, { maxWidth: Math.min(isCluster ? 460 : 320, window.innerWidth - 48) });
+    marker.bindPopup(`<div style="min-width:200px;max-width:min(300px, calc(100vw - 72px))"><div style="font-weight:600;margin-bottom:4px">${escapeHtml(first.birth_place)}</div>${body}</div>`, { maxWidth: Math.min(320, window.innerWidth - 48) });
     marker.on('popupopen', (e) => {
-      // Arbres du lieu : toucher un point affiche qui c'est, avec ses liens.
-      const info = e.popup.getElement()?.querySelector('[data-info]');
-      e.popup.getElement()?.querySelectorAll('[data-pick]').forEach((dot) => {
-        dot.addEventListener('click', () => {
-          const p = byId.value.get(dot.dataset.pick);
-          if (!p || !info) return;
-          const branchBtn = p.id === meId.value ? '' : ` · <button type="button" data-branch="${p.id}" style="color:#b45309;text-decoration:underline">${escapeHtml(t('Voir sa branche'))}</button>`;
-          info.style.opacity = '1';
-          info.innerHTML = `<a href="/people/${p.id}" class="font-semibold">${escapeHtml(p.name)}</a>${years(p) ? ` <span style="opacity:.7">(${years(p)})</span>` : ''}${branchBtn}`;
-          info.querySelector('[data-branch]')?.addEventListener('click', () => { branch.value = p.id; props.map.closePopup(); });
-        });
-      });
-      e.popup.getElement()?.querySelector('[data-zoom]')?.addEventListener('click', () => {
-        props.map.closePopup();
-        flyToVisible(L.latLng(first.latitude, first.longitude), SPREAD_ZOOM + 1);
-      });
       e.popup.getElement()?.querySelectorAll('[data-branch]').forEach((btn) => {
         btn.addEventListener('click', () => { branch.value = btn.dataset.branch; props.map.closePopup(); });
       });
@@ -746,12 +728,9 @@ async function draw({ refit = true, animate = refit } = {}) {
 
 }
 
-// ---- Popup d'un lieu très peuplé : ses lignées en petits arbres ----------
-// Deux personnes nées au même lieu sont dans le même arbre si l'une descend
-// de l'autre (même par des intermédiaires nés ailleurs). Arbres classés par
-// leur plus ancienne naissance ; les personnes sans lien sont à la fin.
-const TREE_COL = 34;
-const TREE_ROW = 44;
+// ---- Lignées d'un lieu ---------------------------------------------------
+// Pour chaque personne née au lieu, ses ancêtres les plus proches nés au même
+// lieu (même par des intermédiaires nés ailleurs) : les fils de la grille.
 function placeLineages(group) {
   const inGroup = new Set(group.map((p) => p.id));
   const root = new Map(group.map((p) => [p.id, p.id]));
@@ -784,54 +763,6 @@ function placeLineages(group) {
   const alone = [...comps.values()].filter((c) => c.length === 1).map((c) => c[0])
     .sort((a, b) => (a.birth_year ?? 9999) - (b.birth_year ?? 9999));
   return { trees, alone, links };
-}
-
-function placeTreesHtml(group) {
-  const { trees, alone, links } = placeLineages(group);
-  const dot = (p, x, y) => `<g data-pick="${p.id}" style="cursor:pointer"><title>${escapeHtml(`${p.name}${years(p) ? ` (${years(p)})` : ''}`)}</title><circle cx="${x}" cy="${y}" r="8" fill="${colorOf(p)}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y + 20}" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor" opacity=".85">${escapeHtml(shortFirst(p))}</text>${p.birth_year ? `<text x="${x}" y="${y + 31}" text-anchor="middle" font-size="9" fill="currentColor" opacity=".6">${p.birth_year}</text>` : ''}</g>`;
-  const span = (c) => {
-    const ys = c.map((p) => p.birth_year).filter(Boolean);
-    return ys.length ? `${Math.min(...ys)}–${Math.max(...ys)}` : '';
-  };
-  let html = '';
-  for (const tree of trees) {
-    // Rangées par génération (la plus ancienne en haut), parents au-dessus.
-    const gens = [...new Set(tree.map((p) => p.generation))].sort((a, b) => b - a);
-    const x = new Map();
-    const y = new Map();
-    [...gens].reverse().forEach((gen) => {
-      const row = tree.filter((p) => p.generation === gen);
-      const kidX = (p) => {
-        const kids = links.filter(([c, a]) => a === p.id && x.has(c)).map(([c]) => x.get(c));
-        return kids.length ? kids.reduce((s, v) => s + v, 0) / kids.length : Infinity;
-      };
-      row.sort((a, b) => kidX(a) - kidX(b) || (a.birth_year ?? 9999) - (b.birth_year ?? 9999));
-      row.forEach((p, i) => x.set(p.id, (i - (row.length - 1) / 2) * TREE_COL));
-      row.forEach((p) => y.set(p.id, gens.indexOf(gen) * TREE_ROW));
-    });
-    const xs = [...x.values()];
-    const minX = Math.min(...xs) - 14;
-    const w = Math.max(...xs) - minX + 14;
-    const h = (gens.length - 1) * TREE_ROW + 46;
-    const X = (id) => x.get(id) - minX;
-    const Y = (id) => y.get(id) + 10;
-    const ids = new Set(tree.map((p) => p.id));
-    const lines = links.filter(([c, a]) => ids.has(c) && ids.has(a)).map(([c, a]) => {
-      const mid = (Y(c) + Y(a)) / 2;
-      return `<path d="M${X(c)} ${Y(c)} V${mid} H${X(a)} V${Y(a)}" fill="none" stroke="${colorOf(byId.value.get(a))}" stroke-width="1.5" opacity=".6"/>`;
-    }).join('');
-    const top = dominantColor(tree);
-    const name = [...tree].sort((a, b) => b.generation - a.generation)[0];
-    html += `<div style="margin:6px 0 10px"><div style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px"><span style="width:9px;height:9px;border-radius:999px;background:${top};display:inline-block"></span>${escapeHtml(name.surname || name.name)} <span style="font-weight:400;opacity:.7">· ${span(tree)} · ${tree.length}</span></div><div style="overflow-x:auto"><svg width="${w}" height="${h}" style="display:block;margin:4px auto 0;color:inherit">${lines}${tree.map((p) => dot(p, X(p.id), Y(p.id))).join('')}</svg></div></div>`;
-  }
-  if (alone.length) {
-    const perRow = 9;
-    const rowsN = Math.ceil(alone.length / perRow);
-    const w = Math.min(alone.length, perRow) * TREE_COL + 8;
-    const svg = alone.map((p, i) => dot(p, 15 + (i % perRow) * TREE_COL, 10 + Math.floor(i / perRow) * TREE_ROW)).join('');
-    html += `<div style="margin:6px 0"><div style="font-size:12px;font-weight:600">${escapeHtml(t('Sans lien entre eux'))} <span style="font-weight:400;opacity:.7">· ${alone.length}</span></div><div style="overflow-x:auto"><svg width="${w}" height="${rowsN * TREE_ROW + 20}" style="display:block;margin-top:4px;color:inherit">${svg}</svg></div></div>`;
-  }
-  return html;
 }
 
 // Chevron au milieu d'un fil (points de l'enfant vers le parent), pointé
