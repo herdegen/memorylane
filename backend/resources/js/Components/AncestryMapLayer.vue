@@ -630,15 +630,13 @@ function exitPoint(a, b, x0, y0, x1, y1) {
   if (dy > 0) t = Math.min(t, (y1 - a.y) / dy); else if (dy < 0) t = Math.min(t, (y0 - a.y) / dy);
   return L.point(a.x + dx * t, a.y + dy * t);
 }
-// Position du nom d'un lieu au bout d'un fil : à l'opposé de la grille,
-// ramené dans l'écran près des bords.
-function labelPos(e, cx, cy, W) {
-  const right = e.x >= cx;
-  let anchor = right ? 'start' : 'end';
-  let lx = e.x + (right ? 9 : -9);
-  if (right && lx > W - 120) { anchor = 'end'; lx = e.x - 9; }
-  if (!right && lx < 120) { anchor = 'start'; lx = e.x + 9; }
-  return { lx, ly: e.y + (e.y >= cy ? 16 : -8), anchor };
+// Position du nom d'un lieu au bout d'un fil : dans le prolongement du fil
+// (vers l'extérieur de la grille), ramené dans l'écran.
+function labelPos(e, dir, text, W, H) {
+  const half = (text.length * 7) / 2;
+  const lx = Math.min(W - half - 4, Math.max(half + 4, e.x + dir.x * (half + 10)));
+  const ly = Math.min(H - 6, Math.max(14, e.y + dir.y * 16 + 4));
+  return { lx, ly, anchor: 'middle' };
 }
 const arrowHead = (at, toward, size = 9) => {
   const a = Math.atan2(toward.y - at.y, toward.x - at.x);
@@ -693,14 +691,16 @@ function computeWires() {
     const place = shortPlace(other.birth_place);
     const first = !labelled.has(place);
     labelled.add(place);
+    const label = first ? (place.length > 18 ? `${place.slice(0, 17)}…` : place) : '';
+    const dl = Math.hypot(e.x - b.x, e.y - b.y) || 1;
     // Flèche dans le sens du mouvement : vers l'enfant.
     const head = down ? arrowHead(e, L.point(e.x + (e.x - b.x), e.y + (e.y - b.y))) : arrowHead(b, s);
     out.push({
       key, color: colorOf(down ? byId.value.get(fromId) : other), down, onScreen,
       d: `M${b.x} ${b.y} L${e.x} ${e.y}`, head, ex: e.x, ey: e.y,
-      label: first ? (place.length > 18 ? `${place.slice(0, 17)}…` : place) : '',
+      label,
       // Le nom part vers l'extérieur de la grille (jamais dessous).
-      ...labelPos(e, (bx0 + bx1) / 2, (by0 + by1) / 2, W),
+      ...labelPos(e, L.point((e.x - b.x) / dl, (e.y - b.y) / dl), label, W, H),
     });
   };
   for (const id of here) {
