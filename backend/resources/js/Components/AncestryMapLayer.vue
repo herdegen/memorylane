@@ -661,10 +661,24 @@ function computeWires() {
   const wire = (key, fromId, other, down) => {
     const s = dotAt(fromId);
     if (!s) return;
-    const t = props.map.latLngToContainerPoint([other.latitude, other.longitude]);
-    if (t.x >= bx0 && t.x <= bx1 && t.y >= by0 && t.y <= by1) return; // caché sous la grille
-    const onScreen = t.x >= M && t.x <= W - M && t.y >= M && t.y <= H - M;
-    const e = onScreen ? t : exitPoint(s, t, M, M, W - M, H - M);
+    let t = props.map.latLngToContainerPoint([other.latitude, other.longitude]);
+    let onScreen = t.x >= M && t.x <= W - M && t.y >= M && t.y <= H - M;
+    let e;
+    if (t.x >= bx0 && t.x <= bx1 && t.y >= by0 && t.y <= by1) {
+      // Village voisin, caché sous la grille : le fil sort quand même par le
+      // bord, dans sa direction depuis la ville, avec son nom.
+      const c = L.point(anchor.value.x, anchor.value.y);
+      const dx = t.x - c.x;
+      const dy = t.y - c.y;
+      const len = Math.hypot(dx, dy);
+      if (len < 0.5) return;
+      const edge = exitPoint(c, L.point(c.x + (dx / len) * 5000, c.y + (dy / len) * 5000), bx0, by0, bx1, by1);
+      e = L.point(edge.x + (dx / len) * 46, edge.y + (dy / len) * 46);
+      t = e;
+      onScreen = false;
+    } else {
+      e = onScreen ? t : exitPoint(s, t, M, M, W - M, H - M);
+    }
     const b = exitPoint(s, e, bx0, by0, bx1, by1); // sortie de la grille
     const place = shortPlace(other.birth_place);
     const first = !labelled.has(place);
