@@ -517,7 +517,7 @@ const GRID_COL = 92;   // entre deux personnes d'une même case (prénom à droi
 const GRID_GAP = 26;   // entre deux colonnes
 const GRID_ROW = 66;   // entre deux générations (prénom + année)
 const GRID_LEFT = 62;  // années à gauche
-const GRID_TOP = 40;   // noms en tête
+const GRID_TOP = 58;   // titres des arbres en tête (place pour les pastilles des parents)
 const GRID_BAND = 46; // bande du bas : pastilles des descendants nés ailleurs (maillon le plus bas)
 // Prénom usuel, court : « Jean-Baptiste Joseph » → « Jean-Baptiste ».
 const shortFirst = (p) => {
