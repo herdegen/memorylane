@@ -641,13 +641,13 @@ watch([placeView, () => placeGrid.value], () => {
   if (placeView.value && placeGrid.value) card2.value = { grid: placeGrid.value, place: placeView.value.place };
 });
 // Place offerte à la grille : 80 % de la carte ; la grille est agrandie
-// d'autant (jusqu'à 1,7 fois), le défilement prend le relais au-delà.
+// d'autant (1,2 à 1,7 fois : texte lisible), le défilement prend le relais.
 const room = ref({ w: 900, h: 600 });
 const gridScale = computed(() => {
   const g = card2.value?.grid;
   if (!g) return 1;
   const f = Math.min((room.value.w - 40) / g.width, (room.value.h - 130) / g.height, 1.7);
-  return Math.max(1, Math.round(f * 100) / 100);
+  return Math.max(1.2, Math.round(f * 100) / 100);
 });
 function measureRoom() {
   const size = props.map.getSize();
