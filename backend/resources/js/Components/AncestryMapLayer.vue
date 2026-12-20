@@ -630,6 +630,16 @@ function exitPoint(a, b, x0, y0, x1, y1) {
   if (dy > 0) t = Math.min(t, (y1 - a.y) / dy); else if (dy < 0) t = Math.min(t, (y0 - a.y) / dy);
   return L.point(a.x + dx * t, a.y + dy * t);
 }
+// Position du nom d'un lieu au bout d'un fil : à l'opposé de la grille,
+// ramené dans l'écran près des bords.
+function labelPos(e, cx, cy, W) {
+  const right = e.x >= cx;
+  let anchor = right ? 'start' : 'end';
+  let lx = e.x + (right ? 9 : -9);
+  if (right && lx > W - 120) { anchor = 'end'; lx = e.x - 9; }
+  if (!right && lx < 120) { anchor = 'start'; lx = e.x + 9; }
+  return { lx, ly: e.y + (e.y >= cy ? 16 : -8), anchor };
+}
 const arrowHead = (at, toward, size = 9) => {
   const a = Math.atan2(toward.y - at.y, toward.x - at.x);
   const p = (k) => `${at.x + Math.cos(a + k) * size} ${at.y + Math.sin(a + k) * size}`;
@@ -689,7 +699,8 @@ function computeWires() {
       key, color: colorOf(down ? byId.value.get(fromId) : other), down, onScreen,
       d: `M${b.x} ${b.y} L${e.x} ${e.y}`, head, ex: e.x, ey: e.y,
       label: first ? (place.length > 18 ? `${place.slice(0, 17)}…` : place) : '',
-      lx: e.x + (e.x > W / 2 ? -10 : 10), ly: e.y + (e.y > H / 2 ? -10 : 18), anchor: e.x > W / 2 ? 'end' : 'start',
+      // Le nom part vers l'extérieur de la grille (jamais dessous).
+      ...labelPos(e, (bx0 + bx1) / 2, (by0 + by1) / 2, W),
     });
   };
   for (const id of here) {
