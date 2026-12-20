@@ -9,7 +9,7 @@
         v-if="placeOnMap && card2"
         ref="overlay"
         class="ml-place-card pointer-events-auto absolute rounded-3xl border border-white/60 bg-white/[.96] p-4 backdrop-blur-md dark:border-surface-200 dark:bg-surface-50/[.96]"
-        :style="{ left: `${anchor.x}px`, top: `${anchor.y}px`, transform: 'translate(-50%, -50%)', maxWidth: 'min(72vw, 1100px)' }"
+        :style="{ left: `${anchor.x}px`, top: `${anchor.y}px`, transform: 'translate(-50%, -50%)', maxWidth: `${room.w}px` }"
       >
         <!-- Fils vers les lieux nés ailleurs : de la personne jusqu'au bord
              (sous la grille), flèche dans le sens du mouvement, vers l'enfant. -->
@@ -22,7 +22,8 @@
         <OriginsPlaceGrid
           class="relative"
           :grid="card2.grid" :place="card2.place" :picked="picked" :picked-id="pickedId" :me-id="meId"
-          :color-of="colorOf" :years="years" :short-first="shortFirst" :show-outs="false" scroll-class="max-h-[58vh]"
+          :color-of="colorOf" :years="years" :short-first="shortFirst" :show-outs="false" scroll-class=""
+          :scale="gridScale" :max-height="`${room.h - 120}px`" large
           @pick="pickedId = $event" @branch="branch = $event; placeView = null" @back="placeView = null" @scrolled="computeWires"
         />
         <!-- Pastilles au bord : un lieu chacune ; un clic suit le fil jusque-là. -->
@@ -639,6 +640,19 @@ const card2 = ref(null);
 watch([placeView, () => placeGrid.value], () => {
   if (placeView.value && placeGrid.value) card2.value = { grid: placeGrid.value, place: placeView.value.place };
 });
+// Place offerte à la grille : 80 % de la carte ; la grille est agrandie
+// d'autant (jusqu'à 1,7 fois), le défilement prend le relais au-delà.
+const room = ref({ w: 900, h: 600 });
+const gridScale = computed(() => {
+  const g = card2.value?.grid;
+  if (!g) return 1;
+  const f = Math.min((room.value.w - 40) / g.width, (room.value.h - 130) / g.height, 1.7);
+  return Math.max(1, Math.round(f * 100) / 100);
+});
+function measureRoom() {
+  const size = props.map.getSize();
+  room.value = { w: Math.round(size.x * 0.8), h: Math.round(size.y * 0.8) };
+}
 function placeAnchor() {
   if (!placeOnMap.value) return;
   const pt = props.map.latLngToContainerPoint(placeView.value.latlng);
@@ -692,9 +706,10 @@ function computeWires() {
     for (const [pid, side] of [[p.father_id, -1], [p.mother_id, 1]]) {
       const parent = pid ? byId.value.get(pid) : null;
       if (!parent || here.has(parent.id) || !set.has(parent.id) || !placed(parent)) continue;
-      const pill = pillOf(`${id}-${pid}`, s.x + side * 50, s.y - 32, parent, colorOf(parent));
+      const sc = gridScale.value;
+      const pill = pillOf(`${id}-${pid}`, s.x + side * 50 * sc, s.y - 32 * sc, parent, colorOf(parent));
       const from = L.point(pill.x - side * 16, pill.y + 8);
-      const to = L.point(s.x + side * 6, s.y - 8);
+      const to = L.point(s.x + side * 6 * sc, s.y - 8 * sc);
       ws.push({ key: `w${id}-${pid}`, color: colorOf(parent), down: false, d: `M${from.x} ${from.y} L${to.x} ${to.y}`, head: arrowHead(to, L.point(to.x + (to.x - from.x), to.y + (to.y - from.y)), 6) });
     }
   }
@@ -752,7 +767,7 @@ function openAt(latlng, personId) {
 }
 watch(placeOnMap, (v) => {
   props.map.getContainer().classList.toggle('ml-origins-dim', v);
-  if (v) { placeAnchor(); nextTick(computeWires); } else { wires.value = []; pills.value = []; }
+  if (v) { measureRoom(); placeAnchor(); nextTick(computeWires); } else { wires.value = []; pills.value = []; }
 });
 watch(placeView, () => { placeAnchor(); nextTick(computeWires); });
 watch(pickedId, () => nextTick(computeWires));

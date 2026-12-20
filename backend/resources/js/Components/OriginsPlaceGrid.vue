@@ -1,12 +1,12 @@
 <template>
   <div>
     <div class="mt-1 flex items-center gap-2">
-      <p class="min-w-0 flex-1 truncate text-sm font-semibold text-surface-800">
+      <p class="min-w-0 flex-1 truncate font-semibold text-surface-800" :class="large ? 'text-lg' : 'text-sm'">
         📍 {{ place }} · {{ $tc(':count ancêtre|:count ancêtres', grid.count) }}
       </p>
-      <button type="button" class="shrink-0 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline" @click="emit('back')">{{ $t('Retour') }}</button>
+      <button type="button" class="shrink-0 font-semibold text-brand-700 dark:text-brand-300 hover:underline" :class="large ? 'text-sm' : 'text-xs'" @click="emit('back')">{{ $t('Retour') }}</button>
     </div>
-    <p class="mt-1 min-h-[1.25rem] text-xs text-surface-600">
+    <p class="mt-1 min-h-[1.25rem] text-surface-600" :class="large ? 'text-sm' : 'text-xs'">
       <template v-if="picked">
         <a :href="`/people/${picked.id}`" class="font-semibold text-surface-900 hover:underline">{{ picked.name }}</a>
         <span v-if="years(picked)" class="text-surface-500"> ({{ years(picked) }})</span>
@@ -16,8 +16,8 @@
       </template>
       <template v-else>{{ $t('Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est et ses liens avec les autres familles.') }}</template>
     </p>
-    <div :class="scrollClass" class="mt-1 overflow-auto rounded-xl border border-surface-100" @scroll="emit('scrolled')">
-      <svg :width="grid.width" :height="grid.height" class="block text-surface-700" role="img" :aria-label="place">
+    <div :class="scrollClass" :style="maxHeight ? { maxHeight } : null" class="mt-1 overflow-auto rounded-xl border border-surface-100" @scroll="emit('scrolled')">
+      <svg :width="grid.width * scale" :height="grid.height * scale" :viewBox="`0 0 ${grid.width} ${grid.height}`" class="block text-surface-700" role="img" :aria-label="place">
         <!-- Années des générations, à gauche -->
         <text v-for="r in grid.rows" :key="`r${r.gen}`" :x="8" :y="r.y + 4" font-size="12" fill="currentColor" opacity=".55">{{ r.label }}</text>
         <!-- Noms de famille, en tête de colonne -->
@@ -73,6 +73,10 @@ defineProps({
   // Amorces des parents nés ailleurs dans la grille (sinon : vrais fils sur la carte).
   showOuts: { type: Boolean, default: true },
   scrollClass: { type: String, default: 'max-h-[46vh] sm:max-h-[68vh]' },
+  // Grille posée sur la ville : agrandie pour occuper la place disponible.
+  scale: { type: Number, default: 1 },
+  maxHeight: { type: String, default: null },
+  large: { type: Boolean, default: false },
 });
 const emit = defineEmits(['pick', 'branch', 'back', 'scrolled']);
 </script>
