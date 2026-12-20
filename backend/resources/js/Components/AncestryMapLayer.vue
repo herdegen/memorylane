@@ -66,20 +66,25 @@
                 <text :x="c.x + 5" :y="18" font-size="10" font-weight="600" fill="currentColor">{{ c.label }}</text>
               </g>
               <!-- Même nom : le fil de la lignée, toujours. Vers une autre
-                   famille (par une mère) : seulement autour du point touché. -->
+                   famille (par une mère) : en pointillé léger pour un lieu
+                   modeste, sinon seulement autour du point touché. -->
               <path
-                v-for="(l, i) in placeGrid.links.filter((l) => l.same || (pickedId && (l.c === pickedId || l.a === pickedId)))"
+                v-for="(l, i) in placeGrid.links.filter((l) => l.same || placeGrid.showCross || (pickedId && (l.c === pickedId || l.a === pickedId)))"
                 :key="`l${i}`"
                 :d="l.d"
                 fill="none"
                 :stroke="l.color"
-                :stroke-width="pickedId && (l.c === pickedId || l.a === pickedId) ? 2.6 : (l.same ? 2 : 1.2)"
-                :opacity="!pickedId ? 0.75 : (l.c === pickedId || l.a === pickedId ? 0.95 : 0.25)"
+                :stroke-dasharray="l.same || (pickedId && (l.c === pickedId || l.a === pickedId)) ? null : '3 3'"
+                :stroke-width="pickedId && (l.c === pickedId || l.a === pickedId) ? 2.6 : (l.same ? 2 : 1.3)"
+                :opacity="pickedId ? (l.c === pickedId || l.a === pickedId ? 0.95 : 0.2) : (l.same ? 0.75 : 0.45)"
               />
               <g v-for="d in placeGrid.dots" :key="d.p.id" style="cursor:pointer" @click="pickedId = d.p.id">
                 <title>{{ d.p.name }}{{ years(d.p) ? ` (${years(d.p)})` : '' }}</title>
                 <circle :cx="d.x" :cy="d.y" :r="pickedId === d.p.id ? 9 : 7" :fill="colorOf(d.p)" :stroke="pickedId === d.p.id ? '#111827' : '#fff'" stroke-width="2" />
-                <text v-if="d.p.birth_year" :x="d.x" :y="d.y + 17" text-anchor="middle" font-size="8" fill="currentColor" opacity=".6">{{ d.p.birth_year }}</text>
+                <text :x="d.x" :y="d.y + 19" text-anchor="middle" font-size="9" font-weight="600" fill="currentColor" opacity=".85">{{ shortFirst(d.p) }}</text>
+                <text v-if="d.p.birth_year" :x="d.x" :y="d.y + 29" text-anchor="middle" font-size="8" fill="currentColor" opacity=".55">{{ d.p.birth_year }}</text>
+                <!-- Un parent né ailleurs : sa branche continue hors de ce lieu -->
+                <text v-if="d.elsewhere" :x="d.x + 9" :y="d.y - 5" font-size="10" fill="currentColor" opacity=".7"><title>{{ d.elsewhere }}</title>↗</text>
               </g>
             </svg>
           </div>
@@ -419,16 +424,36 @@ const picked = computed(() => (pickedId.value ? byId.value.get(pickedId.value) :
 watch(placeView, () => { pickedId.value = null; });
 // Autre côté, branche ou lignée : la grille du lieu ne correspond plus.
 watch([side, branch, surnameFilter], () => { placeView.value = null; });
-const GRID_COL = 26;   // entre deux personnes d'une même case
+const GRID_COL = 56;   // entre deux personnes d'une même case (prénom lisible)
 const GRID_GAP = 18;   // entre deux colonnes
-const GRID_ROW = 40;   // entre deux générations
+const GRID_ROW = 52;   // entre deux générations (prénom + année)
 const GRID_LEFT = 44;  // années à gauche
 const GRID_TOP = 34;   // noms en tête
+const GRID_CROSS_MAX = 40; // au-delà, liens entre familles seulement autour du point touché
+// Prénom usuel, court : « Jean-Baptiste Joseph » → « Jean-Baptiste ».
+const shortFirst = (p) => {
+  const f = (p.first_name || p.name || '').trim().split(/\s+/)[0] || '';
+  return f.length > 11 ? `${f.slice(0, 10)}…` : f;
+};
+// « Mère née à Forbach » : parents connus qui ne sont pas nés dans ce lieu.
+function bornElsewhere(p, here) {
+  const out = [];
+  for (const [pid, father] of [[p.father_id, true], [p.mother_id, false]]) {
+    const parent = pid ? byId.value.get(pid) : null;
+    if (!parent || here.has(parent.id)) continue;
+    const place = parent.birth_place ? shortPlace(parent.birth_place) : null;
+    out.push(place
+      ? t(father ? 'Père né à :place' : 'Mère née à :place', { place })
+      : t(father ? 'Père : lieu de naissance inconnu' : 'Mère : lieu de naissance inconnu'));
+  }
+  return out.join(' · ');
+}
 const placeGrid = computed(() => {
   if (!placeView.value) return null;
   const group = placeView.value.ids.map((id) => byId.value.get(id)).filter(Boolean);
   if (!group.length) return null;
   const { links } = placeLineages(group);
+  const ids = new Set(group.map((p) => p.id));
   // Colonnes : un nom de famille chacune, la plus ancienne apparition d'abord.
   const bySurname = new Map();
   for (const p of group) {
@@ -483,7 +508,9 @@ const placeGrid = computed(() => {
     cols,
     rows,
     links: lineLinks,
-    dots: group.map((p) => ({ p, ...at.get(p.id) })),
+    dots: group.map((p) => ({ p, ...at.get(p.id), elsewhere: bornElsewhere(p, ids) })),
+    // Liens vers les autres familles toujours visibles pour un lieu modeste.
+    showCross: group.length <= GRID_CROSS_MAX,
   };
 });
 
