@@ -3759,5 +3759,6 @@
     "Lieu inconnu": "Ort unbekannt",
     "Inconnu·e": "Unbekannt",
     "Le fil s’arrête ici : pas d’ancêtre connu au-delà.": "Der Faden endet hier: keine bekannten Vorfahren darüber hinaus.",
-    "Remonter le fil, de parent en parent": "Dem Faden folgen, von Elternteil zu Elternteil"
+    "Remonter le fil, de parent en parent": "Dem Faden folgen, von Elternteil zu Elternteil",
+    "Suivre le fil jusqu’à :place": "Dem Faden bis :place folgen"
 }

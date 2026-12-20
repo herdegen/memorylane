@@ -3755,5 +3755,6 @@
     "Lieu inconnu": "Unknown place",
     "Inconnu·e": "Unknown",
     "Le fil s’arrête ici : pas d’ancêtre connu au-delà.": "The thread stops here: no known ancestor beyond.",
-    "Remonter le fil, de parent en parent": "Follow the thread, parent by parent"
+    "Remonter le fil, de parent en parent": "Follow the thread, parent by parent",
+    "Suivre le fil jusqu’à :place": "Follow the thread to :place"
 }

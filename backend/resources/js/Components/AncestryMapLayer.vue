@@ -1,31 +1,46 @@
 <template>
   <!-- Par-dessus la carte : seuls les contrôles captent le pointeur. -->
-  <div ref="root" class="pointer-events-none absolute inset-0 z-[1000]">
+  <div class="pointer-events-none absolute inset-0 z-[1000]">
     <!-- Ordinateur : la grille d'un lieu posée sur la ville ; les fils vers
          les lieux des parents (et des enfants) nés ailleurs partent de ses
          points, passent sous la grille et filent vers leur lieu. -->
-    <template v-if="placeOnMap && placeGrid">
-      <svg class="absolute inset-0 h-full w-full" aria-hidden="true">
-        <g v-for="w in wires" :key="w.key">
-          <path :d="w.d" fill="none" :stroke="w.color" stroke-width="2.4" opacity=".9" :stroke-dasharray="w.down ? '7 5' : null" stroke-linecap="round" />
-          <path :d="w.head" :fill="w.color" />
-          <circle v-if="w.onScreen" :cx="w.ex" :cy="w.ey" r="5" :fill="w.color" stroke="#fff" stroke-width="2" />
-          <text v-if="w.label" :x="w.lx" :y="w.ly" :text-anchor="w.anchor" font-size="12" font-weight="700" :fill="w.color" stroke="#fff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">{{ w.label }}</text>
-        </g>
-      </svg>
+    <Transition name="ml-place">
       <div
+        v-if="placeOnMap && card2"
         ref="overlay"
-        class="pointer-events-auto absolute rounded-2xl border border-surface-200 bg-white/[.97] p-3 shadow-warm-lg backdrop-blur dark:bg-surface-50/[.97]"
-        :style="{ left: `${anchor.x}px`, top: `${anchor.y}px`, transform: 'translate(-50%, -50%)', maxWidth: 'min(70vw, 1100px)' }"
-        @keydown.esc="placeView = null"
+        class="ml-place-card pointer-events-auto absolute rounded-3xl border border-white/60 bg-white/[.96] p-4 backdrop-blur-md dark:border-surface-200 dark:bg-surface-50/[.96]"
+        :style="{ left: `${anchor.x}px`, top: `${anchor.y}px`, transform: 'translate(-50%, -50%)', maxWidth: 'min(72vw, 1100px)' }"
       >
+        <!-- Fils vers les lieux nés ailleurs : de la personne jusqu'au bord
+             (sous la grille), flèche dans le sens du mouvement, vers l'enfant. -->
+        <svg class="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+          <g v-for="w in wires" :key="w.key">
+            <path :d="w.d" fill="none" :stroke="w.color" stroke-width="2.2" :stroke-dasharray="w.down ? '6 5' : null" stroke-linecap="round" opacity=".8" />
+            <path :d="w.head" :fill="w.color" />
+          </g>
+        </svg>
         <OriginsPlaceGrid
-          :grid="placeGrid" :place="placeView.place" :picked="picked" :picked-id="pickedId" :me-id="meId"
+          class="relative"
+          :grid="card2.grid" :place="card2.place" :picked="picked" :picked-id="pickedId" :me-id="meId"
           :color-of="colorOf" :years="years" :short-first="shortFirst" :show-outs="false" scroll-class="max-h-[58vh]"
           @pick="pickedId = $event" @branch="branch = $event; placeView = null" @back="placeView = null" @scrolled="computeWires"
         />
+        <!-- Pastilles au bord : un lieu chacune ; un clic suit le fil jusque-là. -->
+        <button
+          v-for="pl in pills"
+          :key="pl.key"
+          type="button"
+          class="absolute z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-white px-2.5 py-1 text-xs font-semibold text-surface-800 shadow-md transition-transform hover:scale-105 dark:bg-surface-100"
+          :style="{ left: `${pl.x}px`, top: `${pl.y}px`, transform: 'translate(-50%, -50%)', borderColor: pl.color }"
+          :title="pl.title"
+          @click="followTo(pl.target)"
+        >
+          <span class="h-2 w-2 rounded-full" :style="{ backgroundColor: pl.color }" aria-hidden="true"></span>
+          {{ pl.label }}
+          <span aria-hidden="true" class="text-surface-400">→</span>
+        </button>
       </div>
-    </template>
+    </Transition>
     <!-- Grille posée sur la ville : le panneau s'efface le temps de la lire. -->
     <div v-show="!placeOnMap" class="absolute inset-x-0 bottom-3 md:bottom-5 flex justify-center px-3">
       <div
@@ -337,6 +352,7 @@ const chain = computed(() => (branch.value ? pathTo(branch.value).map((id) => by
 // enfants nés au même endroit. Écarts en pixels, recalculés au zoom.
 let offsets = new Map();
 let clustered = new Set();
+const markerOf = new Map(); // personne seule sur son point → son marqueur
 let treeEdges = new Map(); // personne d'un mini-arbre → bords gauche/droit de l'arbre (px)
 const CLUSTER_MIN = 4;   // à partir de 4 naissances au même lieu : un badge
 const SPREAD_ZOOM = 11;  // zoom « ville » : le badge s'ouvre en mini-arbre
@@ -609,18 +625,25 @@ const placeGrid = computed(() => {
   };
 });
 
-// ---- Ordinateur : grille posée sur la ville, fils accrochés à ses points -
-const root = ref(null);
+// ---- Ordinateur : grille posée sur la ville --------------------------------
+// Elle se ferme d'elle-même (en fondu) si l'on dézoome ou s'éloigne. Les
+// parents et enfants nés ailleurs : un fil de la personne jusqu'au bord, vers
+// une pastille au nom du lieu ; un clic suit le fil jusque-là.
 const overlay = ref(null);
 const anchor = ref({ x: 0, y: 0 });
 const wires = ref([]);
+const pills = ref([]);
 const placeOnMap = computed(() => !!placeView.value && !narrow);
-const PLACE_ZOOM = 14; // la ville et ses rues : les villages voisins sont hors de l'écran
+const PLACE_ZOOM = 14; // la ville et ses rues
+// Contenu gardé pendant le fondu de fermeture (placeView est déjà vide).
+const card2 = ref(null);
+watch([placeView, () => placeGrid.value], () => {
+  if (placeView.value && placeGrid.value) card2.value = { grid: placeGrid.value, place: placeView.value.place };
+});
 function placeAnchor() {
   if (!placeOnMap.value) return;
   const pt = props.map.latLngToContainerPoint(placeView.value.latlng);
   anchor.value = { x: pt.x, y: pt.y };
-  nextTick(computeWires);
 }
 // Point où le segment a→b sort du rectangle [x0,y0,x1,y1] (a à l'intérieur).
 function exitPoint(a, b, x0, y0, x1, y1) {
@@ -631,110 +654,122 @@ function exitPoint(a, b, x0, y0, x1, y1) {
   if (dy > 0) t = Math.min(t, (y1 - a.y) / dy); else if (dy < 0) t = Math.min(t, (y0 - a.y) / dy);
   return L.point(a.x + dx * t, a.y + dy * t);
 }
-// Position du nom d'un lieu au bout d'un fil : dans le prolongement du fil
-// (vers l'extérieur de la grille), ramené dans l'écran.
-function labelPos(e, dir, text, W, H) {
-  const half = (text.length * 7) / 2;
-  const lx = Math.min(W - half - 4, Math.max(half + 4, e.x + dir.x * (half + 10)));
-  const ly = Math.min(H - 6, Math.max(14, e.y + dir.y * 16 + 4));
-  return { lx, ly, anchor: 'middle' };
-}
-const arrowHead = (at, toward, size = 9) => {
+const arrowHead = (at, toward, size = 8) => {
   const a = Math.atan2(toward.y - at.y, toward.x - at.x);
   const p = (k) => `${at.x + Math.cos(a + k) * size} ${at.y + Math.sin(a + k) * size}`;
   return `M${at.x + Math.cos(a) * size * 0.9} ${at.y + Math.sin(a) * size * 0.9} L${p(2.5)} L${p(-2.5)} Z`;
 };
 function computeWires() {
-  if (!placeOnMap.value || !overlay.value || !root.value) { wires.value = []; return; }
-  const base = root.value.getBoundingClientRect();
+  if (!placeOnMap.value || !overlay.value) { wires.value = []; pills.value = []; return; }
   const box = overlay.value.getBoundingClientRect();
-  const bx0 = box.left - base.left;
-  const by0 = box.top - base.top;
-  const bx1 = bx0 + box.width;
-  const by1 = by0 + box.height;
-  const M = 16;
-  const W = base.width;
-  const H = base.height;
+  const mapBox = props.map.getContainer().getBoundingClientRect();
+  const W = box.width;
+  const H = box.height;
+  const I = 4; // pastilles posées sur le bord
   const here = new Set(placeView.value.ids);
   const set = shown.value;
-  // Centre d'un point de la grille, s'il est visible (grille défilante).
+  // Centre d'un point de la grille (repère de la carte posée), s'il est visible.
   const dotAt = (id) => {
     const el = overlay.value.querySelector(`[data-dot="${id}"]`);
     if (!el) return null;
     const r = el.getBoundingClientRect();
     if (r.bottom < box.top || r.top > box.bottom || r.right < box.left || r.left > box.right) return null;
-    return L.point(r.left + r.width / 2 - base.left, r.top + r.height / 2 - base.top);
+    return L.point(r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top);
   };
-  const out = [];
-  const labelled = new Set();
-  // Ancêtre né ailleurs : le fil sort par le HAUT de la grille, au-dessus de
-  // la personne ; descendant né ailleurs : par le BAS. Puis il s'incurve
-  // vers le lieu (jusqu'au point s'il est à l'écran, sinon jusqu'au bord).
-  const wire = (key, fromId, other, down, shift = 0) => {
+  const center = L.point(W / 2, H / 2);
+  const byPlace = new Map(); // un lieu → sa pastille
+  const ws = [];
+  const link = (key, fromId, other, down) => {
     const s = dotAt(fromId);
     if (!s) return;
-    const bx = Math.min(bx1 - 10, Math.max(bx0 + 10, s.x + shift));
-    const b = L.point(bx, down ? by1 : by0);
-    const sign = down ? 1 : -1;
-    let t = props.map.latLngToContainerPoint([other.latitude, other.longitude]);
-    let onScreen = t.x >= M && t.x <= W - M && t.y >= M && t.y <= H - M;
-    const hidden = t.x >= bx0 && t.x <= bx1 && t.y >= by0 && t.y <= by1;
-    let e;
-    if (hidden) {
-      // Village voisin, caché sous la grille : une amorce qui sort dans sa direction.
-      const c = L.point(anchor.value.x, anchor.value.y);
-      const dx = t.x - c.x;
-      e = L.point(b.x + Math.sign(dx || shift || 1) * 50, b.y + sign * 58);
-      onScreen = false;
-    } else if (onScreen) {
-      e = t;
-    } else {
-      e = exitPoint(L.point(b.x, b.y + sign * 40), t, M, M, W - M, H - M);
+    const ll = L.latLng(other.latitude, other.longitude);
+    if (ll.equals(placeView.value.latlng)) return;
+    const k = `${other.latitude},${other.longitude}`;
+    let pill = byPlace.get(k);
+    if (!pill) {
+      // Direction du lieu vu depuis la ville, jusqu'au bord de la grille.
+      const tp = props.map.latLngToContainerPoint(ll);
+      const dir = L.point(tp.x - (box.left - mapBox.left) - center.x, tp.y - (box.top - mapBox.top) - center.y);
+      const len = Math.hypot(dir.x, dir.y) || 1;
+      const edge = exitPoint(center, L.point(center.x + (dir.x / len) * 9999, center.y + (dir.y / len) * 9999), I, I, W - I, H - I);
+      const place = shortPlace(other.birth_place);
+      pill = { key: k, x: edge.x, y: edge.y, color: colorOf(other), label: place.length > 20 ? `${place.slice(0, 19)}…` : place, title: t('Suivre le fil jusqu’à :place', { place }), target: other };
+      byPlace.set(k, pill);
     }
-    // Courbe : d'abord à la verticale (vers le haut ou le bas), puis vers le lieu.
-    const c1 = L.point(b.x, b.y + sign * Math.min(120, Math.max(40, Math.abs(e.y - b.y) * 0.6)));
-    const c2 = L.point(e.x, e.y - sign * 10);
-    const place = shortPlace(other.birth_place);
-    const first = !labelled.has(place);
-    labelled.add(place);
-    const label = first ? (place.length > 18 ? `${place.slice(0, 17)}…` : place) : '';
-    const tx = e.x - c2.x || 0.0001;
-    const ty = e.y - c2.y;
-    const dl = Math.hypot(tx, ty) || 1;
-    // Flèche dans le sens du mouvement, vers l'enfant : à l'entrée dans la
-    // grille pour un ancêtre, au bout du fil pour un descendant.
-    const head = down ? arrowHead(e, L.point(e.x + tx, e.y + ty)) : arrowHead(b, L.point(b.x, b.y + 10));
-    out.push({
-      key, color: colorOf(down ? byId.value.get(fromId) : other), down, onScreen,
-      d: `M${b.x} ${b.y} C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${e.x} ${e.y}`, head, ex: e.x, ey: e.y,
-      label,
-      // Le nom dans le prolongement du fil, ramené dans l'écran.
-      ...labelPos(e, L.point(tx / dl, ty / dl), label, W, H),
-    });
+    // Le fil : de la personne vers la pastille, légèrement courbé.
+    const e = L.point(pill.x, pill.y);
+    const mid = L.point((s.x + e.x) / 2, (s.y + e.y) / 2);
+    const c = L.point(mid.x + (e.y - s.y) * 0.08, mid.y - (e.x - s.x) * 0.08);
+    // Flèche vers l'enfant : sur la personne pour un ancêtre, sur la pastille pour un descendant.
+    const head = down ? arrowHead(L.point(e.x + (c.x - e.x) * 0.18, e.y + (c.y - e.y) * 0.18), e) : arrowHead(L.point(s.x + (c.x - s.x) * 0.12, s.y + (c.y - s.y) * 0.12), s);
+    ws.push({ key, color: colorOf(down ? byId.value.get(fromId) : other), down, d: `M${s.x} ${s.y} Q${c.x} ${c.y} ${e.x} ${e.y}`, head });
   };
   for (const id of here) {
     const p = byId.value.get(id);
     if (!p) continue;
-    // Parents nés ailleurs : le fil vient de leur lieu.
-    for (const [pid, shift] of [[p.father_id, -6], [p.mother_id, 6]]) {
+    for (const pid of [p.father_id, p.mother_id]) {
       const parent = pid ? byId.value.get(pid) : null;
-      if (parent && !here.has(parent.id) && set.has(parent.id) && placed(parent)) wire(`${id}-${pid}`, id, parent, false, shift);
+      if (parent && !here.has(parent.id) && set.has(parent.id) && placed(parent)) link(`${id}-${pid}`, id, parent, false);
     }
   }
-  // Enfants nés ailleurs : le fil descend vers leur lieu (vers moi).
   for (const c of people.value) {
     if (here.has(c.id) || !set.has(c.id) || !placed(c)) continue;
-    for (const pid of [c.father_id, c.mother_id]) if (pid && here.has(pid)) wire(`${pid}-${c.id}`, pid, c, true);
+    for (const pid of [c.father_id, c.mother_id]) if (pid && here.has(pid)) link(`${pid}-${c.id}`, pid, c, true);
   }
-  wires.value = out;
+  // Pastilles qui se chevauchent : écartées le long du bord.
+  const list = [...byPlace.values()];
+  for (let pass = 0; pass < 6; pass++) {
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i];
+        const b = list[j];
+        const wa = a.label.length * 6.5 + 40;
+        const wb = b.label.length * 6.5 + 40;
+        if (Math.abs(a.x - b.x) < (wa + wb) / 2 && Math.abs(a.y - b.y) < 28) {
+          const horizontal = a.y <= I + 1 || a.y >= H - I - 1;
+          if (horizontal) b.x = Math.min(W - wb / 2, a.x + (wa + wb) / 2 + 4);
+          else b.y = Math.min(H - 14, a.y + 30);
+        }
+      }
+    }
+  }
+  wires.value = ws;
+  pills.value = list;
+}
+// Suivre le fil : la grille se ferme, la carte va jusqu'au lieu ; un lieu
+// regroupé y ouvre sa grille, un ancêtre seul sa petite fiche.
+function followTo(target) {
+  const latlng = L.latLng(target.latitude, target.longitude);
+  placeView.value = null;
+  props.map.once('moveend', () => setTimeout(() => openAt(latlng, target.id), 120));
+  props.map.flyTo(latlng, Math.min(props.map.getMaxZoom() || 18, PLACE_ZOOM), { duration: 1.2 });
+}
+function openAt(latlng, personId) {
+  const group = [...shown.value].map((id) => byId.value.get(id))
+    .filter((p) => p && placed(p) && p.latitude === latlng.lat && p.longitude === latlng.lng);
+  if (group.length >= CLUSTER_MIN) {
+    placeView.value = { place: shortPlace(group[0].birth_place), ids: group.map((p) => p.id), latlng };
+    nextTick(() => { pickedId.value = personId; });
+  } else {
+    markerOf.get(personId)?.openPopup();
+  }
 }
 watch(placeOnMap, (v) => {
   props.map.getContainer().classList.toggle('ml-origins-dim', v);
-  if (v) placeAnchor(); else wires.value = [];
+  if (v) { placeAnchor(); nextTick(computeWires); } else { wires.value = []; pills.value = []; }
 });
-watch(placeView, () => placeAnchor());
+watch(placeView, () => { placeAnchor(); nextTick(computeWires); });
 watch(pickedId, () => nextTick(computeWires));
 const onMapMove = () => placeAnchor();
+// Dézoomer ou s'éloigner de la ville : la grille se ferme (en fondu).
+const onMapSettle = () => {
+  if (!placeOnMap.value) return;
+  const pt = props.map.latLngToContainerPoint(placeView.value.latlng);
+  const size = props.map.getSize();
+  const far = pt.x < 0 || pt.y < 0 || pt.x > size.x || pt.y > size.y;
+  if (props.map.getZoom() < Math.min(props.map.getMaxZoom() || 18, PLACE_ZOOM) - 1 || far) placeView.value = null;
+  else computeWires();
+};
 const onMapClick = () => { if (placeOnMap.value) placeView.value = null; };
 const onEsc = (e) => { if (e.key === 'Escape' && placeView.value) placeView.value = null; };
 
@@ -797,6 +832,7 @@ async function draw({ refit = true, animate = refit } = {}) {
   if (!alive || seq !== drawSeq) return;
   if (layer) layer.remove();
   layer = L.layerGroup().addTo(props.map);
+  markerOf.clear();
   const set = shown.value;
   const list = people.value.filter((p) => set.has(p.id));
   if (refit) {
@@ -893,7 +929,7 @@ async function draw({ refit = true, animate = refit } = {}) {
       radius: isMe ? 10 : Math.max(4, 8 - first.generation * 0.4),
       color: '#ffffff', weight: 2.5, fillColor: colorOf(first), fillOpacity: 1,
     }).addTo(layer);
-    if (!isCluster) marker.bringToFront();
+    if (!isCluster) { marker.bringToFront(); markerOf.set(first.id, marker); }
     // Écran tactile, zoom quartier : le nom de famille de naissance (celui de
     // la légende et de la couleur) et l'année, à côté du point.
     if (!isCluster && touch && props.map.getZoom() >= LABEL_ZOOM) {
@@ -909,9 +945,11 @@ async function draw({ refit = true, animate = refit } = {}) {
     if (isCluster) {
       marker.on('click', () => {
         const latlng = L.latLng(first.latitude, first.longitude);
-        placeView.value = { place: shortPlace(first.birth_place), ids: group.map((p) => p.id), latlng };
-        // Ordinateur : zoom au plus près de la ville (niveau village).
-        if (!narrow) props.map.flyTo(latlng, Math.min(props.map.getMaxZoom() || 18, PLACE_ZOOM), { duration: 0.8 });
+        const view = { place: shortPlace(first.birth_place), ids: group.map((p) => p.id), latlng };
+        if (narrow) { placeView.value = view; return; }
+        // Ordinateur : zoom au plus près de la ville, puis la grille s'y pose.
+        props.map.once('moveend', () => { placeView.value = view; });
+        props.map.flyTo(latlng, Math.min(props.map.getMaxZoom() || 18, PLACE_ZOOM), { duration: 0.8 });
         collapsed.value = false;
       });
       marker.bindTooltip(escapeHtml(`${shortPlace(first.birth_place)} : ${tc(':count ancêtre|:count ancêtres', group.length)}`), { direction: 'top', offset: [0, -6] });
@@ -1137,6 +1175,7 @@ watch(surnameFilter, (v) => { if (v) branch.value = null; });
 onMounted(async () => {
   props.map.on('zoomend', onZoom);
   props.map.on('move zoom', onMapMove);
+  props.map.on('moveend zoomend', onMapSettle);
   props.map.on('click', onMapClick);
   window.addEventListener('keydown', onEsc);
   softenTiles(true);
@@ -1159,6 +1198,7 @@ onBeforeUnmount(() => {
   alive = false;
   props.map.off('zoomend', onZoom);
   props.map.off('move zoom', onMapMove);
+  props.map.off('moveend zoomend', onMapSettle);
   props.map.off('click', onMapClick);
   window.removeEventListener('keydown', onEsc);
   props.map.getContainer().classList.remove('ml-origins-dim');
@@ -1169,6 +1209,11 @@ onBeforeUnmount(() => {
 </script>
 
 <style>
+/* Grille posée sur une ville : apparition et fermeture en fondu. */
+.ml-place-card { box-shadow: 0 24px 60px -18px rgba(28, 25, 23, .35), 0 6px 18px -8px rgba(28, 25, 23, .2); }
+.ml-place-enter-active, .ml-place-leave-active { transition: opacity .28s ease, scale .28s ease; }
+.ml-place-enter-from, .ml-place-leave-to { opacity: 0; scale: .94; }
+@media (prefers-reduced-motion: reduce) { .ml-place-enter-active, .ml-place-leave-active { transition: none; } }
 /* Grille posée sur une ville : le reste de la carte s'estompe. */
 .ml-origins-dim .leaflet-overlay-pane, .ml-origins-dim .leaflet-marker-pane, .ml-origins-dim .leaflet-tooltip-pane { opacity: .18; transition: opacity .2s; }
 /* Branche choisie : tirets qui glissent vers l'enfant (vers moi). */

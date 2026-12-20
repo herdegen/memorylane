@@ -3759,5 +3759,6 @@
     "Lieu inconnu": "Lugar desconocido",
     "Inconnu·e": "Desconocido/a",
     "Le fil s’arrête ici : pas d’ancêtre connu au-delà.": "El hilo se detiene aquí: no hay antepasados conocidos más allá.",
-    "Remonter le fil, de parent en parent": "Seguir el hilo, de padre en padre"
+    "Remonter le fil, de parent en parent": "Seguir el hilo, de padre en padre",
+    "Suivre le fil jusqu’à :place": "Seguir el hilo hasta :place"
 }
