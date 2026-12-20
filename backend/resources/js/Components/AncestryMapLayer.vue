@@ -90,7 +90,7 @@
                 <title>{{ o.title }}</title>
                 <path :d="o.d" fill="none" :stroke="o.color" stroke-width="1.5" stroke-dasharray="2 2" />
                 <path :d="o.head" :fill="o.color" />
-                <text :x="o.tx" :y="o.ty" :text-anchor="o.father ? 'end' : 'start'" font-size="7.5" fill="currentColor">{{ o.place }}</text>
+                <text :x="o.tx" :y="o.ty" :text-anchor="o.father ? 'end' : 'start'" font-size="8.5" fill="currentColor">{{ o.place }}</text>
               </g>
             </svg>
           </div>
@@ -457,7 +457,7 @@ function outsOf(group, here, at) {
       if (linked.has(p.id) && [...ancestorsOf(parent.id)].some((id) => here.has(id))) continue;
       const dx = father ? -9 : 9;
       const x2 = pt.x + dx * 1.6;
-      const y2 = pt.y - 22;
+      const y2 = pt.y - 26;
       const place = parent.birth_place ? shortPlace(parent.birth_place) : '?';
       outs.push({
         key: `${p.id}-${father ? 'f' : 'm'}`,
