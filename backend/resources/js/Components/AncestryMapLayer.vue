@@ -1,46 +1,22 @@
 <template>
   <!-- Par-dessus la carte : seuls les contrôles captent le pointeur. -->
   <div class="pointer-events-none absolute inset-0 z-[1000]">
-    <!-- Ordinateur : la grille d'un lieu posée sur la ville ; les fils vers
-         les lieux des parents (et des enfants) nés ailleurs partent de ses
-         points, passent sous la grille et filent vers leur lieu. -->
-    <Transition name="ml-place" @after-enter="computeWires">
+    <!-- Ordinateur : les arbres d'un lieu posés sur la ville ; les parents et
+         enfants nés ailleurs y sont des pastilles (un clic suit le fil). -->
+    <Transition name="ml-place">
       <div
         v-if="placeOnMap && card2"
         ref="overlay"
         class="ml-place-card pointer-events-auto absolute rounded-3xl border border-white/60 bg-white/[.96] p-4 backdrop-blur-md dark:border-surface-200 dark:bg-surface-50/[.96]"
         :style="{ left: `${anchor.x}px`, top: `${anchor.y}px`, transform: 'translate(-50%, -50%)', maxWidth: `${room.w}px` }"
       >
-        <!-- Fils vers les lieux nés ailleurs : de la personne jusqu'au bord
-             (sous la grille), flèche dans le sens du mouvement, vers l'enfant. -->
-        <svg class="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
-          <g v-for="w in wires" :key="w.key">
-            <path :d="w.d" fill="none" :stroke="w.color" stroke-width="2.2" :stroke-dasharray="w.down ? '6 5' : null" stroke-linecap="round" opacity=".8" />
-            <path :d="w.head" :fill="w.color" />
-          </g>
-        </svg>
         <OriginsPlaceGrid
           class="relative"
           :grid="card2.grid" :place="card2.place" :picked="picked" :picked-id="pickedId" :me-id="meId"
-          :color-of="colorOf" :years="years" :short-first="shortFirst" :show-outs="false" scroll-class=""
+          :color-of="colorOf" :years="years" :short-first="shortFirst" scroll-class=""
           :scale="gridScale" :max-height="`${room.h - 120}px`" large
-          @pick="pickedId = $event" @branch="branch = $event; placeView = null" @back="placeView = null" @scrolled="computeWires"
+          @pick="pickedId = $event" @branch="branch = $event; placeView = null" @back="placeView = null" @follow="followTo(byId.get($event))"
         />
-        <!-- Pastilles au bord : un lieu chacune ; un clic suit le fil jusque-là. -->
-        <button
-          v-for="pl in pills"
-          :key="pl.key"
-          type="button"
-          class="absolute z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-full border bg-white px-2 py-0.5 text-[11px] font-semibold text-surface-800 shadow-md transition-transform hover:scale-105 dark:bg-surface-100"
-          :style="{ left: `${pl.x}px`, top: `${pl.y}px`, transform: 'translate(-50%, -50%)', borderColor: pl.color }"
-          :title="pl.title"
-          @click="followTo(pl.target)"
-        >
-          <!-- Repère de carte : un lieu -->
-          <svg class="h-3.5 w-3 shrink-0" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0C2.7 0 0 2.6 0 5.9 0 10.3 6 16 6 16s6-5.7 6-10.1C12 2.6 9.3 0 6 0z" :fill="pl.color" /><circle cx="6" cy="5.9" r="2.2" fill="#fff" /></svg>
-          <span v-if="pl.down" aria-hidden="true">↓</span>{{ pl.label }}
-          <span aria-hidden="true" class="text-surface-400">→</span>
-        </button>
       </div>
     </Transition>
     <!-- Grille posée sur la ville : le panneau s'efface le temps de la lire. -->
@@ -141,6 +117,7 @@
             :grid="placeGrid" :place="placeView.place" :picked="picked" :picked-id="pickedId" :me-id="meId"
             :color-of="colorOf" :years="years" :short-first="shortFirst"
             @pick="pickedId = $event" @branch="branch = $event; placeView = null" @back="placeView = null"
+            @follow="followTo(byId.get($event))"
           />
         </template>
 
@@ -519,82 +496,68 @@ const GRID_ROW = 66;   // entre deux générations (prénom + année)
 const GRID_LEFT = 62;  // années à gauche
 const GRID_TOP = 58;   // titres des arbres en tête (place pour les pastilles des parents)
 const TREE_GAP = 150; // entre deux personnes d'un arbre (le prénom est à droite du point)
-const GRID_BAND = 46; // bande du bas : pastilles des descendants nés ailleurs (maillon le plus bas)
 // Prénom usuel, court : « Jean-Baptiste Joseph » → « Jean-Baptiste ».
 const shortFirst = (p) => {
   const f = (p.first_name || p.name || '').trim().split(/\s+/)[0] || '';
   return f.length > 11 ? `${f.slice(0, 10)}…` : f;
 };
-// Parents connus qui ne sont pas nés dans ce lieu : une amorce chacun, qui
-// sort vers le haut (père à gauche, mère à droite) avec le nom de leur lieu.
-// Un ancêtre plus haut né ici est déjà relié par un fil : pas d'amorce.
-function outsOf(group, here, at) {
-  const linked = new Set(placeLineages(group).links.map(([c]) => c));
-  const outs = [];
-  for (const p of group) {
-    const pt = at.get(p.id);
-    if (!pt) continue;
-    for (const [pid, father] of [[p.father_id, true], [p.mother_id, false]]) {
-      const parent = pid ? byId.value.get(pid) : null;
-      if (!parent || here.has(parent.id)) continue;
-      // Branche qui revient au lieu plus haut (grand-parent né ici) : déjà reliée.
-      if (linked.has(p.id) && [...ancestorsOf(parent.id)].some((id) => here.has(id))) continue;
-      const dx = father ? -11 : 11;
-      const x2 = pt.x + dx * 1.7;
-      const y2 = pt.y - 32;
-      const place = parent.birth_place ? shortPlace(parent.birth_place) : '?';
-      outs.push({
-        key: `${p.id}-${father ? 'f' : 'm'}`,
-        father,
-        color: colorOf(parent),
-        d: `M${pt.x + dx * 0.6} ${pt.y - 8} L${x2} ${y2}`,
-        head: `M${x2} ${y2 - 4} l${father ? -1.5 : 1.5} 6 l${father ? 6 : -6} -1.5 z`,
-        tx: x2 + (father ? -3 : 3),
-        ty: y2 - 3,
-        place: place.length > 12 ? `${place.slice(0, 11)}…` : place,
-        title: parent.birth_place
-          ? t(father ? 'Père né à :place' : 'Mère née à :place', { place: shortPlace(parent.birth_place) }) + ` — ${parent.name}`
-          : t(father ? 'Père : lieu de naissance inconnu' : 'Mère : lieu de naissance inconnu') + ` — ${parent.name}`,
-      });
-    }
-  }
-  return outs;
-}
 const placeGrid = computed(() => {
   if (!placeView.value) return null;
-  const group = placeView.value.ids.map((id) => byId.value.get(id)).filter(Boolean);
-  if (!group.length) return null;
-  const { trees, alone, links } = placeLineages(group);
-  const ids = new Set(group.map((p) => p.id));
-  // Rangées : générations, la plus ancienne en haut (communes à tous les arbres).
-  const gens = [...new Set(group.map((p) => p.generation))].sort((a, b) => b - a);
+  const real = placeView.value.ids.map((id) => byId.value.get(id)).filter(Boolean);
+  if (!real.length) return null;
+  const here = new Set(real.map((p) => p.id));
+  const set = shown.value;
+  // Nœuds de l'arbre : les ancêtres nés ici, plus — comme de vrais nœuds,
+  // représentés par la pastille de leur lieu — leurs parents nés ailleurs et
+  // leurs enfants nés ailleurs (la même personne quand elle est l'un et
+  // l'autre : Marie, née à Béning, fille de Jean et mère de Marguerite).
+  const nodes = new Map(real.map((p) => [p.id, { p, out: false }]));
+  const outside = (q) => q && !here.has(q.id) && set.has(q.id);
+  for (const p of real) {
+    for (const pid of [p.father_id, p.mother_id]) {
+      const q = pid ? byId.value.get(pid) : null;
+      if (outside(q) && !nodes.has(q.id)) nodes.set(q.id, { p: q, out: true });
+    }
+  }
+  for (const c of people.value) {
+    if (!outside(c) || nodes.has(c.id)) continue;
+    if ([c.father_id, c.mother_id].some((pid) => pid && here.has(pid))) nodes.set(c.id, { p: c, out: true, down: true });
+  }
+  // Liens directs parent → enfant entre nœuds.
+  const edges = [];
+  for (const { p } of nodes.values()) {
+    for (const pid of [p.father_id, p.mother_id]) if (pid && nodes.has(pid)) edges.push([p.id, pid]);
+  }
+  // Arbres : composantes liées (familles sans lien ici = arbres distincts).
+  const root = new Map([...nodes.keys()].map((k) => [k, k]));
+  const find = (k) => { while (root.get(k) !== k) k = root.get(k); return k; };
+  for (const [c, a] of edges) root.set(find(c), find(a));
+  const comps = new Map();
+  for (const k of nodes.keys()) {
+    const r = find(k);
+    if (!comps.has(r)) comps.set(r, []);
+    comps.get(r).push(nodes.get(k).p);
+  }
+  const gens = [...new Set([...nodes.values()].map((n) => n.p.generation))].sort((a, b) => b - a);
   const rowY = new Map(gens.map((g, i) => [g, GRID_TOP + 14 + i * GRID_ROW]));
-  // Ancêtre « côté père » de l'enfant (par le père, même plus haut) ?
-  const fatherSide = (childId, ancId) => {
-    const c = byId.value.get(childId);
-    return !!c?.father_id && ancestorsOf(c.father_id).has(ancId);
-  };
-  // Un arbre par lignée liée dans le lieu (les familles sans lien dans ce lieu
-  // sont des arbres distincts) ; dans un arbre : parents au-dessus de leurs
-  // enfants, le père à gauche, la mère à droite.
+  // Disposition d'un arbre : du plus jeune au plus ancien, chacun au-dessus de
+  // ses enfants ; deux parents : le père à gauche, la mère à droite.
   const layoutOne = (tree) => {
     const inTree = new Set(tree.map((p) => p.id));
-    const up = links.filter(([c, a]) => inTree.has(c) && inTree.has(a));
+    const up = edges.filter(([c, a]) => inTree.has(c) && inTree.has(a));
     const x = new Map();
     let right = 0;
-    const tgens = [...new Set(tree.map((p) => p.generation))].sort((a, b) => a - b); // du plus jeune au plus ancien
-    for (const g of tgens) {
+    for (const g of [...new Set(tree.map((p) => p.generation))].sort((a, b) => a - b)) {
       const row = tree.filter((p) => p.generation === g).map((p) => {
         const kids = up.filter(([c, a]) => a === p.id && x.has(c));
         if (!kids.length) return { p, want: null };
         const want = kids.reduce((sum, [c]) => {
-          const parents = up.filter(([cc]) => cc === c).length;
-          const off = parents > 1 ? (fatherSide(c, p.id) ? -TREE_GAP / 2 : TREE_GAP / 2) : 0;
+          const two = up.filter(([cc]) => cc === c).length > 1;
+          const off = two ? (byId.value.get(c)?.father_id === p.id ? -TREE_GAP / 2 : TREE_GAP / 2) : 0;
           return sum + x.get(c) + off;
         }, 0) / kids.length;
         return { p, want };
       });
-      // Sans enfant ici : à la suite, à droite.
       for (const r of row) if (r.want === null) { r.want = right; right += TREE_GAP; }
       row.sort((a, b) => a.want - b.want);
       let last = -Infinity;
@@ -609,35 +572,31 @@ const placeGrid = computed(() => {
     for (const [k, v] of x) x.set(k, v - min);
     return { x, width: Math.max(...x.values()) };
   };
-  // Les plus grands arbres d'abord, les personnes seules à la fin.
-  const blocks = [...[...trees].sort((a, b) => b.length - a.length), ...alone.map((p) => [p])];
+  // Les plus grands arbres d'abord (en ancêtres nés ici).
+  const blocks = [...comps.values()].sort((a, b) => b.filter((p) => here.has(p.id)).length - a.filter((p) => here.has(p.id)).length);
   const cols = [];
   const at = new Map();
-  let ox = GRID_LEFT + 8;
+  let ox = GRID_LEFT + 70;
   for (const tree of blocks) {
     const { x, width } = layoutOne(tree);
     for (const p of tree) at.set(p.id, { x: ox + x.get(p.id), y: rowY.get(p.generation) });
-    // Titre : les noms de famille de l'arbre (les plus présents d'abord).
+    const mine = tree.filter((p) => here.has(p.id));
     const counts = new Map();
-    for (const p of tree) counts.set(p.surname || p.name, (counts.get(p.surname || p.name) || 0) + 1);
+    for (const p of mine) counts.set(p.surname || p.name, (counts.get(p.surname || p.name) || 0) + 1);
     const names = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n);
     const label = names.slice(0, 3).join(' · ') + (names.length > 3 ? ' …' : '');
-    cols.push({ key: tree[0].id, label, color: dominantColor(tree), x: ox });
+    cols.push({ key: tree[0].id, label, color: dominantColor(mine.length ? mine : tree), x: ox - 60 });
     ox += Math.max(width + TREE_GAP, label.length * 7.5 + 24) + GRID_GAP * 3;
   }
   const rows = gens.map((g) => {
-    // Année médiane de la génération (la plus ancienne tromperait).
-    const ys = group.filter((p) => p.generation === g).map((p) => p.birth_year).filter(Boolean).sort((a, b) => a - b);
+    const ys = real.filter((p) => p.generation === g).map((p) => p.birth_year).filter(Boolean).sort((a, b) => a - b);
     return { gen: g, y: rowY.get(g), label: ys.length ? `≈ ${ys[Math.floor(ys.length / 2)]}` : '' };
   });
   // Traits : pour chaque enfant, une barre juste au-dessus de lui relie ses
-  // parents d'ici (père et mère) ; l'enfant y monte, chaque parent y descend.
-  // Chaque barre a sa hauteur (décalée de ses voisines). Un lien qui saute une
-  // génération (intermédiaire né ailleurs) est en pointillé.
+  // parents ; l'enfant y monte, chaque parent y descend.
   const lineLinks = [];
   const byChild = new Map();
-  for (const [c, a] of links) {
-    if (!at.get(c) || !at.get(a)) continue;
+  for (const [c, a] of edges) {
     if (!byChild.has(c)) byChild.set(c, []);
     byChild.get(c).push(a);
   }
@@ -646,28 +605,35 @@ const placeGrid = computed(() => {
     const pc = at.get(c);
     const k = rowIndex.get(pc.y) || 0;
     rowIndex.set(pc.y, k + 1);
-    const barY = pc.y - GRID_ROW * 0.4 - (k % 4) * 5;
+    const barY = pc.y - GRID_ROW * 0.42 - (k % 4) * 5;
     const xs = ancs.map((a) => at.get(a).x);
-    const color = colorOf(byId.value.get(ancs[0]));
     if (ancs.length > 1) lineLinks.push({ d: `M${Math.min(...xs)} ${barY} H${Math.max(...xs)}`, same: true, c, a: ancs[0], color: '#9ca3af' });
     const mid = ancs.length > 1 ? (Math.min(...xs) + Math.max(...xs)) / 2 : xs[0];
-    lineLinks.push({ d: `M${pc.x} ${pc.y} V${barY}${mid !== pc.x ? ` H${mid}` : ''}`, same: true, c, a: ancs[0], color });
-    for (const a of ancs) {
-      const pa = at.get(a);
-      const skip = byId.value.get(c)?.father_id !== a && byId.value.get(c)?.mother_id !== a;
-      lineLinks.push({ d: `M${pa.x} ${pa.y} V${barY}`, same: !skip, c, a, color: colorOf(byId.value.get(a)) });
-    }
+    lineLinks.push({ d: `M${pc.x} ${pc.y} V${barY}${mid !== pc.x ? ` H${mid}` : ''}`, same: true, c, a: ancs[0], color: colorOf(byId.value.get(c)) });
+    for (const a of ancs) lineLinks.push({ d: `M${at.get(a).x} ${at.get(a).y} V${barY}`, same: true, c, a, color: colorOf(byId.value.get(a)) });
   }
+  // Pastilles (parents et enfants nés ailleurs), à leur place dans l'arbre.
+  const pills = [...nodes.values()].filter((n) => n.out).map((n) => {
+    const place = n.p.birth_place ? shortPlace(n.p.birth_place) : '?';
+    const label = place.length > 16 ? `${place.slice(0, 15)}…` : place;
+    const asChild = [n.p.father_id, n.p.mother_id].some((pid) => pid && nodes.has(pid));
+    const asParent = byChild.size && [...byChild.values()].some((ancs) => ancs.includes(n.p.id));
+    return {
+      id: n.p.id, ...at.get(n.p.id), label, color: colorOf(n.p), placed: placed(n.p),
+      down: asChild && !asParent, // seulement un enfant né ailleurs (vers moi)
+      title: n.p.birth_place ? `${n.p.name} — ${t('Suivre le fil jusqu’à :place', { place })}` : n.p.name,
+      w: label.length * 6.6 + (asChild && !asParent ? 44 : 34),
+    };
+  });
   return {
-    count: group.length,
+    count: real.length,
     width: ox,
-    // + une bande en bas pour les pastilles des descendants nés ailleurs.
-    height: GRID_TOP + 14 + (gens.length - 1) * GRID_ROW + 30 + GRID_BAND,
+    height: GRID_TOP + 14 + (gens.length - 1) * GRID_ROW + 40,
     cols,
     rows,
     links: lineLinks,
-    dots: group.map((p) => ({ p, ...at.get(p.id) })),
-    outs: outsOf(group, ids, at),
+    dots: real.map((p) => ({ p, ...at.get(p.id) })),
+    pills,
     showCross: true,
   };
 });
@@ -678,8 +644,6 @@ const placeGrid = computed(() => {
 // une pastille au nom du lieu ; un clic suit le fil jusque-là.
 const overlay = ref(null);
 const anchor = ref({ x: 0, y: 0 });
-const wires = ref([]);
-const pills = ref([]);
 const placeOnMap = computed(() => !!placeView.value && !narrow);
 const PLACE_ZOOM = 14; // la ville et ses rues
 // Contenu gardé pendant le fondu de fermeture (placeView est déjà vide).
@@ -705,109 +669,6 @@ function placeAnchor() {
   const pt = props.map.latLngToContainerPoint(placeView.value.latlng);
   anchor.value = { x: pt.x, y: pt.y };
 }
-// Point où le segment a→b sort du rectangle [x0,y0,x1,y1] (a à l'intérieur).
-function exitPoint(a, b, x0, y0, x1, y1) {
-  let t = 1;
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  if (dx > 0) t = Math.min(t, (x1 - a.x) / dx); else if (dx < 0) t = Math.min(t, (x0 - a.x) / dx);
-  if (dy > 0) t = Math.min(t, (y1 - a.y) / dy); else if (dy < 0) t = Math.min(t, (y0 - a.y) / dy);
-  return L.point(a.x + dx * t, a.y + dy * t);
-}
-const arrowHead = (at, toward, size = 8) => {
-  const a = Math.atan2(toward.y - at.y, toward.x - at.x);
-  const p = (k) => `${at.x + Math.cos(a + k) * size} ${at.y + Math.sin(a + k) * size}`;
-  return `M${at.x + Math.cos(a) * size * 0.9} ${at.y + Math.sin(a) * size * 0.9} L${p(2.5)} L${p(-2.5)} Z`;
-};
-function computeWires() {
-  if (!placeOnMap.value || !overlay.value) { wires.value = []; pills.value = []; return; }
-  const box = overlay.value.getBoundingClientRect();
-  // Taille réelle (sans l'échelle de l'animation d'ouverture).
-  const W = overlay.value.offsetWidth;
-  const H = overlay.value.offsetHeight;
-  const k = box.width / (W || 1);
-  const here = new Set(placeView.value.ids);
-  const set = shown.value;
-  // Centre d'un point de la grille (repère de la grille posée), s'il est visible.
-  const dotAt = (id) => {
-    const el = overlay.value.querySelector(`[data-dot="${id}"]`);
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    if (r.bottom < box.top || r.top > box.bottom || r.right < box.left || r.left > box.right) return null;
-    return L.point((r.left + r.width / 2 - box.left) / k, (r.top + r.height / 2 - box.top) / k);
-  };
-  const ws = [];
-  const list = [];
-  const pillOf = (key, x, y, other, color) => {
-    const place = shortPlace(other.birth_place);
-    const pill = { key, x, y, color, label: place.length > 18 ? `${place.slice(0, 17)}…` : place, title: t('Suivre le fil jusqu’à :place', { place }), target: other };
-    list.push(pill);
-    return pill;
-  };
-  // Ancêtre né ailleurs : sa pastille à côté de son enfant d'ici, du côté
-  // opposé à l'autre parent s'il est d'ici (sinon père à gauche, mère à
-  // droite), une petite flèche vers l'enfant.
-  const sc = gridScale.value;
-  for (const id of here) {
-    const p = byId.value.get(id);
-    const s = p && dotAt(id);
-    if (!s) continue;
-    const parents = [[p.father_id, p.mother_id, -1], [p.mother_id, p.father_id, 1]];
-    for (const [pid, otherId, byDefault] of parents) {
-      const parent = pid ? byId.value.get(pid) : null;
-      if (!parent || here.has(parent.id) || !set.has(parent.id) || !placed(parent)) continue;
-      const other = otherId && here.has(otherId) ? dotAt(otherId) : null;
-      const dx = other ? other.x - s.x : 0;
-      // L'autre parent n'apparaît pas dans la grille (inconnu, ou sans lieu
-      // de naissance) : la pastille juste au-dessus de l'enfant.
-      const otherP = otherId ? byId.value.get(otherId) : null;
-      const alone = !otherP || !set.has(otherP.id) || (!here.has(otherP.id) && !placed(otherP));
-      const side = alone ? 0 : (Math.abs(dx) > 4 ? -Math.sign(dx) : byDefault);
-      const pill = pillOf(`${id}-${pid}`, s.x + side * 50 * sc, s.y - (alone ? 36 : 32) * sc, parent, colorOf(parent));
-      const from = L.point(pill.x - side * 16, pill.y + (alone ? 11 : 8));
-      const to = L.point(s.x + side * 6 * sc, s.y - 8 * sc);
-      ws.push({ key: `w${id}-${pid}`, color: colorOf(parent), down: false, d: `M${from.x} ${from.y} L${to.x} ${to.y}`, head: arrowHead(to, L.point(to.x + (to.x - from.x), to.y + (to.y - from.y)), 6) });
-    }
-  }
-  // Descendant né ailleurs (l'enfant suivant vers moi) : sa pastille juste
-  // sous la personne, une courte flèche pointillée ; pour le maillon le plus
-  // bas, c'est la bande du bas de la grille.
-  const svgEl = overlay.value.querySelector('svg[role="img"]');
-  const vr = svgEl?.parentElement?.getBoundingClientRect();
-  const visibleBottom = vr ? (vr.bottom - box.top) / k : H;
-  for (const c of people.value) {
-    if (here.has(c.id) || !set.has(c.id) || !placed(c)) continue;
-    for (const pid of [c.father_id, c.mother_id]) {
-      if (!pid || !here.has(pid)) continue;
-      const s = dotAt(pid);
-      if (!s) continue;
-      const y = s.y + 42 * sc;
-      if (y > visibleBottom - 8) continue; // hors de vue (grille défilée)
-      const color = colorOf(byId.value.get(pid));
-      const pill = pillOf(`${pid}-${c.id}`, s.x, y, c, color);
-      pill.down = true;
-      ws.push({ key: `w${pid}-${c.id}`, color, down: true, d: `M${s.x} ${s.y + 10 * sc} L${s.x} ${y - 12}`, head: arrowHead(L.point(s.x, y - 12), L.point(s.x, y), 6) });
-    }
-  }
-  // Pastilles qui se chevauchent : écartées à l'horizontale.
-  for (let pass = 0; pass < 6; pass++) {
-    for (let i = 0; i < list.length; i++) {
-      for (let j = i + 1; j < list.length; j++) {
-        const a = list[i];
-        const b = list[j];
-        const wa = a.label.length * 6 + 34;
-        const wb = b.label.length * 6 + 34;
-        if (Math.abs(a.x - b.x) < (wa + wb) / 2 && Math.abs(a.y - b.y) < 22) {
-          const push = ((wa + wb) / 2 - Math.abs(a.x - b.x)) / 2 + 2;
-          if (a.x <= b.x) { a.x -= push; b.x += push; } else { a.x += push; b.x -= push; }
-        }
-      }
-    }
-  }
-  for (const pl of list) pl.x = Math.min(W - (pl.label.length * 3 + 18), Math.max(pl.label.length * 3 + 18, pl.x));
-  wires.value = ws;
-  pills.value = list;
-}
 // Suivre le fil : la grille se ferme, la carte va jusqu'au lieu ; un lieu
 // regroupé y ouvre sa grille, un ancêtre seul sa petite fiche.
 function followTo(target) {
@@ -828,10 +689,9 @@ function openAt(latlng, personId) {
 }
 watch(placeOnMap, (v) => {
   props.map.getContainer().classList.toggle('ml-origins-dim', v);
-  if (v) { measureRoom(); placeAnchor(); nextTick(computeWires); } else { wires.value = []; pills.value = []; }
+  if (v) { measureRoom(); placeAnchor(); }
 });
-watch(placeView, () => { placeAnchor(); nextTick(computeWires); });
-watch(pickedId, () => nextTick(computeWires));
+watch(placeView, () => placeAnchor());
 const onMapMove = () => placeAnchor();
 // Dézoomer ou s'éloigner de la ville : la grille se ferme (en fondu).
 const onMapSettle = () => {
@@ -840,7 +700,6 @@ const onMapSettle = () => {
   const size = props.map.getSize();
   const far = pt.x < 0 || pt.y < 0 || pt.x > size.x || pt.y > size.y;
   if (props.map.getZoom() < Math.min(props.map.getMaxZoom() || 18, PLACE_ZOOM) - 1 || far) placeView.value = null;
-  else computeWires();
 };
 const onMapClick = () => { if (placeOnMap.value) placeView.value = null; };
 const onEsc = (e) => { if (e.key === 'Escape' && placeView.value) placeView.value = null; };
@@ -1038,42 +897,6 @@ async function draw({ refit = true, animate = refit } = {}) {
 
 }
 
-// ---- Lignées d'un lieu ---------------------------------------------------
-// Pour chaque personne née au lieu, ses ancêtres les plus proches nés au même
-// lieu (même par des intermédiaires nés ailleurs) : les fils de la grille.
-function placeLineages(group) {
-  const inGroup = new Set(group.map((p) => p.id));
-  const root = new Map(group.map((p) => [p.id, p.id]));
-  const find = (id) => { while (root.get(id) !== id) id = root.get(id); return id; };
-  const links = [];
-  for (const p of group) {
-    // Ancêtres les plus proches nés au même lieu, en traversant les autres.
-    const seen = new Set();
-    const walk = (id, depth) => {
-      const q = byId.value.get(id);
-      if (!q || seen.has(id) || depth > 14) return;
-      seen.add(id);
-      if (inGroup.has(id) && id !== p.id) {
-        links.push([p.id, id]);
-        root.set(find(p.id), find(id));
-        return;
-      }
-      for (const parent of [q.father_id, q.mother_id]) if (parent) walk(parent, depth + 1);
-    };
-    for (const parent of [p.father_id, p.mother_id]) if (parent) walk(parent, 1);
-  }
-  const comps = new Map();
-  for (const p of group) {
-    const k = find(p.id);
-    if (!comps.has(k)) comps.set(k, []);
-    comps.get(k).push(p);
-  }
-  const first = (c) => Math.min(...c.map((p) => p.birth_year ?? 9999));
-  const trees = [...comps.values()].filter((c) => c.length > 1).sort((a, b) => first(a) - first(b));
-  const alone = [...comps.values()].filter((c) => c.length === 1).map((c) => c[0])
-    .sort((a, b) => (a.birth_year ?? 9999) - (b.birth_year ?? 9999));
-  return { trees, alone, links };
-}
 
 // Chevron au milieu d'un fil (points de l'enfant vers le parent), pointé
 // vers l'enfant ; rien pour un fil trop court à l'écran.

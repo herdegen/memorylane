@@ -44,13 +44,14 @@
           <text :x="d.x + 14" :y="d.y + 1" font-size="12" font-weight="600" fill="currentColor" opacity=".9">{{ shortFirst(d.p) }}</text>
           <text v-if="d.p.birth_year" :x="d.x + 14" :y="d.y + 14" font-size="11" fill="currentColor" opacity=".6">{{ d.p.birth_year }}</text>
         </g>
-        <!-- Parent né ailleurs : une amorce qui sort (père à gauche,
-             mère à droite), avec le lieu ; sa branche continue là-bas. -->
-        <g v-for="o in (showOuts ? grid.outs : [])" :key="o.key" opacity=".7">
-          <title>{{ o.title }}</title>
-          <path :d="o.d" fill="none" :stroke="o.color" stroke-width="1.5" stroke-dasharray="2 2" />
-          <path :d="o.head" :fill="o.color" />
-          <text :x="o.tx" :y="o.ty" :text-anchor="o.father ? 'end' : 'start'" font-size="10.5" fill="currentColor">{{ o.place }}</text>
+        <!-- Parents et enfants nés ailleurs : à leur place dans l'arbre, la
+             pastille de leur lieu ; un clic suit le fil jusque-là. -->
+        <g v-for="pl in (grid.pills || [])" :key="`p${pl.id}`" :style="{ cursor: pl.placed ? 'pointer' : 'default' }" @click="pl.placed && emit('follow', pl.id)">
+          <title>{{ pl.title }}</title>
+          <rect :x="pl.x - pl.w / 2" :y="pl.y - 12" :width="pl.w" height="24" rx="12" class="fill-white dark:fill-surface-100" :stroke="pl.color" stroke-width="1.5" />
+          <path :transform="`translate(${pl.x - pl.w / 2 + 9} ${pl.y - 7}) scale(.9)`" d="M6 0C2.7 0 0 2.6 0 5.9 0 10.3 6 16 6 16s6-5.7 6-10.1C12 2.6 9.3 0 6 0z" :fill="pl.color" />
+          <circle :cx="pl.x - pl.w / 2 + 14.4" :cy="pl.y - 1.7" r="2" fill="#fff" />
+          <text :x="pl.x - pl.w / 2 + 24" :y="pl.y + 4" font-size="11.5" font-weight="600" fill="currentColor">{{ pl.down ? '↓ ' : '' }}{{ pl.label }}{{ pl.placed ? ' →' : '' }}</text>
         </g>
       </svg>
     </div>
@@ -70,13 +71,11 @@ defineProps({
   colorOf: { type: Function, required: true },
   years: { type: Function, required: true },
   shortFirst: { type: Function, required: true },
-  // Amorces des parents nés ailleurs dans la grille (sinon : vrais fils sur la carte).
-  showOuts: { type: Boolean, default: true },
   scrollClass: { type: String, default: 'max-h-[46vh] sm:max-h-[68vh]' },
   // Grille posée sur la ville : agrandie pour occuper la place disponible.
   scale: { type: Number, default: 1 },
   maxHeight: { type: String, default: null },
   large: { type: Boolean, default: false },
 });
-const emit = defineEmits(['pick', 'branch', 'back', 'scrolled']);
+const emit = defineEmits(['pick', 'branch', 'back', 'scrolled', 'follow']);
 </script>
