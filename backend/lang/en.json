@@ -3746,5 +3746,5 @@
     ":count lien|:count liens": ":count link|:count links",
     "Touche un point pour voir qui c’est.": "Tap a dot to see who it is.",
     "Sans lien entre eux": "Not related to each other",
-    "Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est.": "One column per family name, one row per generation. Tap a dot to see who it is."
+    "Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est et ses liens avec les autres familles.": "One column per family name, one row per generation. Tap a dot to see who it is and their links to other families."
 }

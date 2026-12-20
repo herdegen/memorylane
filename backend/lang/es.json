@@ -3750,5 +3750,5 @@
     ":count lien|:count liens": ":count vínculo|:count vínculos",
     "Touche un point pour voir qui c’est.": "Toca un punto para ver quién es.",
     "Sans lien entre eux": "Sin relación entre ellos",
-    "Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est.": "Una columna por apellido, una fila por generación. Toca un punto para ver quién es."
+    "Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est et ses liens avec les autres familles.": "Una columna por apellido, una fila por generación. Toca un punto para ver quién es y sus vínculos con otras familias."
 }

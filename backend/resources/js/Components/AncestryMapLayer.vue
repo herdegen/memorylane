@@ -54,7 +54,7 @@
                 · <button type="button" class="text-brand-700 dark:text-brand-300 underline" @click="branch = picked.id; placeView = null">{{ $t('Voir sa branche') }}</button>
               </template>
             </template>
-            <template v-else>{{ $t('Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est.') }}</template>
+            <template v-else>{{ $t('Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est et ses liens avec les autres familles.') }}</template>
           </p>
           <div class="mt-1 max-h-[55vh] overflow-auto rounded-xl border border-surface-100">
             <svg :width="placeGrid.width" :height="placeGrid.height" class="block text-surface-700" role="img" :aria-label="placeView.place">
@@ -65,7 +65,17 @@
                 <circle :cx="c.x - 2" :cy="14" r="4" :fill="c.color" />
                 <text :x="c.x + 5" :y="18" font-size="10" font-weight="600" fill="currentColor">{{ c.label }}</text>
               </g>
-              <path v-for="(l, i) in placeGrid.links" :key="`l${i}`" :d="l.d" fill="none" :stroke="l.color" :stroke-width="l.same ? 2 : 1.2" :opacity="l.same ? 0.75 : 0.45" />
+              <!-- Même nom : le fil de la lignée, toujours. Vers une autre
+                   famille (par une mère) : seulement autour du point touché. -->
+              <path
+                v-for="(l, i) in placeGrid.links.filter((l) => l.same || (pickedId && (l.c === pickedId || l.a === pickedId)))"
+                :key="`l${i}`"
+                :d="l.d"
+                fill="none"
+                :stroke="l.color"
+                :stroke-width="pickedId && (l.c === pickedId || l.a === pickedId) ? 2.6 : (l.same ? 2 : 1.2)"
+                :opacity="!pickedId ? 0.75 : (l.c === pickedId || l.a === pickedId ? 0.95 : 0.25)"
+              />
               <g v-for="d in placeGrid.dots" :key="d.p.id" style="cursor:pointer" @click="pickedId = d.p.id">
                 <title>{{ d.p.name }}{{ years(d.p) ? ` (${years(d.p)})` : '' }}</title>
                 <circle :cx="d.x" :cy="d.y" :r="pickedId === d.p.id ? 9 : 7" :fill="colorOf(d.p)" :stroke="pickedId === d.p.id ? '#111827' : '#fff'" stroke-width="2" />
@@ -451,8 +461,9 @@ const placeGrid = computed(() => {
     x += width + GRID_GAP;
   }
   const rows = gens.map((g) => {
-    const ys = group.filter((p) => p.generation === g).map((p) => p.birth_year).filter(Boolean);
-    return { gen: g, y: rowY.get(g), label: ys.length ? String(Math.min(...ys)) : '' };
+    // Année médiane de la génération (la plus ancienne tromperait).
+    const ys = group.filter((p) => p.generation === g).map((p) => p.birth_year).filter(Boolean).sort((a, b) => a - b);
+    return { gen: g, y: rowY.get(g), label: ys.length ? `≈ ${ys[Math.floor(ys.length / 2)]}` : '' };
   });
   const lineLinks = links.map(([c, a]) => {
     const pc = at.get(c);
@@ -463,7 +474,7 @@ const placeGrid = computed(() => {
     const d = same && pc.x === pa.x
       ? `M${pc.x} ${pc.y} V${pa.y}`
       : `M${pc.x} ${pc.y} C${pc.x} ${midY} ${pa.x} ${midY} ${pa.x} ${pa.y}`;
-    return { d, same, color: colorOf(byId.value.get(a)) };
+    return { d, same, c, a, color: colorOf(byId.value.get(a)) };
   }).filter(Boolean);
   return {
     count: group.length,
