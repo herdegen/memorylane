@@ -518,6 +518,7 @@ const GRID_GAP = 26;   // entre deux colonnes
 const GRID_ROW = 66;   // entre deux générations (prénom + année)
 const GRID_LEFT = 62;  // années à gauche
 const GRID_TOP = 58;   // titres des arbres en tête (place pour les pastilles des parents)
+const TREE_GAP = 150; // entre deux personnes d'un arbre (le prénom est à droite du point)
 const GRID_BAND = 46; // bande du bas : pastilles des descendants nés ailleurs (maillon le plus bas)
 // Prénom usuel, court : « Jean-Baptiste Joseph » → « Jean-Baptiste ».
 const shortFirst = (p) => {
@@ -588,20 +589,20 @@ const placeGrid = computed(() => {
         if (!kids.length) return { p, want: null };
         const want = kids.reduce((sum, [c]) => {
           const parents = up.filter(([cc]) => cc === c).length;
-          const off = parents > 1 ? (fatherSide(c, p.id) ? -GRID_COL / 2 : GRID_COL / 2) : 0;
+          const off = parents > 1 ? (fatherSide(c, p.id) ? -TREE_GAP / 2 : TREE_GAP / 2) : 0;
           return sum + x.get(c) + off;
         }, 0) / kids.length;
         return { p, want };
       });
       // Sans enfant ici : à la suite, à droite.
-      for (const r of row) if (r.want === null) { r.want = right; right += GRID_COL; }
+      for (const r of row) if (r.want === null) { r.want = right; right += TREE_GAP; }
       row.sort((a, b) => a.want - b.want);
       let last = -Infinity;
       for (const r of row) {
-        const at = Math.max(r.want, last + GRID_COL);
+        const at = Math.max(r.want, last + TREE_GAP);
         x.set(r.p.id, at);
         last = at;
-        right = Math.max(right, at + GRID_COL);
+        right = Math.max(right, at + TREE_GAP);
       }
     }
     const min = Math.min(...x.values());
@@ -622,22 +623,41 @@ const placeGrid = computed(() => {
     const names = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n);
     const label = names.slice(0, 3).join(' · ') + (names.length > 3 ? ' …' : '');
     cols.push({ key: tree[0].id, label, color: dominantColor(tree), x: ox });
-    ox += Math.max(width + GRID_COL, label.length * 7.5 + 24) + GRID_GAP * 2;
+    ox += Math.max(width + TREE_GAP, label.length * 7.5 + 24) + GRID_GAP * 3;
   }
   const rows = gens.map((g) => {
     // Année médiane de la génération (la plus ancienne tromperait).
     const ys = group.filter((p) => p.generation === g).map((p) => p.birth_year).filter(Boolean).sort((a, b) => a - b);
     return { gen: g, y: rowY.get(g), label: ys.length ? `≈ ${ys[Math.floor(ys.length / 2)]}` : '' };
   });
-  // Traits en équerre : de l'enfant vers le haut, puis vers son parent.
-  const lineLinks = links.map(([c, a]) => {
+  // Traits : pour chaque enfant, une barre juste au-dessus de lui relie ses
+  // parents d'ici (père et mère) ; l'enfant y monte, chaque parent y descend.
+  // Chaque barre a sa hauteur (décalée de ses voisines). Un lien qui saute une
+  // génération (intermédiaire né ailleurs) est en pointillé.
+  const lineLinks = [];
+  const byChild = new Map();
+  for (const [c, a] of links) {
+    if (!at.get(c) || !at.get(a)) continue;
+    if (!byChild.has(c)) byChild.set(c, []);
+    byChild.get(c).push(a);
+  }
+  const rowIndex = new Map();
+  for (const [c, ancs] of byChild) {
     const pc = at.get(c);
-    const pa = at.get(a);
-    if (!pc || !pa) return null;
-    const midY = pa.y + (pc.y - pa.y) * 0.5;
-    const d = pc.x === pa.x ? `M${pc.x} ${pc.y} V${pa.y}` : `M${pc.x} ${pc.y} V${midY} H${pa.x} V${pa.y}`;
-    return { d, same: true, c, a, color: colorOf(byId.value.get(a)) };
-  }).filter(Boolean);
+    const k = rowIndex.get(pc.y) || 0;
+    rowIndex.set(pc.y, k + 1);
+    const barY = pc.y - GRID_ROW * 0.4 - (k % 4) * 5;
+    const xs = ancs.map((a) => at.get(a).x);
+    const color = colorOf(byId.value.get(ancs[0]));
+    if (ancs.length > 1) lineLinks.push({ d: `M${Math.min(...xs)} ${barY} H${Math.max(...xs)}`, same: true, c, a: ancs[0], color: '#9ca3af' });
+    const mid = ancs.length > 1 ? (Math.min(...xs) + Math.max(...xs)) / 2 : xs[0];
+    lineLinks.push({ d: `M${pc.x} ${pc.y} V${barY}${mid !== pc.x ? ` H${mid}` : ''}`, same: true, c, a: ancs[0], color });
+    for (const a of ancs) {
+      const pa = at.get(a);
+      const skip = byId.value.get(c)?.father_id !== a && byId.value.get(c)?.mother_id !== a;
+      lineLinks.push({ d: `M${pa.x} ${pa.y} V${barY}`, same: !skip, c, a, color: colorOf(byId.value.get(a)) });
+    }
+  }
   return {
     count: group.length,
     width: ox,
