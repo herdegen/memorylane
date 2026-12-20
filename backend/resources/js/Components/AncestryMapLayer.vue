@@ -714,8 +714,10 @@ function computeWires() {
       if (!parent || here.has(parent.id) || !set.has(parent.id) || !placed(parent)) continue;
       const other = otherId && here.has(otherId) ? dotAt(otherId) : null;
       const dx = other ? other.x - s.x : 0;
-      // Seul parent connu : juste au-dessus de l'enfant.
-      const alone = !otherId || !byId.value.get(otherId);
+      // L'autre parent n'apparaît pas dans la grille (inconnu, ou sans lieu
+      // de naissance) : la pastille juste au-dessus de l'enfant.
+      const otherP = otherId ? byId.value.get(otherId) : null;
+      const alone = !otherP || !set.has(otherP.id) || (!here.has(otherP.id) && !placed(otherP));
       const side = alone ? 0 : (Math.abs(dx) > 4 ? -Math.sign(dx) : byDefault);
       const pill = pillOf(`${id}-${pid}`, s.x + side * 50 * sc, s.y - (alone ? 36 : 32) * sc, parent, colorOf(parent));
       const from = L.point(pill.x - side * 16, pill.y + (alone ? 11 : 8));
