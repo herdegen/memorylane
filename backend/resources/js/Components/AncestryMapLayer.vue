@@ -1170,7 +1170,7 @@ onBeforeUnmount(() => {
 
 <style>
 /* Grille posée sur une ville : le reste de la carte s'estompe. */
-.ml-origins-dim .leaflet-overlay-pane, .ml-origins-dim .leaflet-marker-pane { opacity: .18; transition: opacity .2s; }
+.ml-origins-dim .leaflet-overlay-pane, .ml-origins-dim .leaflet-marker-pane, .ml-origins-dim .leaflet-tooltip-pane { opacity: .18; transition: opacity .2s; }
 /* Branche choisie : tirets qui glissent vers l'enfant (vers moi). */
 .leaflet-interactive.ml-origins-flow { stroke-dasharray: 10 8; animation: ml-origins-flow 1.6s linear infinite; }
 @keyframes ml-origins-flow { to { stroke-dashoffset: 18; } }
