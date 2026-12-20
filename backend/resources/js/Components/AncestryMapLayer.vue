@@ -517,7 +517,8 @@ const GRID_GAP = 26;   // entre deux colonnes
 const GRID_ROW = 66;   // entre deux générations (prénom + année)
 const GRID_LEFT = 62;  // années à gauche
 const GRID_TOP = 40;   // noms en tête
-const GRID_CROSS_MAX = 40; // au-delà, liens entre familles seulement autour du point touché
+const GRID_CROSS_MAX = 40;
+const GRID_BAND = 46; // bande du bas : pastilles des descendants nés ailleurs // au-delà, liens entre familles seulement autour du point touché
 // Prénom usuel, court : « Jean-Baptiste Joseph » → « Jean-Baptiste ».
 const shortFirst = (p) => {
   const f = (p.first_name || p.name || '').trim().split(/\s+/)[0] || '';
@@ -614,7 +615,8 @@ const placeGrid = computed(() => {
   return {
     count: group.length,
     width: x + 10,
-    height: GRID_TOP + 14 + (gens.length - 1) * GRID_ROW + 30,
+    // + une bande en bas pour les pastilles des descendants nés ailleurs.
+    height: GRID_TOP + 14 + (gens.length - 1) * GRID_ROW + 30 + GRID_BAND,
     cols,
     rows,
     links: lineLinks,
@@ -697,35 +699,44 @@ function computeWires() {
     list.push(pill);
     return pill;
   };
-  // Ancêtre né ailleurs : sa pastille à côté de son enfant d'ici (père en haut
-  // à gauche, mère en haut à droite), une petite flèche vers l'enfant.
+  // Ancêtre né ailleurs : sa pastille à côté de son enfant d'ici, du côté
+  // opposé à l'autre parent s'il est d'ici (sinon père à gauche, mère à
+  // droite), une petite flèche vers l'enfant.
+  const sc = gridScale.value;
   for (const id of here) {
     const p = byId.value.get(id);
     const s = p && dotAt(id);
     if (!s) continue;
-    for (const [pid, side] of [[p.father_id, -1], [p.mother_id, 1]]) {
+    const parents = [[p.father_id, p.mother_id, -1], [p.mother_id, p.father_id, 1]];
+    for (const [pid, otherId, byDefault] of parents) {
       const parent = pid ? byId.value.get(pid) : null;
       if (!parent || here.has(parent.id) || !set.has(parent.id) || !placed(parent)) continue;
-      const sc = gridScale.value;
+      const other = otherId && here.has(otherId) ? dotAt(otherId) : null;
+      const dx = other ? other.x - s.x : 0;
+      const side = Math.abs(dx) > 4 ? -Math.sign(dx) : byDefault;
       const pill = pillOf(`${id}-${pid}`, s.x + side * 50 * sc, s.y - 32 * sc, parent, colorOf(parent));
       const from = L.point(pill.x - side * 16, pill.y + 8);
       const to = L.point(s.x + side * 6 * sc, s.y - 8 * sc);
       ws.push({ key: `w${id}-${pid}`, color: colorOf(parent), down: false, d: `M${from.x} ${from.y} L${to.x} ${to.y}`, head: arrowHead(to, L.point(to.x + (to.x - from.x), to.y + (to.y - from.y)), 6) });
     }
   }
-  // Descendant né ailleurs : sa pastille en bas, sous le maillon le plus bas,
-  // à l'aplomb de son parent d'ici ; le fil descend.
-  const bottom = H - 4;
+  // Descendant né ailleurs : sa pastille dans la bande du bas de la grille
+  // (sous le maillon le plus bas), à l'aplomb de son parent d'ici.
+  const svgEl = overlay.value.querySelector('svg[role="img"]');
+  const scroller = svgEl?.parentElement;
+  const sr = svgEl?.getBoundingClientRect();
+  const vr = scroller?.getBoundingClientRect();
+  const bandY = sr ? (sr.bottom - box.top) / k - (GRID_BAND / 2) * sc : H - 20;
+  const visibleBottom = vr ? (vr.bottom - box.top) / k : H;
   for (const c of people.value) {
     if (here.has(c.id) || !set.has(c.id) || !placed(c)) continue;
     for (const pid of [c.father_id, c.mother_id]) {
       if (!pid || !here.has(pid)) continue;
       const s = dotAt(pid);
-      if (!s) continue;
+      if (!s || bandY > visibleBottom - 8) continue; // bande hors de vue (grille défilée)
       const color = colorOf(byId.value.get(pid));
-      const pill = pillOf(`${pid}-${c.id}`, s.x, bottom, c, color);
-      ws.push({ key: `w${pid}-${c.id}`, color, down: true, d: `M${s.x} ${s.y + 10} L${s.x} ${bottom - 14}`, head: arrowHead(L.point(s.x, bottom - 14), L.point(s.x, bottom), 7) });
-      void pill;
+      pillOf(`${pid}-${c.id}`, s.x, bandY, c, color);
+      ws.push({ key: `w${pid}-${c.id}`, color, down: true, d: `M${s.x} ${s.y + 10} L${s.x} ${bandY - 13}`, head: arrowHead(L.point(s.x, bandY - 13), L.point(s.x, bandY), 7) });
     }
   }
   // Pastilles qui se chevauchent : écartées à l'horizontale.
