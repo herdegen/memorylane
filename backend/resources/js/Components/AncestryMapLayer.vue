@@ -42,6 +42,7 @@
       </div>
     </Transition>
     <!-- Grille posée sur la ville : le panneau s'efface le temps de la lire. -->
+    <Transition name="ml-card">
     <div v-show="!placeOnMap" class="absolute inset-x-0 bottom-3 md:bottom-5 flex justify-center px-3">
       <div
         ref="card"
@@ -212,6 +213,7 @@
         </template>
       </div>
     </div>
+    </Transition>
   </div>
 </template>
 
@@ -659,13 +661,11 @@ const arrowHead = (at, toward, size = 8) => {
 function computeWires() {
   if (!placeOnMap.value || !overlay.value) { wires.value = []; pills.value = []; return; }
   const box = overlay.value.getBoundingClientRect();
-  const mapBox = props.map.getContainer().getBoundingClientRect();
   const W = box.width;
   const H = box.height;
-  const I = 4; // pastilles posées sur le bord
   const here = new Set(placeView.value.ids);
   const set = shown.value;
-  // Centre d'un point de la grille (repère de la carte posée), s'il est visible.
+  // Centre d'un point de la grille (repère de la grille posée), s'il est visible.
   const dotAt = (id) => {
     const el = overlay.value.querySelector(`[data-dot="${id}"]`);
     if (!el) return null;
@@ -673,48 +673,45 @@ function computeWires() {
     if (r.bottom < box.top || r.top > box.bottom || r.right < box.left || r.left > box.right) return null;
     return L.point(r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top);
   };
-  const center = L.point(W / 2, H / 2);
-  const byPlace = new Map(); // un lieu → sa pastille
   const ws = [];
-  const link = (key, fromId, other, down) => {
-    const s = dotAt(fromId);
-    if (!s) return;
-    const ll = L.latLng(other.latitude, other.longitude);
-    if (ll.equals(placeView.value.latlng)) return;
-    const k = `${other.latitude},${other.longitude}`;
-    let pill = byPlace.get(k);
-    if (!pill) {
-      // Direction du lieu vu depuis la ville, jusqu'au bord de la grille.
-      const tp = props.map.latLngToContainerPoint(ll);
-      const dir = L.point(tp.x - (box.left - mapBox.left) - center.x, tp.y - (box.top - mapBox.top) - center.y);
-      const len = Math.hypot(dir.x, dir.y) || 1;
-      const edge = exitPoint(center, L.point(center.x + (dir.x / len) * 9999, center.y + (dir.y / len) * 9999), I, I, W - I, H - I);
-      const place = shortPlace(other.birth_place);
-      pill = { key: k, x: edge.x, y: edge.y, color: colorOf(other), label: place.length > 20 ? `${place.slice(0, 19)}…` : place, title: t('Suivre le fil jusqu’à :place', { place }), target: other };
-      byPlace.set(k, pill);
-    }
-    // Le fil : de la personne vers la pastille, légèrement courbé.
-    const e = L.point(pill.x, pill.y);
-    const mid = L.point((s.x + e.x) / 2, (s.y + e.y) / 2);
-    const c = L.point(mid.x + (e.y - s.y) * 0.08, mid.y - (e.x - s.x) * 0.08);
-    // Flèche vers l'enfant : sur la personne pour un ancêtre, sur la pastille pour un descendant.
-    const head = down ? arrowHead(L.point(e.x + (c.x - e.x) * 0.18, e.y + (c.y - e.y) * 0.18), e) : arrowHead(L.point(s.x + (c.x - s.x) * 0.12, s.y + (c.y - s.y) * 0.12), s);
-    ws.push({ key, color: colorOf(down ? byId.value.get(fromId) : other), down, d: `M${s.x} ${s.y} Q${c.x} ${c.y} ${e.x} ${e.y}`, head });
+  const list = [];
+  const pillOf = (key, x, y, other, color) => {
+    const place = shortPlace(other.birth_place);
+    const pill = { key, x, y, color, label: place.length > 18 ? `${place.slice(0, 17)}…` : place, title: t('Suivre le fil jusqu’à :place', { place }), target: other };
+    list.push(pill);
+    return pill;
   };
+  // Ancêtre né ailleurs : sa pastille à côté de son enfant d'ici (père en haut
+  // à gauche, mère en haut à droite), une petite flèche vers l'enfant.
   for (const id of here) {
     const p = byId.value.get(id);
-    if (!p) continue;
-    for (const pid of [p.father_id, p.mother_id]) {
+    const s = p && dotAt(id);
+    if (!s) continue;
+    for (const [pid, side] of [[p.father_id, -1], [p.mother_id, 1]]) {
       const parent = pid ? byId.value.get(pid) : null;
-      if (parent && !here.has(parent.id) && set.has(parent.id) && placed(parent)) link(`${id}-${pid}`, id, parent, false);
+      if (!parent || here.has(parent.id) || !set.has(parent.id) || !placed(parent)) continue;
+      const pill = pillOf(`${id}-${pid}`, s.x + side * 52, s.y - 34, parent, colorOf(parent));
+      const from = L.point(pill.x - side * 18, pill.y + 9);
+      const to = L.point(s.x + side * 6, s.y - 8);
+      ws.push({ key: `w${id}-${pid}`, color: colorOf(parent), down: false, d: `M${from.x} ${from.y} L${to.x} ${to.y}`, head: arrowHead(to, L.point(to.x + (to.x - from.x), to.y + (to.y - from.y)), 6) });
     }
   }
+  // Descendant né ailleurs : sa pastille en bas, sous le maillon le plus bas,
+  // à l'aplomb de son parent d'ici ; le fil descend.
+  const bottom = H - 4;
   for (const c of people.value) {
     if (here.has(c.id) || !set.has(c.id) || !placed(c)) continue;
-    for (const pid of [c.father_id, c.mother_id]) if (pid && here.has(pid)) link(`${pid}-${c.id}`, pid, c, true);
+    for (const pid of [c.father_id, c.mother_id]) {
+      if (!pid || !here.has(pid)) continue;
+      const s = dotAt(pid);
+      if (!s) continue;
+      const color = colorOf(byId.value.get(pid));
+      const pill = pillOf(`${pid}-${c.id}`, s.x, bottom, c, color);
+      ws.push({ key: `w${pid}-${c.id}`, color, down: true, d: `M${s.x} ${s.y + 10} L${s.x} ${bottom - 14}`, head: arrowHead(L.point(s.x, bottom - 14), L.point(s.x, bottom), 7) });
+      void pill;
+    }
   }
-  // Pastilles qui se chevauchent : écartées le long du bord.
-  const list = [...byPlace.values()];
+  // Pastilles qui se chevauchent : écartées à l'horizontale.
   for (let pass = 0; pass < 6; pass++) {
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) {
@@ -722,14 +719,14 @@ function computeWires() {
         const b = list[j];
         const wa = a.label.length * 6.5 + 40;
         const wb = b.label.length * 6.5 + 40;
-        if (Math.abs(a.x - b.x) < (wa + wb) / 2 && Math.abs(a.y - b.y) < 28) {
-          const horizontal = a.y <= I + 1 || a.y >= H - I - 1;
-          if (horizontal) b.x = Math.min(W - wb / 2, a.x + (wa + wb) / 2 + 4);
-          else b.y = Math.min(H - 14, a.y + 30);
+        if (Math.abs(a.x - b.x) < (wa + wb) / 2 && Math.abs(a.y - b.y) < 24) {
+          const push = ((wa + wb) / 2 - Math.abs(a.x - b.x)) / 2 + 2;
+          if (a.x <= b.x) { a.x -= push; b.x += push; } else { a.x += push; b.x -= push; }
         }
       }
     }
   }
+  for (const pl of list) pl.x = Math.min(W - (pl.label.length * 3.3 + 22), Math.max(pl.label.length * 3.3 + 22, pl.x));
   wires.value = ws;
   pills.value = list;
 }
@@ -1208,9 +1205,13 @@ onBeforeUnmount(() => {
 <style>
 /* Grille posée sur une ville : apparition et fermeture en fondu. */
 .ml-place-card { box-shadow: 0 24px 60px -18px rgba(28, 25, 23, .35), 0 6px 18px -8px rgba(28, 25, 23, .2); }
-.ml-place-enter-active, .ml-place-leave-active { transition: opacity .28s ease, scale .28s ease; }
-.ml-place-enter-from, .ml-place-leave-to { opacity: 0; scale: .94; }
-@media (prefers-reduced-motion: reduce) { .ml-place-enter-active, .ml-place-leave-active { transition: none; } }
+.ml-place-enter-active, .ml-place-leave-active { transition: opacity .32s ease, scale .32s cubic-bezier(.2, .8, .2, 1); }
+.ml-place-enter-from, .ml-place-leave-to { opacity: 0; scale: .82; }
+/* Le panneau « Mes origines » revient en glissant depuis le bas. */
+.ml-card-enter-active { transition: opacity .3s ease, translate .35s cubic-bezier(.2, .8, .2, 1); }
+.ml-card-leave-active { transition: opacity .18s ease, translate .18s ease; }
+.ml-card-enter-from, .ml-card-leave-to { opacity: 0; translate: 0 24px; }
+@media (prefers-reduced-motion: reduce) { .ml-place-enter-active, .ml-place-leave-active, .ml-card-enter-active, .ml-card-leave-active { transition: none; } }
 /* Grille posée sur une ville : le reste de la carte s'estompe. */
 .ml-origins-dim .leaflet-overlay-pane, .ml-origins-dim .leaflet-marker-pane, .ml-origins-dim .leaflet-tooltip-pane { opacity: .18; transition: opacity .2s; }
 /* Branche choisie : tirets qui glissent vers l'enfant (vers moi). */
