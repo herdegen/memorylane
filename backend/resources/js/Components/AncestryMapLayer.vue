@@ -489,101 +489,6 @@ watch(walk, (v, old) => {
   if (!v && old) draw();
 });
 
-// ---- Ordinateur : grille posée sur la ville, fils accrochés à ses points -
-const root = ref(null);
-const overlay = ref(null);
-const anchor = ref({ x: 0, y: 0 });
-const wires = ref([]);
-const placeOnMap = computed(() => !!placeView.value && !narrow);
-function placeAnchor() {
-  if (!placeOnMap.value) return;
-  const pt = props.map.latLngToContainerPoint(placeView.value.latlng);
-  anchor.value = { x: pt.x, y: pt.y };
-  nextTick(computeWires);
-}
-// Point où le segment a→b sort du rectangle [x0,y0,x1,y1] (a à l'intérieur).
-function exitPoint(a, b, x0, y0, x1, y1) {
-  let t = 1;
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  if (dx > 0) t = Math.min(t, (x1 - a.x) / dx); else if (dx < 0) t = Math.min(t, (x0 - a.x) / dx);
-  if (dy > 0) t = Math.min(t, (y1 - a.y) / dy); else if (dy < 0) t = Math.min(t, (y0 - a.y) / dy);
-  return L.point(a.x + dx * t, a.y + dy * t);
-}
-const arrowHead = (at, toward, size = 9) => {
-  const a = Math.atan2(toward.y - at.y, toward.x - at.x);
-  const p = (k) => `${at.x + Math.cos(a + k) * size} ${at.y + Math.sin(a + k) * size}`;
-  return `M${at.x + Math.cos(a) * size * 0.9} ${at.y + Math.sin(a) * size * 0.9} L${p(2.5)} L${p(-2.5)} Z`;
-};
-function computeWires() {
-  if (!placeOnMap.value || !overlay.value || !root.value) { wires.value = []; return; }
-  const base = root.value.getBoundingClientRect();
-  const box = overlay.value.getBoundingClientRect();
-  const bx0 = box.left - base.left;
-  const by0 = box.top - base.top;
-  const bx1 = bx0 + box.width;
-  const by1 = by0 + box.height;
-  const M = 16;
-  const W = base.width;
-  const H = base.height;
-  const here = new Set(placeView.value.ids);
-  const set = shown.value;
-  // Centre d'un point de la grille, s'il est visible (grille défilante).
-  const dotAt = (id) => {
-    const el = overlay.value.querySelector(`[data-dot="${id}"]`);
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    if (r.bottom < box.top || r.top > box.bottom || r.right < box.left || r.left > box.right) return null;
-    return L.point(r.left + r.width / 2 - base.left, r.top + r.height / 2 - base.top);
-  };
-  const out = [];
-  const labelled = new Set();
-  const wire = (key, fromId, other, down) => {
-    const s = dotAt(fromId);
-    if (!s) return;
-    const t = props.map.latLngToContainerPoint([other.latitude, other.longitude]);
-    if (t.x >= bx0 && t.x <= bx1 && t.y >= by0 && t.y <= by1) return; // caché sous la grille
-    const onScreen = t.x >= M && t.x <= W - M && t.y >= M && t.y <= H - M;
-    const e = onScreen ? t : exitPoint(s, t, M, M, W - M, H - M);
-    const b = exitPoint(s, e, bx0, by0, bx1, by1); // sortie de la grille
-    const place = shortPlace(other.birth_place);
-    const first = !labelled.has(place);
-    labelled.add(place);
-    // Flèche dans le sens du mouvement : vers l'enfant.
-    const head = down ? arrowHead(e, L.point(e.x + (e.x - b.x), e.y + (e.y - b.y))) : arrowHead(b, s);
-    out.push({
-      key, color: colorOf(down ? byId.value.get(fromId) : other), down, onScreen,
-      d: `M${b.x} ${b.y} L${e.x} ${e.y}`, head, ex: e.x, ey: e.y,
-      label: first ? (place.length > 18 ? `${place.slice(0, 17)}…` : place) : '',
-      lx: e.x + (e.x > W / 2 ? -10 : 10), ly: e.y + (e.y > H / 2 ? -10 : 18), anchor: e.x > W / 2 ? 'end' : 'start',
-    });
-  };
-  for (const id of here) {
-    const p = byId.value.get(id);
-    if (!p) continue;
-    // Parents nés ailleurs : le fil vient de leur lieu.
-    for (const pid of [p.father_id, p.mother_id]) {
-      const parent = pid ? byId.value.get(pid) : null;
-      if (parent && !here.has(parent.id) && set.has(parent.id) && placed(parent)) wire(`${id}-${pid}`, id, parent, false);
-    }
-  }
-  // Enfants nés ailleurs : le fil descend vers leur lieu (vers moi).
-  for (const c of people.value) {
-    if (here.has(c.id) || !set.has(c.id) || !placed(c)) continue;
-    for (const pid of [c.father_id, c.mother_id]) if (pid && here.has(pid)) wire(`${pid}-${c.id}`, pid, c, true);
-  }
-  wires.value = out;
-}
-watch(placeOnMap, (v) => {
-  props.map.getContainer().classList.toggle('ml-origins-dim', v);
-  if (v) placeAnchor(); else wires.value = [];
-});
-watch(placeView, () => placeAnchor());
-watch(pickedId, () => nextTick(computeWires));
-const onMapMove = () => placeAnchor();
-const onMapClick = () => { if (placeOnMap.value) placeView.value = null; };
-const onEsc = (e) => { if (e.key === 'Escape' && placeView.value) placeView.value = null; };
-
 // ---- Lieu très peuplé : grille noms de famille × générations ------------
 const placeView = ref(null); // { place, ids }
 const pickedId = ref(null);
@@ -703,6 +608,102 @@ const placeGrid = computed(() => {
     showCross: group.length <= GRID_CROSS_MAX,
   };
 });
+
+// ---- Ordinateur : grille posée sur la ville, fils accrochés à ses points -
+const root = ref(null);
+const overlay = ref(null);
+const anchor = ref({ x: 0, y: 0 });
+const wires = ref([]);
+const placeOnMap = computed(() => !!placeView.value && !narrow);
+function placeAnchor() {
+  if (!placeOnMap.value) return;
+  const pt = props.map.latLngToContainerPoint(placeView.value.latlng);
+  anchor.value = { x: pt.x, y: pt.y };
+  nextTick(computeWires);
+}
+// Point où le segment a→b sort du rectangle [x0,y0,x1,y1] (a à l'intérieur).
+function exitPoint(a, b, x0, y0, x1, y1) {
+  let t = 1;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  if (dx > 0) t = Math.min(t, (x1 - a.x) / dx); else if (dx < 0) t = Math.min(t, (x0 - a.x) / dx);
+  if (dy > 0) t = Math.min(t, (y1 - a.y) / dy); else if (dy < 0) t = Math.min(t, (y0 - a.y) / dy);
+  return L.point(a.x + dx * t, a.y + dy * t);
+}
+const arrowHead = (at, toward, size = 9) => {
+  const a = Math.atan2(toward.y - at.y, toward.x - at.x);
+  const p = (k) => `${at.x + Math.cos(a + k) * size} ${at.y + Math.sin(a + k) * size}`;
+  return `M${at.x + Math.cos(a) * size * 0.9} ${at.y + Math.sin(a) * size * 0.9} L${p(2.5)} L${p(-2.5)} Z`;
+};
+function computeWires() {
+  if (!placeOnMap.value || !overlay.value || !root.value) { wires.value = []; return; }
+  const base = root.value.getBoundingClientRect();
+  const box = overlay.value.getBoundingClientRect();
+  const bx0 = box.left - base.left;
+  const by0 = box.top - base.top;
+  const bx1 = bx0 + box.width;
+  const by1 = by0 + box.height;
+  const M = 16;
+  const W = base.width;
+  const H = base.height;
+  const here = new Set(placeView.value.ids);
+  const set = shown.value;
+  // Centre d'un point de la grille, s'il est visible (grille défilante).
+  const dotAt = (id) => {
+    const el = overlay.value.querySelector(`[data-dot="${id}"]`);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.bottom < box.top || r.top > box.bottom || r.right < box.left || r.left > box.right) return null;
+    return L.point(r.left + r.width / 2 - base.left, r.top + r.height / 2 - base.top);
+  };
+  const out = [];
+  const labelled = new Set();
+  const wire = (key, fromId, other, down) => {
+    const s = dotAt(fromId);
+    if (!s) return;
+    const t = props.map.latLngToContainerPoint([other.latitude, other.longitude]);
+    if (t.x >= bx0 && t.x <= bx1 && t.y >= by0 && t.y <= by1) return; // caché sous la grille
+    const onScreen = t.x >= M && t.x <= W - M && t.y >= M && t.y <= H - M;
+    const e = onScreen ? t : exitPoint(s, t, M, M, W - M, H - M);
+    const b = exitPoint(s, e, bx0, by0, bx1, by1); // sortie de la grille
+    const place = shortPlace(other.birth_place);
+    const first = !labelled.has(place);
+    labelled.add(place);
+    // Flèche dans le sens du mouvement : vers l'enfant.
+    const head = down ? arrowHead(e, L.point(e.x + (e.x - b.x), e.y + (e.y - b.y))) : arrowHead(b, s);
+    out.push({
+      key, color: colorOf(down ? byId.value.get(fromId) : other), down, onScreen,
+      d: `M${b.x} ${b.y} L${e.x} ${e.y}`, head, ex: e.x, ey: e.y,
+      label: first ? (place.length > 18 ? `${place.slice(0, 17)}…` : place) : '',
+      lx: e.x + (e.x > W / 2 ? -10 : 10), ly: e.y + (e.y > H / 2 ? -10 : 18), anchor: e.x > W / 2 ? 'end' : 'start',
+    });
+  };
+  for (const id of here) {
+    const p = byId.value.get(id);
+    if (!p) continue;
+    // Parents nés ailleurs : le fil vient de leur lieu.
+    for (const pid of [p.father_id, p.mother_id]) {
+      const parent = pid ? byId.value.get(pid) : null;
+      if (parent && !here.has(parent.id) && set.has(parent.id) && placed(parent)) wire(`${id}-${pid}`, id, parent, false);
+    }
+  }
+  // Enfants nés ailleurs : le fil descend vers leur lieu (vers moi).
+  for (const c of people.value) {
+    if (here.has(c.id) || !set.has(c.id) || !placed(c)) continue;
+    for (const pid of [c.father_id, c.mother_id]) if (pid && here.has(pid)) wire(`${pid}-${c.id}`, pid, c, true);
+  }
+  wires.value = out;
+}
+watch(placeOnMap, (v) => {
+  props.map.getContainer().classList.toggle('ml-origins-dim', v);
+  if (v) placeAnchor(); else wires.value = [];
+});
+watch(placeView, () => placeAnchor());
+watch(pickedId, () => nextTick(computeWires));
+const onMapMove = () => placeAnchor();
+const onMapClick = () => { if (placeOnMap.value) placeView.value = null; };
+const onEsc = (e) => { if (e.key === 'Escape' && placeView.value) placeView.value = null; };
+
 
 // Centrer un lieu dans la partie visible de la carte (au-dessus du panneau).
 function flyToVisible(latlng, zoom) {
