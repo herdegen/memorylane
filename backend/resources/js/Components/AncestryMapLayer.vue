@@ -518,7 +518,6 @@ const GRID_GAP = 26;   // entre deux colonnes
 const GRID_ROW = 66;   // entre deux générations (prénom + année)
 const GRID_LEFT = 62;  // années à gauche
 const GRID_TOP = 40;   // noms en tête
-const GRID_CROSS_MAX = 40; // au-delà, liens entre familles seulement autour du point touché
 const GRID_BAND = 46; // bande du bas : pastilles des descendants nés ailleurs (maillon le plus bas)
 // Prénom usuel, court : « Jean-Baptiste Joseph » → « Jean-Baptiste ».
 const shortFirst = (p) => {
@@ -564,58 +563,84 @@ const placeGrid = computed(() => {
   if (!placeView.value) return null;
   const group = placeView.value.ids.map((id) => byId.value.get(id)).filter(Boolean);
   if (!group.length) return null;
-  const { links } = placeLineages(group);
+  const { trees, alone, links } = placeLineages(group);
   const ids = new Set(group.map((p) => p.id));
-  // Colonnes : un nom de famille chacune, la plus ancienne apparition d'abord.
-  const bySurname = new Map();
-  for (const p of group) {
-    const k = surnameKey(p.surname);
-    if (!bySurname.has(k)) bySurname.set(k, []);
-    bySurname.get(k).push(p);
-  }
-  const firstYear = (list) => Math.min(...list.map((p) => p.birth_year ?? 9999));
-  const surnames = [...bySurname.entries()].sort((a, b) => firstYear(a[1]) - firstYear(b[1]));
-  // Rangées : générations, la plus ancienne en haut.
+  // Rangées : générations, la plus ancienne en haut (communes à tous les arbres).
   const gens = [...new Set(group.map((p) => p.generation))].sort((a, b) => b - a);
   const rowY = new Map(gens.map((g, i) => [g, GRID_TOP + 14 + i * GRID_ROW]));
+  // Ancêtre « côté père » de l'enfant (par le père, même plus haut) ?
+  const fatherSide = (childId, ancId) => {
+    const c = byId.value.get(childId);
+    return !!c?.father_id && ancestorsOf(c.father_id).has(ancId);
+  };
+  // Un arbre par lignée liée dans le lieu (les familles sans lien dans ce lieu
+  // sont des arbres distincts) ; dans un arbre : parents au-dessus de leurs
+  // enfants, le père à gauche, la mère à droite.
+  const layoutOne = (tree) => {
+    const inTree = new Set(tree.map((p) => p.id));
+    const up = links.filter(([c, a]) => inTree.has(c) && inTree.has(a));
+    const x = new Map();
+    let right = 0;
+    const tgens = [...new Set(tree.map((p) => p.generation))].sort((a, b) => a - b); // du plus jeune au plus ancien
+    for (const g of tgens) {
+      const row = tree.filter((p) => p.generation === g).map((p) => {
+        const kids = up.filter(([c, a]) => a === p.id && x.has(c));
+        if (!kids.length) return { p, want: null };
+        const want = kids.reduce((sum, [c]) => {
+          const parents = up.filter(([cc]) => cc === c).length;
+          const off = parents > 1 ? (fatherSide(c, p.id) ? -GRID_COL / 2 : GRID_COL / 2) : 0;
+          return sum + x.get(c) + off;
+        }, 0) / kids.length;
+        return { p, want };
+      });
+      // Sans enfant ici : à la suite, à droite.
+      for (const r of row) if (r.want === null) { r.want = right; right += GRID_COL; }
+      row.sort((a, b) => a.want - b.want);
+      let last = -Infinity;
+      for (const r of row) {
+        const at = Math.max(r.want, last + GRID_COL);
+        x.set(r.p.id, at);
+        last = at;
+        right = Math.max(right, at + GRID_COL);
+      }
+    }
+    const min = Math.min(...x.values());
+    for (const [k, v] of x) x.set(k, v - min);
+    return { x, width: Math.max(...x.values()) };
+  };
+  // Les plus grands arbres d'abord, les personnes seules à la fin.
+  const blocks = [...[...trees].sort((a, b) => b.length - a.length), ...alone.map((p) => [p])];
   const cols = [];
   const at = new Map();
-  let x = GRID_LEFT;
-  for (const [key, list] of surnames) {
-    const perGen = new Map();
-    for (const p of list) {
-      if (!perGen.has(p.generation)) perGen.set(p.generation, []);
-      perGen.get(p.generation).push(p);
-    }
-    const widest = Math.max(...[...perGen.values()].map((v) => v.length));
-    const label = list[0].surname || list[0].name;
-    const width = Math.max(widest * GRID_COL, Math.min(110, label.length * 6.5 + 14));
-    for (const [gen, cell] of perGen) {
-      cell.sort((a, b) => (a.birth_year ?? 9999) - (b.birth_year ?? 9999));
-      cell.forEach((p, i) => at.set(p.id, { x: x + 8 + i * GRID_COL, y: rowY.get(gen) }));
-    }
-    cols.push({ key, label: label.length > 16 ? `${label.slice(0, 15)}…` : label, color: colorOf(list[0]), x: x + 4 });
-    x += width + GRID_GAP;
+  let ox = GRID_LEFT + 8;
+  for (const tree of blocks) {
+    const { x, width } = layoutOne(tree);
+    for (const p of tree) at.set(p.id, { x: ox + x.get(p.id), y: rowY.get(p.generation) });
+    // Titre : les noms de famille de l'arbre (les plus présents d'abord).
+    const counts = new Map();
+    for (const p of tree) counts.set(p.surname || p.name, (counts.get(p.surname || p.name) || 0) + 1);
+    const names = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n);
+    const label = names.slice(0, 3).join(' · ') + (names.length > 3 ? ' …' : '');
+    cols.push({ key: tree[0].id, label, color: dominantColor(tree), x: ox });
+    ox += Math.max(width + GRID_COL, label.length * 7.5 + 24) + GRID_GAP * 2;
   }
   const rows = gens.map((g) => {
     // Année médiane de la génération (la plus ancienne tromperait).
     const ys = group.filter((p) => p.generation === g).map((p) => p.birth_year).filter(Boolean).sort((a, b) => a - b);
     return { gen: g, y: rowY.get(g), label: ys.length ? `≈ ${ys[Math.floor(ys.length / 2)]}` : '' };
   });
+  // Traits en équerre : de l'enfant vers le haut, puis vers son parent.
   const lineLinks = links.map(([c, a]) => {
     const pc = at.get(c);
     const pa = at.get(a);
     if (!pc || !pa) return null;
-    const same = surnameKey(byId.value.get(c)?.surname) === surnameKey(byId.value.get(a)?.surname);
-    const midY = (pc.y + pa.y) / 2;
-    const d = same && pc.x === pa.x
-      ? `M${pc.x} ${pc.y} V${pa.y}`
-      : `M${pc.x} ${pc.y} C${pc.x} ${midY} ${pa.x} ${midY} ${pa.x} ${pa.y}`;
-    return { d, same, c, a, color: colorOf(byId.value.get(a)) };
+    const midY = pa.y + (pc.y - pa.y) * 0.5;
+    const d = pc.x === pa.x ? `M${pc.x} ${pc.y} V${pa.y}` : `M${pc.x} ${pc.y} V${midY} H${pa.x} V${pa.y}`;
+    return { d, same: true, c, a, color: colorOf(byId.value.get(a)) };
   }).filter(Boolean);
   return {
     count: group.length,
-    width: x + 10,
+    width: ox,
     // + une bande en bas pour les pastilles des descendants nés ailleurs.
     height: GRID_TOP + 14 + (gens.length - 1) * GRID_ROW + 30 + GRID_BAND,
     cols,
@@ -623,8 +648,7 @@ const placeGrid = computed(() => {
     links: lineLinks,
     dots: group.map((p) => ({ p, ...at.get(p.id) })),
     outs: outsOf(group, ids, at),
-    // Liens vers les autres familles toujours visibles pour un lieu modeste.
-    showCross: group.length <= GRID_CROSS_MAX,
+    showCross: true,
   };
 });
 

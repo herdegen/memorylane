@@ -3748,7 +3748,7 @@
     "Visible aussi dans les autres familles": "Auch in den anderen Familien sichtbar",
     "L’histoire apparaît dans chaque famille où figure une des personnes de l’histoire. Sinon, elle reste dans la famille où elle a été écrite.": "Die Geschichte erscheint in jeder Familie, zu der eine ihrer Personen gehört. Sonst bleibt sie in der Familie, in der sie geschrieben wurde.",
     ":count lien|:count liens": ":count Verbindung|:count Verbindungen",
-    "Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est et ses liens avec les autres familles.": "Eine Spalte pro Familienname, eine Zeile pro Generation. Tippe auf einen Punkt, um zu sehen, wer es ist und wie er mit anderen Familien verbunden ist.",
+    "Un arbre par famille liée dans ce lieu, une rangée par génération. Touche un point pour voir qui c’est.": "Ein Baum pro an diesem Ort verbundener Familie, eine Zeile pro Generation. Tippe auf einen Punkt, um zu sehen, wer es ist.",
     "Père né à :place": "Vater geboren in :place",
     "Mère née à :place": "Mutter geboren in :place",
     "Père : lieu de naissance inconnu": "Vater: Geburtsort unbekannt",

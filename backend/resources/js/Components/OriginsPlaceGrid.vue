@@ -14,7 +14,7 @@
           · <button type="button" class="text-brand-700 dark:text-brand-300 underline" @click="emit('branch', picked.id)">{{ $t('Voir sa branche') }}</button>
         </template>
       </template>
-      <template v-else>{{ $t('Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est et ses liens avec les autres familles.') }}</template>
+      <template v-else>{{ $t('Un arbre par famille liée dans ce lieu, une rangée par génération. Touche un point pour voir qui c’est.') }}</template>
     </p>
     <div :class="scrollClass" :style="maxHeight ? { maxHeight } : null" class="mt-1 overflow-auto rounded-xl border border-surface-100" @scroll="emit('scrolled')">
       <svg :width="grid.width * scale" :height="grid.height * scale" :viewBox="`0 0 ${grid.width} ${grid.height}`" class="block text-surface-700" role="img" :aria-label="place">
