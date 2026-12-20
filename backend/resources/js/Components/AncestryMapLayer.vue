@@ -568,11 +568,17 @@ const placeGrid = computed(() => {
       });
       for (const r of row) if (r.want === null) { r.want = right; right += TREE_GAP; }
       row.sort((a, b) => a.want - b.want);
+      // Deux voisins qui ont chacun leurs deux parents : écart double, pour que
+      // chaque couple reste groupé au-dessus de son enfant (pas de croisement).
+      const couple = (p) => up.filter(([c]) => c === p.id).length > 1;
       let last = -Infinity;
+      let prev = null;
       for (const r of row) {
-        const at = Math.max(r.want, last + TREE_GAP);
+        const gap = prev && couple(prev) && couple(r.p) ? TREE_GAP * 2 : TREE_GAP;
+        const at = Math.max(r.want, last + gap);
         x.set(r.p.id, at);
         last = at;
+        prev = r.p;
         right = Math.max(right, at + TREE_GAP);
       }
     }
