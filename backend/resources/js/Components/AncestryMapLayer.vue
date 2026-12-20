@@ -38,7 +38,7 @@
         >
           <!-- Repère de carte : un lieu -->
           <svg class="h-3.5 w-3 shrink-0" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0C2.7 0 0 2.6 0 5.9 0 10.3 6 16 6 16s6-5.7 6-10.1C12 2.6 9.3 0 6 0z" :fill="pl.color" /><circle cx="6" cy="5.9" r="2.2" fill="#fff" /></svg>
-          {{ pl.label }}
+          <span v-if="pl.down" aria-hidden="true">↓</span>{{ pl.label }}
           <span aria-hidden="true" class="text-surface-400">→</span>
         </button>
       </div>
@@ -518,8 +518,8 @@ const GRID_GAP = 26;   // entre deux colonnes
 const GRID_ROW = 66;   // entre deux générations (prénom + année)
 const GRID_LEFT = 62;  // années à gauche
 const GRID_TOP = 40;   // noms en tête
-const GRID_CROSS_MAX = 40;
-const GRID_BAND = 46; // bande du bas : pastilles des descendants nés ailleurs // au-delà, liens entre familles seulement autour du point touché
+const GRID_CROSS_MAX = 40; // au-delà, liens entre familles seulement autour du point touché
+const GRID_BAND = 46; // bande du bas : pastilles des descendants nés ailleurs (maillon le plus bas)
 // Prénom usuel, court : « Jean-Baptiste Joseph » → « Jean-Baptiste ».
 const shortFirst = (p) => {
   const f = (p.first_name || p.name || '').trim().split(/\s+/)[0] || '';
@@ -725,23 +725,24 @@ function computeWires() {
       ws.push({ key: `w${id}-${pid}`, color: colorOf(parent), down: false, d: `M${from.x} ${from.y} L${to.x} ${to.y}`, head: arrowHead(to, L.point(to.x + (to.x - from.x), to.y + (to.y - from.y)), 6) });
     }
   }
-  // Descendant né ailleurs : sa pastille dans la bande du bas de la grille
-  // (sous le maillon le plus bas), à l'aplomb de son parent d'ici.
+  // Descendant né ailleurs (l'enfant suivant vers moi) : sa pastille juste
+  // sous la personne, une courte flèche pointillée ; pour le maillon le plus
+  // bas, c'est la bande du bas de la grille.
   const svgEl = overlay.value.querySelector('svg[role="img"]');
-  const scroller = svgEl?.parentElement;
-  const sr = svgEl?.getBoundingClientRect();
-  const vr = scroller?.getBoundingClientRect();
-  const bandY = sr ? (sr.bottom - box.top) / k - (GRID_BAND / 2) * sc : H - 20;
+  const vr = svgEl?.parentElement?.getBoundingClientRect();
   const visibleBottom = vr ? (vr.bottom - box.top) / k : H;
   for (const c of people.value) {
     if (here.has(c.id) || !set.has(c.id) || !placed(c)) continue;
     for (const pid of [c.father_id, c.mother_id]) {
       if (!pid || !here.has(pid)) continue;
       const s = dotAt(pid);
-      if (!s || bandY > visibleBottom - 8) continue; // bande hors de vue (grille défilée)
+      if (!s) continue;
+      const y = s.y + 42 * sc;
+      if (y > visibleBottom - 8) continue; // hors de vue (grille défilée)
       const color = colorOf(byId.value.get(pid));
-      pillOf(`${pid}-${c.id}`, s.x, bandY, c, color);
-      ws.push({ key: `w${pid}-${c.id}`, color, down: true, d: `M${s.x} ${s.y + 10} L${s.x} ${bandY - 13}`, head: arrowHead(L.point(s.x, bandY - 13), L.point(s.x, bandY), 7) });
+      const pill = pillOf(`${pid}-${c.id}`, s.x, y, c, color);
+      pill.down = true;
+      ws.push({ key: `w${pid}-${c.id}`, color, down: true, d: `M${s.x} ${s.y + 10 * sc} L${s.x} ${y - 12}`, head: arrowHead(L.point(s.x, y - 12), L.point(s.x, y), 6) });
     }
   }
   // Pastilles qui se chevauchent : écartées à l'horizontale.
