@@ -62,7 +62,7 @@
             <div class="min-w-0">
               <a :href="`/people/${walkHere.id}`" class="font-semibold text-surface-900 hover:underline">{{ walkHere.name }}</a>
               <span v-if="years(walkHere)" class="text-sm text-surface-500"> ({{ years(walkHere) }})</span>
-              <p class="text-xs text-surface-600">{{ walkHere.birth_place ? $t('Né·e à :place', { place: shortPlace(walkHere.birth_place) }) : $t('Lieu de naissance inconnu') }}</p>
+              <p class="text-xs text-surface-600">{{ walkHere.birth_place ? $t(walkHere.gender === 'F' ? 'Née à :place' : (walkHere.gender === 'M' ? 'Né à :place' : 'Né·e à :place'), { place: shortPlace(walkHere.birth_place) }) : $t('Lieu de naissance inconnu') }}</p>
             </div>
           </div>
           <!-- Ses deux parents : on choisit le fil à suivre -->
