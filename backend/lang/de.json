@@ -3747,5 +3747,8 @@
     ":name · demande envoyée": ":name · Anfrage gesendet",
     "Visible aussi dans les autres familles": "Auch in den anderen Familien sichtbar",
     "L’histoire apparaît dans chaque famille où figure une des personnes de l’histoire. Sinon, elle reste dans la famille où elle a été écrite.": "Die Geschichte erscheint in jeder Familie, zu der eine ihrer Personen gehört. Sonst bleibt sie in der Familie, in der sie geschrieben wurde.",
-    ":count lien|:count liens": ":count Verbindung|:count Verbindungen"
+    ":count lien|:count liens": ":count Verbindung|:count Verbindungen",
+    "Touche un point pour voir qui c’est.": "Tippe auf einen Punkt, um zu sehen, wer es ist.",
+    "Sans lien entre eux": "Nicht miteinander verwandt",
+    "Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est.": "Eine Spalte pro Familienname, eine Zeile pro Generation. Tippe auf einen Punkt, um zu sehen, wer es ist."
 }

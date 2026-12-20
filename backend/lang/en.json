@@ -3743,5 +3743,8 @@
     ":name · demande envoyée": ":name · request sent",
     "Visible aussi dans les autres familles": "Also visible in the other families",
     "L’histoire apparaît dans chaque famille où figure une des personnes de l’histoire. Sinon, elle reste dans la famille où elle a été écrite.": "The story appears in every family that includes one of its people. Otherwise it stays in the family where it was written.",
-    ":count lien|:count liens": ":count link|:count links"
+    ":count lien|:count liens": ":count link|:count links",
+    "Touche un point pour voir qui c’est.": "Tap a dot to see who it is.",
+    "Sans lien entre eux": "Not related to each other",
+    "Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est.": "One column per family name, one row per generation. Tap a dot to see who it is."
 }

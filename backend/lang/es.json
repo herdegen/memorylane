@@ -3747,5 +3747,8 @@
     ":name · demande envoyée": ":name · solicitud enviada",
     "Visible aussi dans les autres familles": "Visible también en las otras familias",
     "L’histoire apparaît dans chaque famille où figure une des personnes de l’histoire. Sinon, elle reste dans la famille où elle a été écrite.": "La historia aparece en cada familia donde figura una de sus personas. Si no, se queda en la familia donde se escribió.",
-    ":count lien|:count liens": ":count vínculo|:count vínculos"
+    ":count lien|:count liens": ":count vínculo|:count vínculos",
+    "Touche un point pour voir qui c’est.": "Toca un punto para ver quién es.",
+    "Sans lien entre eux": "Sin relación entre ellos",
+    "Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est.": "Una columna por apellido, una fila por generación. Toca un punto para ver quién es."
 }

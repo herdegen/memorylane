@@ -4,7 +4,8 @@
     <div class="absolute inset-x-0 bottom-3 md:bottom-5 flex justify-center px-3">
       <div
         ref="card"
-        class="pointer-events-auto w-full max-w-xl rounded-2xl border border-surface-200 bg-white/95 p-3 shadow-warm-lg backdrop-blur dark:bg-surface-50/95"
+        class="pointer-events-auto w-full rounded-2xl border border-surface-200 bg-white/95 p-3 shadow-warm-lg backdrop-blur dark:bg-surface-50/95"
+        :class="placeView ? 'max-w-4xl' : 'max-w-xl'"
         @keydown.esc="emit('close')"
       >
         <div class="flex items-center gap-2">
@@ -34,6 +35,44 @@
             {{ $t('Pas encore de lieu de naissance connu pour toi ou tes ancêtres : complète les lieux de naissance dans l’arbre.') }}
           </p>
           <p v-if="pending" class="mt-1 text-xs text-surface-500">{{ pendingLabel }}</p>
+        </template>
+
+        <!-- Lieu très peuplé : ses ancêtres en grille, une colonne par nom de
+             famille, une rangée par génération (la plus ancienne en haut). -->
+        <template v-else-if="state === 'ready' && placeView && placeGrid">
+          <div class="mt-1 flex items-center gap-2">
+            <p class="min-w-0 flex-1 truncate text-sm font-semibold text-surface-800">
+              📍 {{ placeView.place }} · {{ tc(':count ancêtre|:count ancêtres', placeGrid.count) }}
+            </p>
+            <button type="button" class="shrink-0 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline" @click="placeView = null">{{ $t('Retour') }}</button>
+          </div>
+          <p class="mt-1 min-h-[1.25rem] text-xs text-surface-600">
+            <template v-if="picked">
+              <a :href="`/people/${picked.id}`" class="font-semibold text-surface-900 hover:underline">{{ picked.name }}</a>
+              <span v-if="years(picked)" class="text-surface-500"> ({{ years(picked) }})</span>
+              <template v-if="picked.id !== meId">
+                · <button type="button" class="text-brand-700 dark:text-brand-300 underline" @click="branch = picked.id; placeView = null">{{ $t('Voir sa branche') }}</button>
+              </template>
+            </template>
+            <template v-else>{{ $t('Une colonne par nom de famille, une rangée par génération. Touche un point pour voir qui c’est.') }}</template>
+          </p>
+          <div class="mt-1 max-h-[55vh] overflow-auto rounded-xl border border-surface-100">
+            <svg :width="placeGrid.width" :height="placeGrid.height" class="block text-surface-700" role="img" :aria-label="placeView.place">
+              <!-- Années des générations, à gauche -->
+              <text v-for="r in placeGrid.rows" :key="`r${r.gen}`" :x="6" :y="r.y + 4" font-size="10" fill="currentColor" opacity=".55">{{ r.label }}</text>
+              <!-- Noms de famille, en tête de colonne -->
+              <g v-for="c in placeGrid.cols" :key="`c${c.key}`">
+                <circle :cx="c.x - 2" :cy="14" r="4" :fill="c.color" />
+                <text :x="c.x + 5" :y="18" font-size="10" font-weight="600" fill="currentColor">{{ c.label }}</text>
+              </g>
+              <path v-for="(l, i) in placeGrid.links" :key="`l${i}`" :d="l.d" fill="none" :stroke="l.color" :stroke-width="l.same ? 2 : 1.2" :opacity="l.same ? 0.75 : 0.45" />
+              <g v-for="d in placeGrid.dots" :key="d.p.id" style="cursor:pointer" @click="pickedId = d.p.id">
+                <title>{{ d.p.name }}{{ years(d.p) ? ` (${years(d.p)})` : '' }}</title>
+                <circle :cx="d.x" :cy="d.y" :r="pickedId === d.p.id ? 9 : 7" :fill="colorOf(d.p)" :stroke="pickedId === d.p.id ? '#111827' : '#fff'" stroke-width="2" />
+                <text v-if="d.p.birth_year" :x="d.x" :y="d.y + 17" text-anchor="middle" font-size="8" fill="currentColor" opacity=".6">{{ d.p.birth_year }}</text>
+              </g>
+            </svg>
+          </div>
         </template>
 
         <template v-else-if="state === 'ready' && !collapsed">
@@ -363,6 +402,80 @@ function layoutTree(g) {
 }
 const pos = (p) => offsets.get(p.id) || L.latLng(p.latitude, p.longitude);
 
+// ---- Lieu très peuplé : grille noms de famille × générations ------------
+const placeView = ref(null); // { place, ids }
+const pickedId = ref(null);
+const picked = computed(() => (pickedId.value ? byId.value.get(pickedId.value) : null));
+watch(placeView, () => { pickedId.value = null; });
+// Autre côté, branche ou lignée : la grille du lieu ne correspond plus.
+watch([side, branch, surnameFilter], () => { placeView.value = null; });
+const GRID_COL = 26;   // entre deux personnes d'une même case
+const GRID_GAP = 18;   // entre deux colonnes
+const GRID_ROW = 40;   // entre deux générations
+const GRID_LEFT = 44;  // années à gauche
+const GRID_TOP = 34;   // noms en tête
+const placeGrid = computed(() => {
+  if (!placeView.value) return null;
+  const group = placeView.value.ids.map((id) => byId.value.get(id)).filter(Boolean);
+  if (!group.length) return null;
+  const { links } = placeLineages(group);
+  // Colonnes : un nom de famille chacune, la plus ancienne apparition d'abord.
+  const bySurname = new Map();
+  for (const p of group) {
+    const k = surnameKey(p.surname);
+    if (!bySurname.has(k)) bySurname.set(k, []);
+    bySurname.get(k).push(p);
+  }
+  const firstYear = (list) => Math.min(...list.map((p) => p.birth_year ?? 9999));
+  const surnames = [...bySurname.entries()].sort((a, b) => firstYear(a[1]) - firstYear(b[1]));
+  // Rangées : générations, la plus ancienne en haut.
+  const gens = [...new Set(group.map((p) => p.generation))].sort((a, b) => b - a);
+  const rowY = new Map(gens.map((g, i) => [g, GRID_TOP + 14 + i * GRID_ROW]));
+  const cols = [];
+  const at = new Map();
+  let x = GRID_LEFT;
+  for (const [key, list] of surnames) {
+    const perGen = new Map();
+    for (const p of list) {
+      if (!perGen.has(p.generation)) perGen.set(p.generation, []);
+      perGen.get(p.generation).push(p);
+    }
+    const widest = Math.max(...[...perGen.values()].map((v) => v.length));
+    const label = list[0].surname || list[0].name;
+    const width = Math.max(widest * GRID_COL, Math.min(110, label.length * 6.5 + 14));
+    for (const [gen, cell] of perGen) {
+      cell.sort((a, b) => (a.birth_year ?? 9999) - (b.birth_year ?? 9999));
+      cell.forEach((p, i) => at.set(p.id, { x: x + 8 + i * GRID_COL, y: rowY.get(gen) }));
+    }
+    cols.push({ key, label: label.length > 16 ? `${label.slice(0, 15)}…` : label, color: colorOf(list[0]), x: x + 4 });
+    x += width + GRID_GAP;
+  }
+  const rows = gens.map((g) => {
+    const ys = group.filter((p) => p.generation === g).map((p) => p.birth_year).filter(Boolean);
+    return { gen: g, y: rowY.get(g), label: ys.length ? String(Math.min(...ys)) : '' };
+  });
+  const lineLinks = links.map(([c, a]) => {
+    const pc = at.get(c);
+    const pa = at.get(a);
+    if (!pc || !pa) return null;
+    const same = surnameKey(byId.value.get(c)?.surname) === surnameKey(byId.value.get(a)?.surname);
+    const midY = (pc.y + pa.y) / 2;
+    const d = same && pc.x === pa.x
+      ? `M${pc.x} ${pc.y} V${pa.y}`
+      : `M${pc.x} ${pc.y} C${pc.x} ${midY} ${pa.x} ${midY} ${pa.x} ${pa.y}`;
+    return { d, same, color: colorOf(byId.value.get(a)) };
+  }).filter(Boolean);
+  return {
+    count: group.length,
+    width: x + 10,
+    height: GRID_TOP + 14 + (gens.length - 1) * GRID_ROW + 30,
+    cols,
+    rows,
+    links: lineLinks,
+    dots: group.map((p) => ({ p, ...at.get(p.id) })),
+  };
+});
+
 // Centrer un lieu dans la partie visible de la carte (au-dessus du panneau).
 function flyToVisible(latlng, zoom) {
   const below = (card.value?.offsetHeight || 0) + 24;
@@ -523,8 +636,31 @@ async function draw({ refit = true, animate = refit } = {}) {
     const zoomBtn = isCluster && group.length <= TREE_MAX ? `<button type="button" data-zoom="1" style="margin-top:6px;font-size:12px;font-weight:600;color:#b45309;text-decoration:underline">${escapeHtml(t('Zoomer pour voir chacun'))}</button>` : '';
     const label = escapeHtml(t('Voir sa branche'));
     const rows = group.map((p) => `<li style="margin:2px 0"><a href="/people/${p.id}" class="font-semibold">${escapeHtml(p.name)}</a>${years(p) ? ` <span style="opacity:.7">(${years(p)})</span>` : ''}${p.id === meId.value ? '' : `<br><button type="button" data-branch="${p.id}" style="font-size:12px;color:#b45309;text-decoration:underline">${label}</button>`}</li>`).join('');
-    marker.bindPopup(`<div style="min-width:190px"><div style="font-weight:600;margin-bottom:4px">${escapeHtml(first.birth_place)}${isCluster ? ` · ${escapeHtml(tc(':count ancêtre|:count ancêtres', group.length))}` : ''}</div><ul style="margin:0;padding-left:16px;max-height:220px;overflow-y:auto">${rows}</ul>${zoomBtn}</div>`);
+    const body = isCluster
+      ? `<div data-info style="min-height:18px;font-size:12px;margin-bottom:6px;opacity:.75">${escapeHtml(t('Touche un point pour voir qui c’est.'))}</div><div style="max-height:300px;overflow-y:auto">${placeTreesHtml(group)}</div>`
+      : `<ul style="margin:0;padding-left:16px;max-height:220px;overflow-y:auto">${rows}</ul>`;
+    if (isCluster && group.length > TREE_MAX) {
+      marker.on('click', () => {
+        placeView.value = { place: shortPlace(first.birth_place), ids: group.map((p) => p.id) };
+        collapsed.value = false;
+      });
+      marker.bindTooltip(escapeHtml(`${shortPlace(first.birth_place)} : ${tc(':count ancêtre|:count ancêtres', group.length)}`), { direction: 'top', offset: [0, -6] });
+      continue;
+    }
+    marker.bindPopup(`<div style="min-width:220px;max-width:300px"><div style="font-weight:600;margin-bottom:4px">${escapeHtml(first.birth_place)}${isCluster ? ` · ${escapeHtml(tc(':count ancêtre|:count ancêtres', group.length))}` : ''}</div>${body}${zoomBtn}</div>`, { maxWidth: 320 });
     marker.on('popupopen', (e) => {
+      // Arbres du lieu : toucher un point affiche qui c'est, avec ses liens.
+      const info = e.popup.getElement()?.querySelector('[data-info]');
+      e.popup.getElement()?.querySelectorAll('[data-pick]').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          const p = byId.value.get(dot.dataset.pick);
+          if (!p || !info) return;
+          const branchBtn = p.id === meId.value ? '' : ` · <button type="button" data-branch="${p.id}" style="color:#b45309;text-decoration:underline">${escapeHtml(t('Voir sa branche'))}</button>`;
+          info.style.opacity = '1';
+          info.innerHTML = `<a href="/people/${p.id}" class="font-semibold">${escapeHtml(p.name)}</a>${years(p) ? ` <span style="opacity:.7">(${years(p)})</span>` : ''}${branchBtn}`;
+          info.querySelector('[data-branch]')?.addEventListener('click', () => { branch.value = p.id; props.map.closePopup(); });
+        });
+      });
       e.popup.getElement()?.querySelector('[data-zoom]')?.addEventListener('click', () => {
         props.map.closePopup();
         flyToVisible(L.latLng(first.latitude, first.longitude), SPREAD_ZOOM + 1);
@@ -536,6 +672,94 @@ async function draw({ refit = true, animate = refit } = {}) {
     if (!marker.getTooltip()) marker.bindTooltip(escapeHtml(isCluster ? `${shortPlace(first.birth_place)} : ${tc(':count ancêtre|:count ancêtres', group.length)}` : first.name), { direction: 'top', offset: [0, -6] });
   }
 
+}
+
+// ---- Popup d'un lieu très peuplé : ses lignées en petits arbres ----------
+// Deux personnes nées au même lieu sont dans le même arbre si l'une descend
+// de l'autre (même par des intermédiaires nés ailleurs). Arbres classés par
+// leur plus ancienne naissance ; les personnes sans lien sont à la fin.
+const TREE_COL = 22;
+const TREE_ROW = 30;
+function placeLineages(group) {
+  const inGroup = new Set(group.map((p) => p.id));
+  const root = new Map(group.map((p) => [p.id, p.id]));
+  const find = (id) => { while (root.get(id) !== id) id = root.get(id); return id; };
+  const links = [];
+  for (const p of group) {
+    // Ancêtres les plus proches nés au même lieu, en traversant les autres.
+    const seen = new Set();
+    const walk = (id, depth) => {
+      const q = byId.value.get(id);
+      if (!q || seen.has(id) || depth > 14) return;
+      seen.add(id);
+      if (inGroup.has(id) && id !== p.id) {
+        links.push([p.id, id]);
+        root.set(find(p.id), find(id));
+        return;
+      }
+      for (const parent of [q.father_id, q.mother_id]) if (parent) walk(parent, depth + 1);
+    };
+    for (const parent of [p.father_id, p.mother_id]) if (parent) walk(parent, 1);
+  }
+  const comps = new Map();
+  for (const p of group) {
+    const k = find(p.id);
+    if (!comps.has(k)) comps.set(k, []);
+    comps.get(k).push(p);
+  }
+  const first = (c) => Math.min(...c.map((p) => p.birth_year ?? 9999));
+  const trees = [...comps.values()].filter((c) => c.length > 1).sort((a, b) => first(a) - first(b));
+  const alone = [...comps.values()].filter((c) => c.length === 1).map((c) => c[0])
+    .sort((a, b) => (a.birth_year ?? 9999) - (b.birth_year ?? 9999));
+  return { trees, alone, links };
+}
+
+function placeTreesHtml(group) {
+  const { trees, alone, links } = placeLineages(group);
+  const dot = (p, x, y) => `<g data-pick="${p.id}" style="cursor:pointer"><title>${escapeHtml(`${p.name}${years(p) ? ` (${years(p)})` : ''}`)}</title><circle cx="${x}" cy="${y}" r="7" fill="${colorOf(p)}" stroke="#fff" stroke-width="2"/>${p.birth_year ? `<text x="${x}" y="${y + 17}" text-anchor="middle" font-size="8" fill="currentColor" opacity=".65">${p.birth_year}</text>` : ''}</g>`;
+  const span = (c) => {
+    const ys = c.map((p) => p.birth_year).filter(Boolean);
+    return ys.length ? `${Math.min(...ys)}–${Math.max(...ys)}` : '';
+  };
+  let html = '';
+  for (const tree of trees) {
+    // Rangées par génération (la plus ancienne en haut), parents au-dessus.
+    const gens = [...new Set(tree.map((p) => p.generation))].sort((a, b) => b - a);
+    const x = new Map();
+    const y = new Map();
+    [...gens].reverse().forEach((gen) => {
+      const row = tree.filter((p) => p.generation === gen);
+      const kidX = (p) => {
+        const kids = links.filter(([c, a]) => a === p.id && x.has(c)).map(([c]) => x.get(c));
+        return kids.length ? kids.reduce((s, v) => s + v, 0) / kids.length : Infinity;
+      };
+      row.sort((a, b) => kidX(a) - kidX(b) || (a.birth_year ?? 9999) - (b.birth_year ?? 9999));
+      row.forEach((p, i) => x.set(p.id, (i - (row.length - 1) / 2) * TREE_COL));
+      row.forEach((p) => y.set(p.id, gens.indexOf(gen) * TREE_ROW));
+    });
+    const xs = [...x.values()];
+    const minX = Math.min(...xs) - 14;
+    const w = Math.max(...xs) - minX + 14;
+    const h = (gens.length - 1) * TREE_ROW + 30;
+    const X = (id) => x.get(id) - minX;
+    const Y = (id) => y.get(id) + 10;
+    const ids = new Set(tree.map((p) => p.id));
+    const lines = links.filter(([c, a]) => ids.has(c) && ids.has(a)).map(([c, a]) => {
+      const mid = (Y(c) + Y(a)) / 2;
+      return `<path d="M${X(c)} ${Y(c)} V${mid} H${X(a)} V${Y(a)}" fill="none" stroke="${colorOf(byId.value.get(a))}" stroke-width="1.5" opacity=".6"/>`;
+    }).join('');
+    const top = dominantColor(tree);
+    const name = [...tree].sort((a, b) => b.generation - a.generation)[0];
+    html += `<div style="margin:6px 0 10px"><div style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px"><span style="width:9px;height:9px;border-radius:999px;background:${top};display:inline-block"></span>${escapeHtml(name.surname || name.name)} <span style="font-weight:400;opacity:.7">· ${span(tree)} · ${tree.length}</span></div><div style="overflow-x:auto"><svg width="${w}" height="${h}" style="display:block;margin:4px auto 0;color:inherit">${lines}${tree.map((p) => dot(p, X(p.id), Y(p.id))).join('')}</svg></div></div>`;
+  }
+  if (alone.length) {
+    const perRow = 10;
+    const rowsN = Math.ceil(alone.length / perRow);
+    const w = Math.min(alone.length, perRow) * TREE_COL + 8;
+    const svg = alone.map((p, i) => dot(p, 15 + (i % perRow) * TREE_COL, 10 + Math.floor(i / perRow) * TREE_ROW)).join('');
+    html += `<div style="margin:6px 0"><div style="font-size:12px;font-weight:600">${escapeHtml(t('Sans lien entre eux'))} <span style="font-weight:400;opacity:.7">· ${alone.length}</span></div><div style="overflow-x:auto"><svg width="${w}" height="${rowsN * TREE_ROW + 4}" style="display:block;margin-top:4px;color:inherit">${svg}</svg></div></div>`;
+  }
+  return html;
 }
 
 // « Cocheren, 57800, Moselle… » → « Cocheren ».

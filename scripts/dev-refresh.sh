@@ -35,6 +35,23 @@ echo "SELECT 'CREATE DATABASE memorylane_test' WHERE NOT EXISTS (SELECT FROM pg_
 echo 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp"; CREATE EXTENSION IF NOT EXISTS pg_trgm;' | devsql memorylane_test
 docker exec memorylane_dev_redis redis-cli FLUSHALL >/dev/null
 
+step "Lieux géocodés : cache de la prod recopié (cartes remplies sans attendre)"
+# Seulement les clés « geocode: » du cache (base Redis 1), lues côté prod et
+# écrites côté dev en une passe (protocole Redis brut : valeurs intactes).
+docker exec memorylane_redis redis-cli -n 1 --scan --pattern '*geocode:*' | python3 -c '
+import subprocess, sys
+keys = [k for k in sys.stdin.read().split("\n") if k]
+out = bytearray()
+for i in range(0, len(keys), 200):
+    batch = keys[i:i + 200]
+    vals = subprocess.run(["docker", "exec", "memorylane_redis", "redis-cli", "-n", "1", "--raw", "MGET", *batch], capture_output=True).stdout.split(b"\n")[:len(batch)]
+    for k, v in zip(batch, vals):
+        if v:
+            k = k.encode()
+            out += b"*3\r\n$3\r\nSET\r\n$%d\r\n%s\r\n$%d\r\n%s\r\n" % (len(k), k, len(v), v)
+sys.stdout.buffer.write(out)
+' | docker exec -i memorylane_dev_redis redis-cli -n 1 --pipe | tail -n1
+
 step "Photos : bucket de dev complété (copie côté Scaleway)"
 val() { grep -E "^$1=" "$2" | tail -n1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/'; }
 export RCLONE_CONFIG=/dev/null RCLONE_CONFIG_SCW_TYPE=s3 RCLONE_CONFIG_SCW_PROVIDER=Scaleway
