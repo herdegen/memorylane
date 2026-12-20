@@ -3752,5 +3752,12 @@
     "Père né à :place": "Padre nacido en :place",
     "Mère née à :place": "Madre nacida en :place",
     "Père : lieu de naissance inconnu": "Padre: lugar de nacimiento desconocido",
-    "Mère : lieu de naissance inconnu": "Madre: lugar de nacimiento desconocido"
+    "Mère : lieu de naissance inconnu": "Madre: lugar de nacimiento desconocido",
+    "Remonter le fil": "Seguir el hilo",
+    "Revenir": "Volver atrás",
+    "Toi": "Tú",
+    "Lieu inconnu": "Lugar desconocido",
+    "Inconnu·e": "Desconocido/a",
+    "Le fil s’arrête ici : pas d’ancêtre connu au-delà.": "El hilo se detiene aquí: no hay antepasados conocidos más allá.",
+    "Remonter le fil, de parent en parent": "Seguir el hilo, de padre en padre"
 }

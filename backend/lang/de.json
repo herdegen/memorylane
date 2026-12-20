@@ -3752,5 +3752,12 @@
     "Père né à :place": "Vater geboren in :place",
     "Mère née à :place": "Mutter geboren in :place",
     "Père : lieu de naissance inconnu": "Vater: Geburtsort unbekannt",
-    "Mère : lieu de naissance inconnu": "Mutter: Geburtsort unbekannt"
+    "Mère : lieu de naissance inconnu": "Mutter: Geburtsort unbekannt",
+    "Remonter le fil": "Dem Faden folgen",
+    "Revenir": "Zurück",
+    "Toi": "Du",
+    "Lieu inconnu": "Ort unbekannt",
+    "Inconnu·e": "Unbekannt",
+    "Le fil s’arrête ici : pas d’ancêtre connu au-delà.": "Der Faden endet hier: keine bekannten Vorfahren darüber hinaus.",
+    "Remonter le fil, de parent en parent": "Dem Faden folgen, von Elternteil zu Elternteil"
 }

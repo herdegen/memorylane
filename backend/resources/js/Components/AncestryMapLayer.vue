@@ -37,6 +37,59 @@
           <p v-if="pending" class="mt-1 text-xs text-surface-500">{{ pendingLabel }}</p>
         </template>
 
+        <!-- « Remonter le fil » : de moi, de parent en parent, au choix -->
+        <template v-else-if="state === 'ready' && walk">
+          <div class="mt-1 flex items-center gap-2">
+            <p class="min-w-0 flex-1 text-sm font-semibold text-surface-800">🧭 {{ $t('Remonter le fil') }}</p>
+            <button v-if="walk.length > 1" type="button" class="shrink-0 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline" @click="walk = walk.slice(0, -1)">{{ $t('Revenir') }}</button>
+            <button type="button" class="shrink-0 text-xs font-semibold text-surface-500 hover:underline" @click="walk = null">{{ $t('Quitter') }}</button>
+          </div>
+          <!-- Fil d'Ariane : revenir à n'importe quelle étape -->
+          <div class="mt-2 flex flex-wrap items-center gap-1 text-xs">
+            <template v-for="(id, i) in walk" :key="id">
+              <span v-if="i" class="text-surface-400" aria-hidden="true">→</span>
+              <button
+                type="button"
+                class="rounded-full border px-2 py-0.5"
+                :class="i === walk.length - 1 ? 'border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-200 font-semibold' : 'border-surface-200 text-surface-700 hover:bg-surface-100'"
+                @click="walk = walk.slice(0, i + 1)"
+              >{{ i === 0 ? $t('Toi') : (byId.get(id)?.first_name || byId.get(id)?.name) }}</button>
+            </template>
+          </div>
+          <!-- La personne du moment -->
+          <div v-if="walkHere" class="mt-3 flex items-center gap-3">
+            <span class="h-4 w-4 shrink-0 rounded-full" :style="{ backgroundColor: colorOf(walkHere) }" aria-hidden="true"></span>
+            <div class="min-w-0">
+              <a :href="`/people/${walkHere.id}`" class="font-semibold text-surface-900 hover:underline">{{ walkHere.name }}</a>
+              <span v-if="years(walkHere)" class="text-sm text-surface-500"> ({{ years(walkHere) }})</span>
+              <p class="text-xs text-surface-600">{{ walkHere.birth_place ? $t('Né·e à :place', { place: shortPlace(walkHere.birth_place) }) : $t('Lieu de naissance inconnu') }}</p>
+            </div>
+          </div>
+          <!-- Ses deux parents : on choisit le fil à suivre -->
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <button
+              v-for="opt in walkParents"
+              :key="opt.key"
+              type="button"
+              :disabled="!opt.person"
+              class="rounded-xl border px-3 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+              :class="opt.person ? 'border-surface-300 hover:border-brand-400 hover:bg-brand-50 dark:hover:bg-brand-500/10' : 'border-dashed border-surface-300'"
+              @click="opt.person && (walk = [...walk, opt.person.id])"
+            >
+              <span class="block text-[11px] font-semibold uppercase tracking-wide text-surface-500">{{ opt.label }}</span>
+              <template v-if="opt.person">
+                <span class="mt-0.5 flex items-center gap-1.5 font-semibold text-surface-900">
+                  <span class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ backgroundColor: colorOf(opt.person) }" aria-hidden="true"></span>
+                  <span class="truncate">{{ opt.person.first_name || opt.person.name }}<span v-if="opt.person.birth_year" class="font-normal text-surface-500"> · {{ opt.person.birth_year }}</span></span>
+                </span>
+                <span class="block truncate text-xs text-surface-600">{{ opt.person.birth_place ? shortPlace(opt.person.birth_place) : $t('Lieu inconnu') }}</span>
+              </template>
+              <span v-else class="mt-0.5 block text-sm text-surface-500">{{ $t('Inconnu·e') }}</span>
+            </button>
+          </div>
+          <p v-if="walkHere && !walkParents.some((o) => o.person)" class="mt-2 text-xs text-surface-500">{{ $t('Le fil s’arrête ici : pas d’ancêtre connu au-delà.') }}</p>
+        </template>
+
         <!-- Lieu très peuplé : ses ancêtres en grille, une colonne par nom de
              famille, une rangée par génération (la plus ancienne en haut). -->
         <template v-else-if="state === 'ready' && placeView && placeGrid">
@@ -97,6 +150,13 @@
         </template>
 
         <template v-else-if="state === 'ready' && !collapsed">
+          <!-- Remonter le fil, de parent en parent (plus lisible sur téléphone) -->
+          <button
+            v-if="me"
+            type="button"
+            class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-brand-300 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-100 dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-brand-200"
+            @click="startWalk"
+          >🧭 {{ $t('Remonter le fil, de parent en parent') }}</button>
           <!-- Côté : tout, ou seulement les ancêtres de mon père / de ma mère -->
           <div class="mt-2 inline-flex rounded-full border border-surface-200 p-0.5 text-sm" role="radiogroup" :aria-label="$t('Côté')">
             <button
@@ -423,6 +483,32 @@ function layoutTree(g) {
 }
 const pos = (p) => offsets.get(p.id) || L.latLng(p.latitude, p.longitude);
 
+// ---- « Remonter le fil » : de moi, de parent en parent -------------------
+const walk = ref(null); // ids, de moi jusqu'à la personne du moment
+const walkHere = computed(() => (walk.value ? byId.value.get(walk.value[walk.value.length - 1]) : null));
+const walkParents = computed(() => {
+  const p = walkHere.value;
+  if (!p) return [];
+  return [
+    { key: 'f', label: t('Père'), person: p.father_id ? byId.value.get(p.father_id) || null : null },
+    { key: 'm', label: t('Mère'), person: p.mother_id ? byId.value.get(p.mother_id) || null : null },
+  ];
+});
+function startWalk() {
+  branch.value = null;
+  surnameFilter.value = null;
+  placeView.value = null;
+  walk.value = [meId.value];
+}
+watch(walk, (v, old) => {
+  if (state.value !== 'ready') return;
+  draw({ refit: false, animate: false });
+  // La carte suit : le lieu de la personne du moment (sinon on reste où l'on est).
+  const here = walkHere.value;
+  if (here && placed(here)) flyToVisible(L.latLng(here.latitude, here.longitude), Math.max(Math.min(props.map.getZoom(), 10), 8));
+  if (!v && old) draw();
+});
+
 // ---- Lieu très peuplé : grille noms de famille × générations ------------
 const placeView = ref(null); // { place, ids }
 const pickedId = ref(null);
@@ -557,6 +643,8 @@ function focusOn(p) {
 
 // Fiches montrées : tout, une branche, ou une lignée (un nom de famille, et moi).
 const shown = computed(() => {
+  // Remonter le fil : seulement le chemin parcouru.
+  if (walk.value) return new Set(walk.value);
   // Branche : le chemin de moi jusqu'à l'ancêtre, puis toute son ascendance.
   if (branch.value) return new Set([...pathTo(branch.value), ...ancestorsOf(branch.value)]);
   if (surnameFilter.value) {
@@ -651,7 +739,7 @@ async function draw({ refit = true, animate = refit } = {}) {
       dashArray: dashed ? '5 7' : null,
       lineCap: 'round',
       // Branche choisie : un léger flux glisse vers moi le long du fil.
-      className: branch.value && !dashed ? 'ml-origins-flow' : '',
+      className: (branch.value || walk.value) && !dashed ? 'ml-origins-flow' : '',
     })
       .bindTooltip(escapeHtml(n > 1
         ? `${shortPlace(child.birth_place)} → ${shortPlace(parent.birth_place)} : ${tc(':count lien|:count liens', n)}`
@@ -927,6 +1015,8 @@ watch(side, (v) => {
 });
 watch([branch, surnameFilter], () => {
   if (branch.value) surnameFilter.value = null;
+  // Une branche ou une lignée choisie remplace le fil en cours.
+  if (branch.value || surnameFilter.value) walk.value = null;
   emit('update:branch', branch.value);
   if (state.value === 'ready') draw();
 });

@@ -3748,5 +3748,12 @@
     "Père né à :place": "Father born in :place",
     "Mère née à :place": "Mother born in :place",
     "Père : lieu de naissance inconnu": "Father: birthplace unknown",
-    "Mère : lieu de naissance inconnu": "Mother: birthplace unknown"
+    "Mère : lieu de naissance inconnu": "Mother: birthplace unknown",
+    "Remonter le fil": "Follow the thread",
+    "Revenir": "Go back",
+    "Toi": "You",
+    "Lieu inconnu": "Unknown place",
+    "Inconnu·e": "Unknown",
+    "Le fil s’arrête ici : pas d’ancêtre connu au-delà.": "The thread stops here: no known ancestor beyond.",
+    "Remonter le fil, de parent en parent": "Follow the thread, parent by parent"
 }
