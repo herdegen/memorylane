@@ -62,7 +62,7 @@
           <div class="mt-1 flex items-center gap-2">
             <p class="min-w-0 flex-1 text-sm font-semibold text-surface-800">🧭 {{ $t('Remonter le fil') }}</p>
             <button v-if="walk.length > 1" type="button" class="shrink-0 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline" @click="walk = walk.slice(0, -1)">{{ $t('Revenir') }}</button>
-            <button type="button" class="shrink-0 text-xs font-semibold text-surface-500 hover:underline" @click="walk = null">{{ $t('Quitter') }}</button>
+            <button v-if="!narrow" type="button" class="shrink-0 text-xs font-semibold text-surface-500 hover:underline" @click="walk = null">{{ $t('Quitter') }}</button>
           </div>
           <!-- Fil d'Ariane : revenir à n'importe quelle étape -->
           <div class="mt-2 flex flex-wrap items-center gap-1 text-xs">
@@ -124,7 +124,7 @@
         <template v-else-if="state === 'ready' && !collapsed">
           <!-- Remonter le fil, de parent en parent (plus lisible sur téléphone) -->
           <button
-            v-if="me"
+            v-if="me && !narrow"
             type="button"
             class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-brand-300 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-100 dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-brand-200"
             @click="startWalk"
