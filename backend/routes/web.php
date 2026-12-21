@@ -518,6 +518,7 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::put('/{story}', 'update')->name('update');
         Route::delete('/{story}', 'destroy')->name('destroy');
         Route::post('/{story}/notes', 'storeNote')->middleware('throttle:30,1')->name('notes.store');
+        Route::post('/{story}/read', 'markRead')->middleware('throttle:60,1')->name('read');
     });
     Route::delete('/story-notes/{note}', [\App\Http\Controllers\StoryController::class, 'destroyNote'])->name('stories.notes.destroy');
     // Questions de recherche : « Je sais quelque chose » (fiche, accueil)

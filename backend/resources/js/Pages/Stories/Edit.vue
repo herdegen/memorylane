@@ -53,6 +53,13 @@
             {{ $t('Histoire douloureuse') }}
           </label>
         </div>
+        <label class="flex items-start gap-2 text-sm text-surface-700">
+          <input id="story-uncertain" v-model="form.uncertain" type="checkbox" class="mt-0.5 rounded border-surface-300 text-brand-600 focus:ring-brand-500" />
+          <span>
+            {{ $t('Contient des hypothèses non prouvées') }}
+            <span class="block text-xs text-surface-500">{{ $t('Un badge « En partie non prouvée » prévient le lecteur ; dites dans le texte ce qui reste à vérifier.') }}</span>
+          </span>
+        </label>
         <label v-if="multiFamily" class="flex items-start gap-2 text-sm text-surface-700">
           <input id="story-share-families" v-model="form.share_with_families" type="checkbox" class="mt-0.5 rounded border-surface-300 text-brand-600 focus:ring-brand-500" />
           <span>
@@ -284,6 +291,7 @@ const form = useForm({
   credits: props.story.credits || '',
   sensitive: !!props.story.sensitive,
   share_with_families: !!props.story.share_with_families,
+  uncertain: !!props.story.uncertain,
   disagreements: props.story.disagreements || '',
   album_id: props.story.album_id || null,
   people: (props.story.people || []).map((p) => ({ ...p, role: p.role || '' })),

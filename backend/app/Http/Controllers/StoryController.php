@@ -45,9 +45,27 @@ class StoryController extends Controller
 
         $covers = $this->accessibleMedia($user, $stories->map(fn (Story $s) => $s->mediaIds()[0] ?? null)->filter()->all());
         $this->preparePaths($user, $stories->map(fn (Story $s) => $s->mainPerson())->filter());
+        // Rangement par grand-parent ; lues ou non (par compte).
+        ['sections' => $sections, 'sectionOf' => $sectionOf] = app(\App\Services\StoryShelf::class)->arrange($user, $stories);
+        $read = DB::table('story_reads')->where('user_id', $user->id)->pluck('story_id')->flip();
+
+        $cards = $stories->map(fn (Story $s) => $this->cardPayload($s, $user, $covers) + [
+            'section' => $sectionOf[$s->id] ?? 'others',
+            'read' => isset($read[$s->id]),
+            'uncertain' => (bool) $s->uncertain,
+            'minutes' => $this->readingMinutes($s),
+            'questions_count' => $s->questions()->count(),
+            'years' => $this->years($s),
+            'mine' => $s->user_id === $user->id,
+            // Pour la recherche : les personnes de l'histoire.
+            'names' => $s->people->pluck('name')->implode(' · '),
+        ])->values();
 
         return Inertia::render('Stories/Index', [
-            'stories' => $stories->map(fn (Story $s) => $this->cardPayload($s, $user, $covers))->all(),
+            'stories' => $cards->all(),
+            'sections' => $sections,
+            // À lire ensuite : la plus proche, publiée, pas encore lue.
+            'next' => $cards->first(fn ($c) => $c['published'] && ! $c['read'])['id'] ?? null,
         ]);
     }
 
@@ -141,6 +159,7 @@ class StoryController extends Controller
                 'kind' => 'memory',
                 'credits' => '',
                 'sensitive' => false,
+                'uncertain' => false,
                 'share_with_families' => false,
                 'disagreements' => '',
                 'album_id' => $album?->id,
@@ -182,6 +201,7 @@ class StoryController extends Controller
             'story' => [
                 ...$this->basePayload($story),
                 'share_with_families' => $story->share_with_families,
+                'uncertain' => (bool) $story->uncertain,
                 'disagreements' => $story->disagreements ?? '',
                 'album_id' => $story->album_id,
                 'published' => $story->published_at !== null,
@@ -347,6 +367,7 @@ class StoryController extends Controller
             'kind' => ['required', Rule::in(Story::KINDS)],
             'credits' => 'nullable|string|max:255',
             'sensitive' => 'boolean',
+            'uncertain' => 'boolean',
             'share_with_families' => 'boolean',
             'disagreements' => 'nullable|string|max:5000',
             'album_id' => 'nullable|uuid',
@@ -404,6 +425,7 @@ class StoryController extends Controller
             'kind' => $data['kind'],
             'credits' => self::clean($data['credits'] ?? null),
             'sensitive' => (bool) ($data['sensitive'] ?? false),
+            'uncertain' => (bool) ($data['uncertain'] ?? false),
             'share_with_families' => (bool) ($data['share_with_families'] ?? false),
             'disagreements' => self::clean($data['disagreements'] ?? null),
             'album_id' => $data['album_id'] ?? $story?->album_id,
@@ -591,6 +613,23 @@ class StoryController extends Controller
         }
 
         return $years->min() === $years->max() ? (string) $years->min() : $years->min().' – '.$years->max();
+    }
+
+    /** Première et dernière années des chapitres, pour la frise et les filtres d'époque. */
+    private function years(Story $story): ?array
+    {
+        $years = $story->chapters->flatMap(fn ($c) => preg_match_all('/\b(1[0-9]{3}|20[0-9]{2})\b/', (string) $c->when_label, $m) ? $m[1] : [])->map(fn ($y) => (int) $y);
+
+        return $years->isEmpty() ? null : [$years->min(), $years->max()];
+    }
+
+    /** Arrivé en bas de l'histoire : elle est lue (pour ce compte). */
+    public function markRead(Request $request, Story $story)
+    {
+        abort_unless($story->isVisibleTo($request->user()), 404);
+        DB::table('story_reads')->updateOrInsert(['user_id' => $request->user()->id, 'story_id' => $story->id], ['read_at' => now()]);
+
+        return response()->noContent();
     }
 
     private function readingMinutes(Story $story): int

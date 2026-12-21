@@ -18,13 +18,14 @@ class Story extends Model
     public const KINDS = ['documented', 'memory', 'legend'];
 
     protected $fillable = [
-        'user_id', 'household_id', 'share_with_families', 'title', 'summary', 'kind', 'credits', 'album_id', 'sensitive', 'disagreements', 'published_at',
+        'user_id', 'household_id', 'share_with_families', 'title', 'summary', 'kind', 'credits', 'album_id', 'sensitive', 'uncertain', 'disagreements', 'published_at',
     ];
 
     protected function casts(): array
     {
         return [
             'sensitive' => 'boolean',
+            'uncertain' => 'boolean',
             'share_with_families' => 'boolean',
             'published_at' => 'datetime',
         ];

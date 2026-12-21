@@ -116,12 +116,15 @@
       <p class="pt-10 text-sm text-surface-500">
         {{ $t('Raconté par :name', { name: story.author || '' }) }}
       </p>
+      <!-- Arrivé ici : l'histoire est lue (marqueur sur la page Histoires). -->
+      <div ref="endMark" aria-hidden="true" class="h-px"></div>
     </article>
   </AppLayout>
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, onMounted, onBeforeUnmount } from 'vue';
+import axios from 'axios';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
@@ -145,4 +148,19 @@ const answering = ref(null);
 const openAnswer = (id) => { answering.value = id; };
 const reload = () => router.reload({ only: ['story'] });
 const hasDoubts = computed(() => props.story.disagreements.length > 0 || props.story.questions.length > 0);
+
+// ---- Lue jusqu'en bas ---------------------------------------------------------
+const endMark = ref(null);
+let observer = null;
+onMounted(() => {
+  if (!props.story.published || !('IntersectionObserver' in window) || !endMark.value) return;
+  observer = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    observer?.disconnect();
+    observer = null;
+    axios.post(`/stories/${props.story.id}/read`).catch(() => {});
+  });
+  observer.observe(endMark.value);
+});
+onBeforeUnmount(() => observer?.disconnect());
 </script>
