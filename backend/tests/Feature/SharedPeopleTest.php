@@ -277,6 +277,21 @@ class SharedPeopleTest extends TestCase
         $this->actingAs($this->alice)->putJson("/life-events/{$own->id}", $payload)->assertOk();
     }
 
+    public function test_photos_et_album_d_un_moment_saisi_par_une_autre_famille(): void
+    {
+        $event = LifeEvent::create(['person_id' => $this->p['marthe']->id, 'user_id' => $this->alice->id,
+            'type' => 'residence', 'title' => 'Metz', 'event_date' => '1920-01-01']);
+        $photo = \App\Models\Media::factory()->photo()->create(['user_id' => $this->bea->id]);
+        $album = \App\Models\Album::factory()->create(['user_id' => $this->bea->id]);
+
+        // Ranger des photos ou lier un album, c'est modifier le moment : refusé.
+        $this->actingAs($this->bea)->postJson('/moments/media', ['media_ids' => [$photo->id], 'life_event_id' => $event->id])->assertForbidden();
+        $this->actingAs($this->bea)->postJson("/media/{$photo->id}/moments", ['life_event_id' => $event->id])->assertForbidden();
+        $this->actingAs($this->bea)->putJson("/life-events/{$event->id}/album", ['album_id' => $album->id])->assertForbidden();
+        $this->assertSame(0, $event->photos()->count());
+        $this->assertNull($event->fresh()->album_id);
+    }
+
     public function test_pastille_et_lettre_du_dimanche(): void
     {
         $this->actingAs($this->bea)->putJson("/people/{$this->p['marthe']->id}", $this->form($this->p['marthe'], ['birth_place' => 'Nancy', 'death_place' => 'Vichy']));

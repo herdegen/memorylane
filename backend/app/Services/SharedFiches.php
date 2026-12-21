@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Household;
+use App\Models\LifeEvent;
 use App\Models\Person;
 use App\Models\PersonChange;
 use App\Models\PersonProposal;
@@ -140,6 +141,21 @@ class SharedFiches
         $referent = $this->referent($person);
 
         return $referent !== null && in_array($referent->id, $user->familyCircleIds(), true);
+    }
+
+    /**
+     * Moment d'une fiche commune : il se modifie (photos, documents, album
+     * compris) par son auteur ou par la famille référente de la fiche.
+     */
+    public function authorizeEventEdit(User $user, LifeEvent $event): void
+    {
+        $person = $event->person;
+        if ($event->user_id === $user->id || ! $person || ! $this->isShared($person) || $this->isReferentMember($user, $person)) {
+            return;
+        }
+        abort(403, __('Fiche commune : ce moment a été saisi par une autre famille, seule :family peut le modifier.', [
+            'family' => $this->referent($person)?->name ?? __('la famille référente'),
+        ]));
     }
 
     /** La famille du compte pour cette fiche (sa famille courante d'abord). */

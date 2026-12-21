@@ -47,6 +47,8 @@ class AlbumRemoveMediaTest extends TestCase
         $ownerMedia = Media::factory()->photo()->create(['user_id' => $this->owner->id]);
         $otherMedia = Media::factory()->photo()->create(['user_id' => $this->other->id]);
         $album->media()->attach([$ownerMedia->id, $otherMedia->id]);
+        // Il voit l'album (on ne retire rien d'un album qu'on ne voit pas).
+        \App\Models\AlbumAccess::create(['album_id' => $album->id, 'user_id' => $this->other->id, 'granted_by' => $this->owner->id]);
 
         // L'autre compte tente de retirer les deux : seul le sien part.
         $this->actingAs($this->other)

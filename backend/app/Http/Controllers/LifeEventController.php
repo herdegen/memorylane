@@ -79,6 +79,11 @@ class LifeEventController extends Controller
             && ! Media::accessibleBy($request->user())->whereKey($lifeEvent->media_id)->exists()) {
             unset($data['media_id']);
         }
+        // Idem pour l'album lié : un album que l'éditeur ne voit pas reste lié.
+        if ($lifeEvent->album_id && empty($data['album_id'])
+            && ! Album::accessibleBy($request->user())->whereKey($lifeEvent->album_id)->exists()) {
+            unset($data['album_id']);
+        }
 
         $before = ['date' => $lifeEvent->event_date?->format('Y-m-d'), 'place' => $lifeEvent->place];
         DB::transaction(function () use ($data, $photos, $lifeEvent, $spouseId, $before) {
@@ -88,6 +93,33 @@ class LifeEventController extends Controller
         });
 
         return response()->json(['message' => __('Moment mis à jour'), 'event' => $lifeEvent->fresh()]);
+    }
+
+    /**
+     * « Rattacher l'album à un moment » (page d'un album) : l'album devient la
+     * galerie du moment. Mêmes règles que modifier le moment ; l'album doit
+     * être visible du compte. Un album déjà lié que le compte ne voit pas
+     * n'est pas remplacé.
+     */
+    public function linkAlbum(Request $request, LifeEvent $lifeEvent)
+    {
+        $user = $request->user();
+        abort_unless($lifeEvent->person?->isVisibleTo($user), 404);
+        $this->authorizeManage($lifeEvent->person);
+        $this->authorizeSharedEvent($user, $lifeEvent);
+
+        $data = $request->validate(['album_id' => 'required|uuid']);
+        $album = Album::accessibleBy($user)->find($data['album_id']);
+        abort_unless($album !== null, 404);
+
+        if ($lifeEvent->album_id && $lifeEvent->album_id !== $album->id
+            && ! Album::accessibleBy($user)->whereKey($lifeEvent->album_id)->exists()) {
+            abort(422, __('Ce moment est déjà lié à un autre album.'));
+        }
+
+        $lifeEvent->update(['album_id' => $album->id]);
+
+        return response()->json(['message' => __('Album rattaché à « :moment ».', ['moment' => $lifeEvent->title])]);
     }
 
     public function destroy(LifeEvent $lifeEvent)
@@ -149,14 +181,7 @@ class LifeEventController extends Controller
      */
     private function authorizeSharedEvent(\App\Models\User $user, LifeEvent $lifeEvent): void
     {
-        $shared = app(\App\Services\SharedFiches::class);
-        $person = $lifeEvent->person;
-        if ($lifeEvent->user_id === $user->id || ! $shared->isShared($person) || $shared->isReferentMember($user, $person)) {
-            return;
-        }
-        abort(403, __('Fiche commune : ce moment a été saisi par une autre famille, seule :family peut le modifier.', [
-            'family' => $shared->referent($person)?->name ?? __('la famille référente'),
-        ]));
+        app(\App\Services\SharedFiches::class)->authorizeEventEdit($user, $lifeEvent);
     }
 
     private function validated(Request $request): array

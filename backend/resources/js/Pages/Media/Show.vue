@@ -1,21 +1,54 @@
 <template>
   <Head :title="media.title || media.original_name" />
   <AppLayout>
-    <div class="py-3 sm:py-12">
+    <div class="py-3 sm:py-12" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Retour : vers la page d'où l'on vient (fiche personne, album,
-             galerie…), repli « Mes photos » en accès direct -->
-        <div class="mb-3 sm:mb-6">
+             galerie…), repli « Mes photos » en accès direct. Ouvert depuis un
+             album : précédent / suivant dans l'album, sans le quitter. -->
+        <div class="mb-3 sm:mb-6 flex items-center gap-3">
           <a
             :href="back.href"
-            class="inline-flex items-center text-sm text-surface-600 hover:text-surface-900 transition"
+            class="inline-flex items-center text-sm text-surface-600 hover:text-surface-900 transition min-w-0"
             @click.prevent="goBack"
           >
-            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-4 h-4 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
             </svg>
-            {{ back.label }}
+            <span class="truncate">{{ back.label }}</span>
           </a>
+          <nav
+            v-if="albumNav"
+            class="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0"
+            :aria-label="$t('Dans l’album :name', { name: albumNav.album.name })"
+          >
+            <span class="hidden md:inline max-w-[16rem] truncate text-sm text-surface-500">📁 {{ albumNav.album.name }}</span>
+            <component
+              :is="albumNav.prev ? Link : 'span'"
+              :href="albumNav.prev ? albumNavHref(albumNav.prev) : undefined"
+              :replace="albumNav.prev ? true : undefined"
+              class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-surface-300 bg-white text-surface-700 transition"
+              :class="albumNav.prev ? 'hover:bg-surface-50 hover:text-brand-700 dark:hover:text-brand-300' : 'opacity-40'"
+              :title="$t('Précédent dans l’album')"
+              :aria-label="$t('Précédent dans l’album')"
+              :aria-disabled="albumNav.prev ? undefined : 'true'"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+            </component>
+            <span class="min-w-[3.5rem] text-center text-sm font-semibold tabular-nums text-surface-700" aria-live="polite">{{ albumNav.position }} / {{ albumNav.total }}</span>
+            <component
+              :is="albumNav.next ? Link : 'span'"
+              :href="albumNav.next ? albumNavHref(albumNav.next) : undefined"
+              :replace="albumNav.next ? true : undefined"
+              class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-surface-300 bg-white text-surface-700 transition"
+              :class="albumNav.next ? 'hover:bg-surface-50 hover:text-brand-700 dark:hover:text-brand-300' : 'opacity-40'"
+              :title="$t('Suivant dans l’album')"
+              :aria-label="$t('Suivant dans l’album')"
+              :aria-disabled="albumNav.next ? undefined : 'true'"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+            </component>
+          </nav>
         </div>
 
         <!-- Ajouté à MA fiche par quelqu'un : à valider -->
@@ -463,7 +496,7 @@
               </div>
               <ul v-if="moments.length" class="space-y-1.5">
                 <li v-for="m in moments" :key="m.id">
-                  <Link :href="`/people/${m.person.id}`" class="flex items-baseline gap-2 text-sm hover:underline">
+                  <Link :href="momentUrl(m.person.id, m.moment)" class="flex items-baseline gap-2 text-sm hover:underline">
                     <span class="text-surface-900 font-medium">« {{ m.title }} »</span>
                     <span class="text-surface-500">— {{ m.person.name }}{{ m.date ? ', ' + formatDate(m.date) : '' }}</span>
                   </Link>
@@ -525,6 +558,38 @@
             </div>
           </div>
         </div>
+
+        <!-- Bas de page (après un long document) : passer au précédent /
+             suivant de l'album sans remonter. -->
+        <nav v-if="albumNav && (albumNav.prev || albumNav.next)" class="mt-6 grid grid-cols-2 gap-3" :aria-label="$t('Dans l’album :name', { name: albumNav.album.name })">
+          <Link
+            v-if="albumNav.prev"
+            :href="albumNavHref(albumNav.prev)"
+            replace
+            class="flex items-center gap-3 min-w-0 rounded-xl border border-surface-200 bg-white p-3 hover:border-brand-400 transition"
+          >
+            <svg class="w-5 h-5 shrink-0 text-surface-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+            <img v-if="albumNav.prev.thumbnail_url" :src="albumNav.prev.thumbnail_url" alt="" class="hidden sm:block w-12 h-12 rounded-md object-cover bg-surface-100 shrink-0" loading="lazy" @error="$event.target.style.display = 'none'" />
+            <span class="min-w-0">
+              <span class="block text-xs text-surface-500">{{ $t('Précédent') }}</span>
+              <span class="block text-sm font-semibold text-surface-900 truncate">{{ albumNav.prev.title }}</span>
+            </span>
+          </Link>
+          <span v-else></span>
+          <Link
+            v-if="albumNav.next"
+            :href="albumNavHref(albumNav.next)"
+            replace
+            class="flex items-center justify-end gap-3 min-w-0 rounded-xl border border-surface-200 bg-white p-3 text-right hover:border-brand-400 transition"
+          >
+            <span class="min-w-0">
+              <span class="block text-xs text-surface-500">{{ $t('Suivant') }}</span>
+              <span class="block text-sm font-semibold text-surface-900 truncate">{{ albumNav.next.title }}</span>
+            </span>
+            <img v-if="albumNav.next.thumbnail_url" :src="albumNav.next.thumbnail_url" alt="" class="hidden sm:block w-12 h-12 rounded-md object-cover bg-surface-100 shrink-0" loading="lazy" @error="$event.target.style.display = 'none'" />
+            <svg class="w-5 h-5 shrink-0 text-surface-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+          </Link>
+        </nav>
       </div>
     </div>
     <AddToMomentModal
@@ -557,10 +622,11 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick, defineAsyncComponent, watch, onUnmounted } from 'vue';
+import { ref, computed, nextTick, defineAsyncComponent, watch, onMounted, onUnmounted } from 'vue';
 import { Head, router, Link, usePage } from '@inertiajs/vue3';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import AddToMomentModal from '@/Components/AddToMomentModal.vue';
+import { momentUrl } from '@/utils/momentLink';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import TagInput from '@/Components/TagInput.vue';
 import PersonInput from '@/Components/PersonInput.vue';
@@ -582,7 +648,7 @@ import { useToast } from '@/Composables/useToast';
 import { useConfirm } from '@/Composables/useConfirm';
 import { apiError } from '@/utils/apiError';
 import { formatFileSize, formatDuration, formatDate } from '@/utils/format';
-import { backTarget } from '@/utils/navigation';
+import { backTarget, previousUrl } from '@/utils/navigation';
 import { conversionUrl, displayUrl, webVideoUrl, thumbnailUrl as smallThumbUrl } from '@/utils/media';
 import axios from 'axios';
 import { t } from '@/i18n';
@@ -598,21 +664,16 @@ const VideoClipEditor = defineAsyncComponent(() => import('@/Components/VideoCli
 const toast = useToast();
 const { confirm } = useConfirm();
 
-// Bouton « Retour » : page précédente dans l'app (history.back() restaure
-// le scroll de la galerie), sinon la galerie « Mes photos ».
-const back = backTarget('/media', t('Retour à mes photos'));
-const goBack = () => {
-  if (back.useHistory && window.history.length > 1) {
-    window.history.back();
-  } else {
-    router.visit(back.href);
-  }
-};
-
 const props = defineProps({
   media: {
     type: Object,
     required: true,
+  },
+  // Ouvert depuis un album (?album=…) : { album: { id, name }, position,
+  // total, prev, next } — prev/next : { id, type, title, thumbnail_url } ou null.
+  albumNav: {
+    type: Object,
+    default: null,
   },
   // Partages avec une branche de l'arbre : [{ id, person: { id, name }, include_spouses }]
   branchShares: {
@@ -669,6 +730,93 @@ const props = defineProps({
   },
 });
 
+// ---- Feuilleter l'album (précédent / suivant) -----------------------------
+// Chaque pas REMPLACE l'entrée d'historique : « Retour » (ou le retour du
+// navigateur) ramène à l'album, pas au média d'avant.
+const albumNavHref = (item) => `/media/${item.id}?album=${props.albumNav.album.id}`;
+const goToAlbumItem = (item) => {
+  if (item) router.visit(albumNavHref(item), { replace: true });
+};
+
+// Arrivé de la page de l'album (directement ou de média en média) : le
+// retour arrière du navigateur y ramène, scroll compris. Sinon on y va.
+const ALBUM_BACK_KEY = 'ml:nav:album-back';
+const cameFromAlbum = (() => {
+  if (!props.albumNav) return false;
+  const albumHref = `/albums/${props.albumNav.album.id}`;
+  try {
+    const prev = previousUrl() || '';
+    if (prev === albumHref || prev.startsWith(`${albumHref}?`) || prev.startsWith(`${albumHref}#`)) {
+      window.sessionStorage.setItem(ALBUM_BACK_KEY, albumHref);
+      return true;
+    }
+    if (prev.startsWith('/media/') && window.sessionStorage.getItem(ALBUM_BACK_KEY) === albumHref) return true;
+    window.sessionStorage.removeItem(ALBUM_BACK_KEY);
+  } catch {
+    // sessionStorage indisponible : on retournera à l'album par un lien.
+  }
+  return false;
+})();
+
+// Bouton « Retour » : page précédente dans l'app (history.back() restaure
+// le scroll de la galerie), sinon la galerie « Mes photos ».
+const back = props.albumNav
+  ? { href: `/albums/${props.albumNav.album.id}`, label: t("Retour à l'album"), useHistory: cameFromAlbum }
+  : backTarget('/media', t('Retour à mes photos'));
+const goBack = () => {
+  if (back.useHistory && window.history.length > 1) {
+    window.history.back();
+  } else {
+    router.visit(back.href);
+  }
+};
+
+// Clavier : ← / → (sauf en saisie, dans le lecteur vidéo ou une fenêtre ouverte).
+const isTyping = (el) => !!el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+const onAlbumKeydown = (e) => {
+  if (!props.albumNav || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (isTyping(e.target) || isTyping(document.activeElement)) return;
+  if (e.target?.closest?.('.plyr, video, [role="slider"]')) return;
+  if (viewingOriginal.value || document.querySelector('.pswp--open, [role="dialog"]')) return;
+  const item = e.key === 'ArrowLeft' ? props.albumNav.prev : props.albumNav.next;
+  if (item) {
+    e.preventDefault();
+    goToAlbumItem(item);
+  }
+};
+onMounted(() => window.addEventListener('keydown', onAlbumKeydown));
+onUnmounted(() => window.removeEventListener('keydown', onAlbumKeydown));
+
+// Téléphone : glisser vers la gauche / la droite. Pas quand le geste sert à
+// autre chose : champ de saisie, lecteur vidéo, zone qui défile de côté (page
+// de document agrandie, frise…), page zoomée, dessin d'un visage.
+const swipeBlockedAt = (el) => {
+  for (let n = el; n && n !== document.body; n = n.parentElement) {
+    if (n.matches?.('input, textarea, select, video, [contenteditable="true"], .plyr, [data-no-swipe]')) return true;
+    if (n.scrollWidth > n.clientWidth + 1 && ['auto', 'scroll'].includes(getComputedStyle(n).overflowX)) return true;
+  }
+  return false;
+};
+let touchStart = null;
+const onTouchStart = (e) => {
+  touchStart = props.albumNav && e.touches.length === 1 && !addingFace.value
+    ? { x: e.touches[0].clientX, y: e.touches[0].clientY, at: Date.now(), target: e.target }
+    : null;
+};
+const onTouchEnd = (e) => {
+  const start = touchStart;
+  touchStart = null;
+  const end = e.changedTouches?.[0];
+  if (!start || !end) return;
+  const dx = end.clientX - start.x;
+  const dy = end.clientY - start.y;
+  if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - start.at > 800) return;
+  if ((window.visualViewport?.scale ?? 1) > 1.01 || window.getSelection?.()?.toString()) return;
+  if (swipeBlockedAt(start.target)) return;
+  goToAlbumItem(dx < 0 ? props.albumNav.next : props.albumNav.prev);
+};
+
 // Personnes identifiées (mises à jour par PersonInput) pour « Sur les fiches ».
 const mediaPeople = ref([...(props.media.people || [])]);
 
@@ -699,10 +847,13 @@ const openFaceFromViewer = (face) => {
 const isOwner = computed(() => props.media.user_id === usePage().props.auth?.user?.id);
 const isAdmin = computed(() => usePage().props.auth?.user?.role === 'admin');
 // « En faire un moment » : tout membre (pas un invité temporaire).
-// « Ajouter à un moment » : quand des personnes sont identifiées sur le média.
+// « Ajouter à un moment » : tout membre qui peut compléter la frise (les
+// personnes identifiées sont proposées d'emblée, les autres se cherchent).
 const showAddToMoment = ref(false);
-const canAddToMoment = computed(() => !!usePage().props.auth?.user && (mediaPeople.value || []).some((p) => !p.restricted)
-  && (props.media.type === 'photo' || props.media.type === 'document'));
+const canAddToMoment = computed(() => {
+  const u = usePage().props.auth?.user;
+  return !!u && !u.is_guest && !u.simple_mode && (props.media.type === 'photo' || props.media.type === 'document');
+});
 
 const canMakeMoment = computed(() => {
   const u = usePage().props.auth?.user;

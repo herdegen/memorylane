@@ -48,6 +48,18 @@ export const storyWindow = (ev) => {
  * l'événement — sauf celles déjà « prises » par un autre moment (sinon un
  * moment étalé sur deux ans rejouerait les photos de tous ses voisins).
  */
+// Image d'un média dans le récit : un PDF n'est montré que par l'aperçu de
+// sa première page (son fichier, lui, n'est pas une image).
+export function storyImage(m) {
+  if (!m) return null;
+  return m.type === 'document' ? (m.medium_url || m.thumbnail_url || null) : (m.medium_url || m.url || null);
+}
+// En grand (zoom) : l'original d'une photo, l'aperçu d'un PDF.
+export function storyZoom(m) {
+  if (!m) return null;
+  return m.type === 'document' ? (m.medium_url || null) : (m.url || null);
+}
+
 export function buildStoryEvents(items) {
   const events = (items || [])
     .filter((i) => i.kind !== 'photo')
@@ -65,9 +77,9 @@ export function buildStoryEvents(items) {
   return events.map((ev) => {
     const burst = [];
     const push = (m) => {
-      const src = m?.medium_url || m?.url;
+      const src = storyImage(m);
       if (src && burst.length < BURST_MAX && !burst.some((b) => b.src === src)) {
-        burst.push({ src, full: m.url || src, title: m.title || '' });
+        burst.push({ src, full: storyZoom(m) || src, title: m.title || '' });
       }
     };
     push(ev.media);

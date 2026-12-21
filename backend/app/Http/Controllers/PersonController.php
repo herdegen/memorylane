@@ -868,6 +868,9 @@ class PersonController extends Controller
         return [
             'id' => $media->id,
             'type' => $media->type,
+            // Document (PDF, scan d'acte…) : la frise le montre comme tel et
+            // ouvre sa page plutôt que l'image.
+            'is_document' => $media->type === 'document' || (bool) $media->is_document,
             'original_name' => $media->original_name,
             'title' => $media->title,
             'taken_at' => optional($media->taken_at)->toIso8601String(),

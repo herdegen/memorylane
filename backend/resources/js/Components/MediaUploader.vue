@@ -168,7 +168,7 @@
             >
               <option :value="null" disabled>{{ $t('Choisir un album…') }}</option>
               <option v-for="album in ownedAlbums" :key="album.id" :value="album.id">
-                {{ album.name }} ({{ album.media_count }})
+                {{ album.name }} ({{ album.media_count }})<template v-if="albumOwnerFirstName(album)"> · {{ $t('album de :name', { name: albumOwnerFirstName(album) }) }}</template>
               </option>
             </select>
             <p v-if="albumMode === 'existing' && !loadingAlbums && ownedAlbums.length === 0" class="mt-2 text-xs text-surface-500">
@@ -245,7 +245,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import axios from 'axios';
-import { fetchOwnedAlbums, createAlbumWithMedia, addMediaToAlbum } from '@/utils/albums';
+import { fetchTargetAlbums, albumOwnerFirstName, createAlbumWithMedia, addMediaToAlbum } from '@/utils/albums';
 import { useCircle } from '@/Composables/useCircle';
 import { useConfirm } from '@/Composables/useConfirm';
 import { apiError } from '@/utils/apiError';
@@ -312,7 +312,7 @@ onMounted(async () => {
   if (props.targetAlbumId) return;
   loadingAlbums.value = true;
   try {
-    ownedAlbums.value = await fetchOwnedAlbums({ circleId: currentCircle.value?.id });
+    ownedAlbums.value = await fetchTargetAlbums({ circleId: currentCircle.value?.id });
   } catch (e) {
     console.error('Chargement des albums impossible :', e);
   } finally {

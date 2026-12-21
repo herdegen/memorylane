@@ -71,6 +71,7 @@ class Album extends Model
             'is_smart' => 'boolean',
             'smart_rules' => 'array',
             'share_with_tagged' => 'boolean',
+            'open_to_contributions' => 'boolean',
             'date' => 'date:Y-m-d',
             'content_updated_at' => 'datetime',
         ];
@@ -120,9 +121,11 @@ class Album extends Model
         // d'upload). Le champ pivot `order` (réordonnancement manuel) est
         // conservé mais n'est plus le tri par défaut.
         return $this->belongsToMany(Media::class, 'album_media')
-            ->withPivot('order', 'pin_order', 'added_by_rules')
+            ->withPivot('order', 'pin_order', 'added_by_rules', 'added_by')
             ->withTimestamps()
-            ->orderByRaw('album_media.pin_order IS NULL, album_media.pin_order, COALESCE(media.taken_at, media.uploaded_at) ASC');
+            // media.id départage les ex æquo (lot importé à la même seconde) :
+            // l'ordre reste stable d'une page à l'autre (album, précédent/suivant).
+            ->orderByRaw('album_media.pin_order IS NULL, album_media.pin_order, COALESCE(media.taken_at, media.uploaded_at) ASC, media.id ASC');
     }
 
     /**
@@ -291,6 +294,35 @@ class Album extends Model
         }
 
         return $query;
+    }
+
+    /**
+     * Albums où l'utilisateur peut verser un import (Drive, Photos) : les
+     * siens, puis ceux d'autres membres ouverts aux contributions qu'il voit
+     * (libellés « album de Marie »). Un import n'apporte que ses propres
+     * photos : la règle de contribution est respectée.
+     *
+     * @return list<array{id: string, name: string}>
+     */
+    public static function importTargetsFor(User $user): array
+    {
+        $own = static::where('user_id', $user->id)->orderBy('name')->get(['id', 'name'])
+            ->map(fn ($a) => ['id' => $a->id, 'name' => $a->name]);
+        if ($user->isGuest()) {
+            return $own->all();
+        }
+        $open = static::accessibleBy($user)
+            ->where('open_to_contributions', true)
+            ->where('albums.user_id', '!=', $user->id)
+            ->with('user:id,name')
+            ->orderBy('name')
+            ->get(['albums.id', 'albums.name', 'albums.user_id'])
+            ->map(fn ($a) => [
+                'id' => $a->id,
+                'name' => $a->name.' — '.__('album de :name', ['name' => strtok((string) $a->user?->name, ' ') ?: '?']),
+            ]);
+
+        return $own->concat($open)->values()->all();
     }
 
     public function scopeAccessibleBy($query, ?User $user)
