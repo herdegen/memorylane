@@ -108,6 +108,8 @@
             </button>
           </div>
           <p v-if="walkHere && !walkParents.some((o) => o.person)" class="mt-2 text-xs text-surface-500">{{ $t('Le fil s’arrête ici : pas d’ancêtre connu au-delà.') }}</p>
+          <!-- Retour à l'affichage complet (tous les ancêtres, réglages) -->
+          <button v-if="narrow" type="button" class="mt-3 w-full h-10 rounded-xl border border-surface-300 text-sm font-semibold text-surface-700 hover:bg-surface-100" @click="seeAll">{{ $t('Tout voir') }}</button>
         </template>
 
         <!-- Lieu très peuplé : ses ancêtres en grille, une colonne par nom de
@@ -124,13 +126,11 @@
         <template v-else-if="state === 'ready' && !collapsed">
           <!-- Remonter le fil, de parent en parent (plus lisible sur téléphone) -->
           <button
-            v-if="me && !narrow"
+            v-if="me"
             type="button"
             class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-brand-300 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-100 dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-brand-200"
             @click="startWalk"
           >🧭 {{ $t('Remonter le fil, de parent en parent') }}</button>
-          <!-- Téléphone : seulement le fil (ni réglages, ni légende) -->
-          <template v-if="!narrow">
           <!-- Côté : tout, ou seulement les ancêtres de mon père / de ma mère -->
           <div class="mt-2 inline-flex rounded-full border border-surface-200 p-0.5 text-sm" role="radiogroup" :aria-label="$t('Côté')">
             <button
@@ -191,7 +191,6 @@
             <template v-if="missingCount">{{ tc(':count ancêtre sans lieu de naissance connu (pas sur la carte).|:count ancêtres sans lieu de naissance connu (pas sur la carte).', missingCount) }}</template>
             <template v-if="pending">{{ missingCount ? ' ' : '' }}{{ pendingLabel }}</template>
           </p>
-          </template>
         </template>
       </div>
     </div>
@@ -471,6 +470,10 @@ const walkParents = computed(() => {
     { key: 'm', label: t('Mère'), person: p.mother_id ? byId.value.get(p.mother_id) || null : null },
   ];
 });
+// Tout voir : on quitte le fil ; la carte se recadre sur toute l'ascendance.
+function seeAll() {
+  walk.value = null;
+}
 function startWalk() {
   branch.value = null;
   surnameFilter.value = null;
