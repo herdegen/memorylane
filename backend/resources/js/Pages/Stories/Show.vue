@@ -65,9 +65,11 @@
             <cite v-if="b.cite" class="block mt-1.5 not-italic text-sm text-surface-500">{{ tr.text(b.cite) }}</cite>
           </blockquote>
           <figure v-else-if="b.type === 'media' && b.media" class="rounded-2xl bg-surface-100 p-3 flex flex-col gap-2">
-            <Link :href="`/media/${b.media.id}`" class="block">
+            <!-- Visionneuse : on passe d'un document de l'histoire au suivant
+                 sans revenir à la lecture (le « i » ouvre la fiche). -->
+            <a :href="`/media/${b.media.id}`" class="block cursor-zoom-in" @click.prevent="openMedia(b.media)">
               <img :src="b.media.url" :alt="b.caption || b.media.title || ''" class="mx-auto max-h-[480px] w-auto rounded-md" loading="lazy" />
-            </Link>
+            </a>
             <figcaption class="flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm text-surface-500">
               <span class="font-semibold text-surface-800">{{ tr.text(b.caption || b.media.title) }}</span>
               <button v-if="b.media.transcription" type="button" class="font-semibold text-brand-700 hover:underline" @click="toggle(b.media.id)">
@@ -130,6 +132,7 @@ import StoryNoteList from '@/Components/Stories/StoryNoteList.vue';
 import { storyKindLabel as kindLabel } from '@/utils/stories';
 import TranslateButton from '@/Components/TranslateButton.vue';
 import { useContentTranslation } from '@/Composables/useContentTranslation';
+import { usePhotoSwipe } from '@/Composables/usePhotoSwipe';
 
 const props = defineProps({
   story: { type: Object, required: true },
@@ -144,5 +147,30 @@ const toggle = (id) => { openTranscripts[id] = !openTranscripts[id]; };
 const answering = ref(null);
 const openAnswer = (id) => { answering.value = id; };
 const reload = () => router.reload({ only: ['story'] });
+
+// Médias de l'histoire, dans l'ordre de lecture (une fois chacun) : la
+// visionneuse les enchaîne. Un document s'y montre par son aperçu (page 1 d'un
+// PDF) ; sans aperçu (ou vidéo), le clic ouvre sa fiche comme avant.
+const storyMedia = computed(() => {
+  const seen = new Set();
+  const list = [];
+  for (const c of props.story.chapters) {
+    for (const b of c.blocks || []) {
+      const m = b.type === 'media' ? b.media : null;
+      if (!m || seen.has(m.id)) continue;
+      seen.add(m.id);
+      const viewable = (m.type === 'photo' || m.type === 'document') && m.preview && m.width && m.height;
+      list.push({ ...m, type: viewable ? 'photo' : m.type, title: tr.text(b.caption || m.title) || '' });
+    }
+  }
+  return list;
+});
+const { open: openLightbox } = usePhotoSwipe(() => storyMedia.value, {
+  watchSource: () => storyMedia.value,
+  detailLink: true,
+});
+const openMedia = (media) => {
+  if (!openLightbox(media)) router.visit(`/media/${media.id}`);
+};
 const hasDoubts = computed(() => props.story.disagreements.length > 0 || props.story.questions.length > 0);
 </script>

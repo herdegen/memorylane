@@ -560,7 +560,12 @@ class StoryController extends Controller
             ?? GenealogyService::distantRelationLabel($path, Person::whereIn('id', $path['ids'])->get()->keyBy('id')->all());
     }
 
-    /** [id => {id, url, thumb, title, description, transcription, date}] des médias visibles. */
+    /**
+     * [id => {id, url, thumb, title, description, transcription, width, height, preview}]
+     * des médias visibles. width/height : dimensions de l'image `url` (la
+     * visionneuse de la page de lecture en a besoin) ; preview : une image
+     * existe (un PDF sans aperçu n'en a pas, `url` est alors le fichier).
+     */
     private function accessibleMedia(User $user, array $ids): array
     {
         if ($ids === []) {
@@ -568,15 +573,23 @@ class StoryController extends Controller
         }
 
         return Media::accessibleBy($user)->whereIn('id', $ids)->with('conversions')->get()
-            ->mapWithKeys(fn (Media $m) => [$m->id => [
-                'id' => $m->id,
-                'type' => $m->type,
-                'url' => $this->mediaService->thumbnailUrl($m, ['large', 'medium']),
-                'thumb' => $this->mediaService->thumbnailUrl($m, ['small', 'thumbnail']),
-                'title' => $m->title,
-                'description' => $m->description,
-                'transcription' => $m->transcription,
-            ]])->all();
+            ->mapWithKeys(function (Media $m) {
+                $large = $m->conversions->firstWhere('conversion_name', 'large')
+                    ?? $m->conversions->firstWhere('conversion_name', 'medium');
+
+                return [$m->id => [
+                    'id' => $m->id,
+                    'type' => $m->type,
+                    'url' => $this->mediaService->thumbnailUrl($m, ['large', 'medium']),
+                    'thumb' => $this->mediaService->thumbnailUrl($m, ['small', 'thumbnail']),
+                    'width' => $large?->width ?? ($m->type === 'photo' ? $m->width : null),
+                    'height' => $large?->height ?? ($m->type === 'photo' ? $m->height : null),
+                    'preview' => $large !== null || $m->type === 'photo',
+                    'title' => $m->title,
+                    'description' => $m->description,
+                    'transcription' => $m->transcription,
+                ]];
+            })->all();
     }
 
     /** « 1890 – 1922 » d'après les repères des chapitres (années citées). */

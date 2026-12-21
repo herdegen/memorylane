@@ -22,6 +22,8 @@ import { t } from '@/i18n';
  *     modification) et un « i » (fiche) qui ferment la visionneuse et ouvrent
  *     /media/{id} — pour les surfaces où la page média existe (pas l'album
  *     partagé anonyme).
+ *   - detailQuery : () => ({ … }) paramètres ajoutés à l'adresse de la fiche
+ *     (album : `{ album: id }`, la fiche propose alors précédent / suivant).
  *
  * Mobile (< 768 px) : aucune marge autour de l'image (elle occupe tout
  * l'écran), pas de légende ni de bouton zoom — voir `.pswp` dans app.css
@@ -92,10 +94,15 @@ export function usePhotoSwipe(getMedia, options = {}) {
   };
 
   // `edit` : la fiche s'ouvre directement en modification (bouton crayon).
+  // `options.detailQuery` : paramètres ajoutés à l'adresse de la fiche (ex.
+  // { album } : la fiche garde le fil de l'album, précédent / suivant).
   const openDetail = (mediaId, { edit = false } = {}) => {
     if (!mediaId) return;
     lightbox?.pswp?.close();
-    router.visit(`/media/${mediaId}${edit ? '?edit=1' : ''}`);
+    const query = new URLSearchParams(options.detailQuery?.() || {});
+    if (edit) query.set('edit', '1');
+    const qs = query.toString();
+    router.visit(`/media/${mediaId}${qs ? `?${qs}` : ''}`);
   };
 
   // ---- Slides vidéo : contenu personnalisé ---------------------------------
