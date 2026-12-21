@@ -35,6 +35,44 @@ class AlbumPolicy
     }
 
     /**
+     * Contribuer à l'album : y ajouter SES photos et documents (jamais ceux
+     * d'un autre, cf. AlbumController::addMedia), y envoyer de nouveaux
+     * fichiers, et situer sur la carte les éléments qui n'ont pas encore de
+     * lieu. Le propriétaire, toujours ; les autres, si l'album est ouvert aux
+     * contributions et qu'ils le voient. Le reste (nom, couverture, « à la
+     * une », partage…) reste au propriétaire (update / manageMedia).
+     */
+    public function contribute(User $user, Album $album): bool
+    {
+        if ($album->user_id === $user->id) {
+            return true;
+        }
+
+        return $album->open_to_contributions
+            && ! $user->isGuest()
+            && $album->isAccessibleBy($user);
+    }
+
+    /**
+     * Retirer des éléments de l'album : le propriétaire retire tout ; un
+     * autre compte qui voit l'album ne retire que ce qu'il y a ajouté (ou ses
+     * propres photos) — tri élément par élément dans AlbumController::removeMedia.
+     */
+    public function removeItems(User $user, Album $album): bool
+    {
+        return $album->user_id === $user->id
+            || (! $user->isGuest() && $album->isAccessibleBy($user));
+    }
+
+    /**
+     * Ouvrir ou fermer l'album aux contributions : propriétaire uniquement.
+     */
+    public function manageContributions(User $user, Album $album): bool
+    {
+        return $album->user_id === $user->id;
+    }
+
+    /**
      * Basculer l'album en public : propriétaire uniquement.
      */
     public function setPublic(User $user, Album $album): bool

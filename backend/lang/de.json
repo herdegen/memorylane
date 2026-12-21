@@ -3827,5 +3827,18 @@
     "Rattacher à un moment": "Mit einem Moment verknüpfen",
     "Sur la frise :": "Auf der Zeitleiste:",
     "Rattacher l’album à un moment": "Album mit einem Moment verknüpfen",
-    "Seules les photos et les documents vont dans un moment.": "Nur Fotos und Dokumente gehören in einen Moment."
+    "Seules les photos et les documents vont dans un moment.": "Nur Fotos und Dokumente gehören in einen Moment.",
+    "Vous ne pouvez ajouter que vos propres photos et documents.": "Du kannst nur deine eigenen Fotos und Dokumente hinzufügen.",
+    "Lieu ajouté à :count élément qui n’en avait pas.|Lieu ajouté à :count éléments qui n’en avaient pas.": "Ort zu :count Element ohne Ort hinzugefügt.|Ort zu :count Elementen ohne Ort hinzugefügt.",
+    "Tous les éléments de l’album ont déjà un lieu.": "Alle Elemente des Albums haben bereits einen Ort.",
+    "Tous ceux qui voient l’album peuvent maintenant y ajouter leurs photos et documents.": "Alle, die das Album sehen, können jetzt ihre Fotos und Dokumente hinzufügen.",
+    "Vous seul pouvez maintenant ajouter des photos à cet album.": "Jetzt kannst nur du Fotos zu diesem Album hinzufügen.",
+    ":name a ajouté un élément à votre album.|:name a ajouté :count éléments à votre album.": ":name hat ein Element zu deinem Album hinzugefügt.|:name hat :count Elemente zu deinem Album hinzugefügt.",
+    "album de :name": "Album von :name",
+    "Contributions": "Beiträge",
+    "Tous ceux qui voient cet album peuvent y ajouter des photos et documents": "Alle, die dieses Album sehen, können Fotos und Dokumente hinzufügen",
+    "Chacun n’ajoute que ses propres photos et ne retire que ce qu’il a ajouté. Le nom, la couverture et le partage restent à vous.": "Jeder fügt nur eigene Fotos hinzu und entfernt nur, was er selbst hinzugefügt hat. Name, Titelbild und Freigabe bleiben bei dir.",
+    "Cliquez sur la carte pour situer l’élément de l’album qui n’a pas encore de lieu. Les lieux déjà posés ne changent pas.|Cliquez sur la carte pour situer les :count éléments de l’album qui n’ont pas encore de lieu. Les lieux déjà posés ne changent pas.": "Klicke auf die Karte, um das Element des Albums ohne Ort zu verorten. Bereits gesetzte Orte bleiben unverändert.|Klicke auf die Karte, um die :count Elemente des Albums ohne Ort zu verorten. Bereits gesetzte Orte bleiben unverändert.",
+    "Situer ces éléments": "Diese Elemente verorten",
+    "Seuls les éléments que vous avez ajoutés sont retirés.": "Nur die Elemente, die du hinzugefügt hast, werden entfernt."
 }

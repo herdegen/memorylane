@@ -186,7 +186,7 @@ class ImportTakeoutArchive implements ShouldQueue
             $order = $album->media()->max('album_media.order') ?? 0;
             $attach = [];
             foreach ($mediaIds as $id) {
-                $attach[$id] = ['order' => ++$order];
+                $attach[$id] = ['order' => ++$order, 'added_by' => $this->userId];
             }
             $album->media()->syncWithoutDetaching($attach);
             app(\App\Services\AlbumDating::class)->syncMedia(array_keys($attach));

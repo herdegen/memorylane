@@ -82,7 +82,7 @@ trait ImportsDownloadedMedia
             $album = Album::find($this->albumId);
             if ($album) {
                 $nextOrder = ($album->media()->max('album_media.order') ?? 0) + 1;
-                $album->media()->syncWithoutDetaching([$media->id => ['order' => $nextOrder]]);
+                $album->media()->syncWithoutDetaching([$media->id => ['order' => $nextOrder, 'added_by' => $this->userId]]);
                 app(\App\Services\AlbumDating::class)->syncMedia([$media->id]);
 
                 // Première photo de l'album → devient la couverture par défaut.

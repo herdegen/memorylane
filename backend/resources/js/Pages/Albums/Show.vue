@@ -91,8 +91,9 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
           </svg>
         </button>
-        <!-- Menu : toujours là pour le propriétaire (un album vide se modifie et se supprime aussi). -->
-        <div v-if="isOwner || hasMedia" class="relative" ref="actionsMenuRef">
+        <!-- Menu : toujours là pour le propriétaire (un album vide se modifie et se supprime aussi)
+             et pour qui peut y contribuer (album ouvert aux contributions). -->
+        <div v-if="isOwner || canContribute || hasMedia" class="relative" ref="actionsMenuRef">
           <button
             @click="showActionsMenu = !showActionsMenu"
             class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-snow/90 backdrop-blur text-ink shadow-warm-md hover:bg-snow transition"
@@ -104,7 +105,7 @@
             </svg>
           </button>
           <div v-show="showActionsMenu" class="dropdown top-full w-56">
-            <button v-if="isOwner" @click="openFromMenu(() => showAddMediaModal = true)" class="dropdown-item w-full text-left flex items-center gap-2.5">
+            <button v-if="canContribute" @click="openFromMenu(() => showAddMediaModal = true)" class="dropdown-item w-full text-left flex items-center gap-2.5">
               <svg class="w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
               {{ $t('Ajouter des médias') }}
             </button>
@@ -128,7 +129,8 @@
               <svg class="w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 12h16M8 8v8M16 8v8" /><circle cx="8" cy="12" r="1.5" fill="currentColor" /><circle cx="16" cy="12" r="1.5" fill="currentColor" /></svg>
               {{ $t('Rattacher à un moment') }}
             </button>
-            <button v-if="isOwner" @click="openFromMenu(() => showGeolocateModal = true)" class="dropdown-item w-full text-left flex items-center gap-2.5">
+            <button v-if="canGeolocate" @click="openFromMenu(() => showGeolocateModal = true)" class="dropdown-item w-full text-left flex items-center gap-2.5">
+
               <svg class="w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
               {{ $t('Géolocaliser') }}
             </button>
@@ -476,7 +478,7 @@
         <h3 class="mt-4 text-lg font-medium text-surface-900">{{ $t('Aucun média') }}</h3>
         <p class="mt-2 text-surface-500">{{ $t('Ajoutez des photos et vidéos à cet album.') }}</p>
         <button
-          v-if="isOwner"
+          v-if="canContribute"
           @click="showAddMediaModal = true"
           class="mt-6 inline-flex items-center px-4 py-2 text-sm font-medium text-brand-600 bg-brand-50 dark:bg-brand-500/10 rounded-lg hover:bg-brand-100 dark:hover:bg-brand-500/20"
         >
@@ -538,8 +540,10 @@
     <GeolocatePickerModal
       v-if="showGeolocateModal"
       :title="$t('Géolocaliser « :name »', { name: album.name })"
-      :description="$t('Cliquez sur la carte pour situer toutes les photos de cet album. Pratique quand la localisation d\'origine a été perdue à l\'import.')"
-      :apply-label="$t('Appliquer à l\'album')"
+      :description="isOwner
+        ? $t('Cliquez sur la carte pour situer toutes les photos de cet album. Pratique quand la localisation d\'origine a été perdue à l\'import.')
+        : $tc('Cliquez sur la carte pour situer l’élément de l’album qui n’a pas encore de lieu. Les lieux déjà posés ne changent pas.|Cliquez sur la carte pour situer les :count éléments de l’album qui n’ont pas encore de lieu. Les lieux déjà posés ne changent pas.', album.unlocated_count || 0)"
+      :apply-label="isOwner ? $t('Appliquer à l\'album') : $t('Situer ces éléments')"
       :saving="geolocating"
       :error-message="geolocateError"
       @close="showGeolocateModal = false"
@@ -780,8 +784,9 @@ const applyAlbumGeolocation = async ({ latitude, longitude }) => {
   geolocating.value = true;
   geolocateError.value = null;
   try {
-    await axios.post(`/albums/${props.album.id}/geolocate`, { latitude, longitude });
+    const { data } = await axios.post(`/albums/${props.album.id}/geolocate`, { latitude, longitude });
     showGeolocateModal.value = false;
+    if (data?.message) toast.success(data.message);
     router.reload();
   } catch (e) {
     geolocateError.value = e.response?.data?.message || t('Erreur lors de la géolocalisation.');
@@ -885,17 +890,21 @@ const showPlace = (place) => {
 // partage — lui sont réservées ; le backend le vérifie aussi).
 const isOwner = computed(() => props.album.is_owner !== false);
 const currentUserId = computed(() => usePage().props.auth?.user?.id ?? null);
+// Album ouvert aux contributions : ajouter ses photos, situer celles qui
+// n'ont pas encore de lieu (le propriétaire situe tout l'album).
+const canContribute = computed(() => isOwner.value || !!props.album.can_contribute);
+const canGeolocate = computed(() => isOwner.value || (canContribute.value && (props.album.unlocated_count || 0) > 0));
 
 // Médias de la sélection que l'utilisateur a le droit de RETIRER : tout s'il
-// est propriétaire de l'album, sinon uniquement ceux qu'il a lui-même ajoutés
-// (dont il est propriétaire).
+// est propriétaire de l'album, sinon uniquement ceux qu'il y a lui-même
+// ajoutés (ou ses propres photos).
 const removableSelectedIds = computed(() => {
   if (isOwner.value) {
     return selectedMediaIds.value;
   }
   return selectedMediaIds.value.filter((id) => {
-    const media = albumMedia.value.find((m) => m.id === id);
-    return media && media.user_id === currentUserId.value;
+    const media = mediaById.value.get(id);
+    return media && (media.pivot?.added_by === currentUserId.value || media.user_id === currentUserId.value);
   });
 });
 
@@ -1016,10 +1025,12 @@ const removeSelectedMedia = async () => {
 
   const ok = await confirm({
     title: t("Retirer de l'album"),
-    message: props.album.is_smart
+    message: (props.album.is_smart
       // Album intelligent : la photo retirée ne revient pas avec le recalcul.
       ? tc("Retirer :count média de l'album ? Il ne sera pas supprimé et ne reviendra pas automatiquement.|Retirer :count médias de l'album ? Ils ne seront pas supprimés et ne reviendront pas automatiquement.", ids.length)
-      : tc("Retirer :count média de l'album ? Les médias ne seront pas supprimés.|Retirer :count médias de l'album ? Les médias ne seront pas supprimés.", ids.length),
+      : tc("Retirer :count média de l'album ? Les médias ne seront pas supprimés.|Retirer :count médias de l'album ? Les médias ne seront pas supprimés.", ids.length))
+      // Contributeur : les éléments ajoutés par d'autres restent.
+      + (ids.length < selectedMediaIds.value.length ? ` ${t('Seuls les éléments que vous avez ajoutés sont retirés.')}` : ''),
     confirmLabel: t('Retirer'),
     danger: true,
   });

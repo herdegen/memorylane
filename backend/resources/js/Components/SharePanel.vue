@@ -173,6 +173,24 @@
       </button>
     </div>
 
+    <!-- Album ouvert aux contributions (propriétaire) -->
+    <div v-if="isOwner" class="py-4 border-t border-surface-200">
+      <p class="text-sm font-medium text-surface-700 mb-2">{{ $t('Contributions') }}</p>
+      <label class="flex items-start gap-3 rounded-xl border border-surface-200 px-3 py-2.5 cursor-pointer hover:bg-surface-50">
+        <input
+          type="checkbox"
+          class="mt-0.5 h-4 w-4 rounded border-surface-300 text-brand-600 focus:ring-brand-500"
+          :checked="openToContributions"
+          :disabled="savingContributions"
+          @change="toggleContributions($event.target.checked)"
+        />
+        <span class="text-sm">
+          <span class="font-medium text-surface-900">{{ $t('Tous ceux qui voient cet album peuvent y ajouter des photos et documents') }}</span>
+          <span class="block text-xs text-surface-500 mt-0.5">{{ $t('Chacun n’ajoute que ses propres photos et ne retire que ce qu’il a ajouté. Le nom, la couverture et le partage restent à vous.') }}</span>
+        </span>
+      </label>
+    </div>
+
     <!-- Accès par compte (partage restreint + délégation) -->
     <div class="py-4 border-t border-surface-200">
       <p class="text-sm font-medium text-surface-700 mb-2">{{ $t('Personnes ayant accès') }}</p>
@@ -464,6 +482,22 @@ const grantTagged = async () => {
     errorMessage.value = e.response?.data?.message || t('Impossible de partager avec les personnes identifiées.');
   } finally {
     grantingTagged.value = false;
+  }
+};
+
+const openToContributions = ref(!!props.album.open_to_contributions);
+const savingContributions = ref(false);
+const toggleContributions = async (enabled) => {
+  savingContributions.value = true;
+  errorMessage.value = null;
+  try {
+    const { data } = await axios.put(`/albums/${props.album.id}/contributions`, { enabled });
+    openToContributions.value = data.open_to_contributions;
+    toast.success(data.message);
+  } catch (e) {
+    errorMessage.value = e.response?.data?.message || t('Impossible de modifier ce réglage.');
+  } finally {
+    savingContributions.value = false;
   }
 };
 

@@ -71,6 +71,7 @@ class Album extends Model
             'is_smart' => 'boolean',
             'smart_rules' => 'array',
             'share_with_tagged' => 'boolean',
+            'open_to_contributions' => 'boolean',
             'date' => 'date:Y-m-d',
             'content_updated_at' => 'datetime',
         ];
@@ -120,7 +121,7 @@ class Album extends Model
         // d'upload). Le champ pivot `order` (réordonnancement manuel) est
         // conservé mais n'est plus le tri par défaut.
         return $this->belongsToMany(Media::class, 'album_media')
-            ->withPivot('order', 'pin_order', 'added_by_rules')
+            ->withPivot('order', 'pin_order', 'added_by_rules', 'added_by')
             ->withTimestamps()
             // media.id départage les ex æquo (lot importé à la même seconde) :
             // l'ordre reste stable d'une page à l'autre (album, précédent/suivant).

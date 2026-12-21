@@ -56,7 +56,10 @@ export function usePhotoSwipe(getMedia, options = {}) {
   };
 
   const toSlide = (media) => {
-    const label = media.title || media.original_name;
+    // Album ouvert aux contributions : « Ajouté par Marie » (ajout d'un autre
+    // que le propriétaire de l'album), discrètement après le titre.
+    const label = [media.title || media.original_name, media.added_by_name ? t('Ajouté par :name', { name: media.added_by_name }) : null]
+      .filter(Boolean).join(' · ');
     if (media.type === 'video') {
       const dims = videoDimensions(media);
       return {
