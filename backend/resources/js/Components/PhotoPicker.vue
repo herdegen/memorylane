@@ -5,7 +5,7 @@
   <component
     :is="mobile ? BottomSheet : BaseModal"
     v-if="mobile || open"
-    v-bind="mobile ? { open, title: $t('Choisir des photos') } : { title: $t('Choisir des photos'), maxWidth: '4xl', panelClass: 'max-h-[85vh] flex flex-col' }"
+    v-bind="mobile ? { open, title: pickerTitle } : { title: pickerTitle, maxWidth: '4xl', panelClass: 'max-h-[85vh] flex flex-col' }"
     @close="$emit('close')"
   >
     <div class="flex flex-col gap-3" :class="mobile ? '' : 'px-6 pt-4 pb-2 flex-1 min-h-0'">
@@ -51,7 +51,13 @@
             :title="m.title || m.taken_at || ''"
             @click="toggle(m)"
           >
-            <img :src="m.thumbnail_url" alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
+            <img v-if="m.thumbnail_url" :src="m.thumbnail_url" alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
+            <!-- Document sans aperçu (PDF pas encore lu) : icône et nom -->
+            <span v-else class="w-full h-full flex flex-col items-center justify-center gap-1 p-1.5 text-surface-600">
+              <span class="text-2xl" aria-hidden="true">📄</span>
+              <span class="w-full text-[10px] leading-tight text-center line-clamp-2 break-words">{{ m.name || $t('Document') }}</span>
+            </span>
+            <span v-if="m.is_document && m.thumbnail_url" class="absolute top-1 right-1 px-1 rounded bg-black/55 text-snow text-[10px]" aria-hidden="true">📄</span>
             <span
               v-if="indexOf(m.id) >= 0"
               class="absolute top-1 left-1 min-w-6 h-6 px-1.5 rounded-full bg-brand-600 text-snow text-xs font-bold flex items-center justify-center shadow"
@@ -104,17 +110,21 @@ const props = defineProps({
   max: { type: Number, default: 24 },
   // Album ouvert d'emblée (histoire tirée d'un album)
   albumId: { type: String, default: null },
+  // Onglet « Documents » (scans, PDF, même sans date) : moments de la frise.
+  documents: { type: Boolean, default: false },
 });
 const emit = defineEmits(['close', 'done']);
 
 const mobile = typeof window !== 'undefined' && window.innerWidth < 640;
 
+const pickerTitle = computed(() => (props.documents ? t('Photos et documents') : t('Choisir des photos')));
 const firstName = computed(() => (props.personName || '').split(/\s+/)[0]);
 const tabs = computed(() => [
   { value: 'recent', label: t('Récentes') },
   ...(props.around ? [{ value: 'date', label: t('Autour du :date', { date: shortDate(props.around) }) }] : []),
   ...(props.personId ? [{ value: 'person', label: t('Avec :name', { name: firstName.value || t('cette personne') }) }] : []),
   { value: 'album', label: t('Un album') },
+  ...(props.documents ? [{ value: 'documents', label: t('Documents') }] : []),
 ]);
 
 const tab = ref('recent');
@@ -131,7 +141,10 @@ const indexOf = (id) => selected.value.findIndex((s) => s.id === id);
 
 const hint = computed(() => {
   if (tab.value === 'album' && !albumId.value) return t('Choisissez un album.');
-  if (!loading.value && !items.value.length) return q.value ? t('Aucune photo ne correspond.') : t('Aucune photo ici.');
+  if (!loading.value && !items.value.length) {
+    if (tab.value === 'documents') return q.value ? t('Aucun document ne correspond.') : t('Aucun document ici.');
+    return q.value ? t('Aucune photo ne correspond.') : t('Aucune photo ici.');
+  }
   return '';
 });
 
@@ -151,7 +164,7 @@ const fetchPage = async (page) => {
       params: {
         tab: tab.value,
         around: tab.value === 'date' ? props.around : undefined,
-        person_id: tab.value === 'person' ? props.personId : undefined,
+        person_id: tab.value === 'person' || tab.value === 'documents' ? (props.personId || undefined) : undefined,
         album_id: tab.value === 'album' ? albumId.value : undefined,
         q: q.value.trim() || undefined,
         page,
@@ -191,7 +204,7 @@ const setTab = async (value) => {
 const toggle = (m) => {
   const i = indexOf(m.id);
   if (i >= 0) selected.value.splice(i, 1);
-  else if (selected.value.length < props.max) selected.value.push({ id: m.id, thumbnail_url: m.thumbnail_url });
+  else if (selected.value.length < props.max) selected.value.push({ id: m.id, thumbnail_url: m.thumbnail_url, is_document: !!m.is_document, name: m.name || m.title || '' });
 };
 
 const done = () => emit('done', [...selected.value]);
@@ -199,7 +212,7 @@ const done = () => emit('done', [...selected.value]);
 // À chaque ouverture : sélection de départ, onglet le plus utile.
 watch(() => props.open, (v) => {
   if (!v) return;
-  selected.value = props.initial.map((p) => ({ id: p.id, thumbnail_url: p.thumbnail_url }));
+  selected.value = props.initial.map((p) => ({ id: p.id, thumbnail_url: p.thumbnail_url, is_document: !!p.is_document, name: p.name || '' }));
   q.value = '';
   if (props.albumId) albumId.value = props.albumId;
   setTab(props.albumId ? 'album' : props.around ? 'date' : 'recent');

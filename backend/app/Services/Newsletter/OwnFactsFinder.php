@@ -257,7 +257,8 @@ class OwnFactsFinder
                     'text' => $who
                         ? __(':name a ajouté à ta frise de vie « :title » (:kind, :year) : c’est bien ça ?', ['name' => $who] + $values)
                         : __('On a ajouté à ta frise de vie « :title » (:kind, :year) : c’est bien ça ?', $values),
-                    'url' => url("/people/{$this->me->id}").'#frise',
+                    // La frise s'ouvre sur ce moment.
+                    'url' => url("/people/{$this->me->id}?moment={$event->id}").'#frise',
                     'at' => $event->created_at ?? $this->me->created_at,
                 ];
             })

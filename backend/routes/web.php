@@ -494,6 +494,8 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::put('/{person}/links', [PersonLinkController::class, 'upsert'])->name('links.upsert');
         Route::delete('/{person}/links', [PersonLinkController::class, 'destroy'])->name('links.destroy');
         Route::post('/{person}/events', [LifeEventController::class, 'store'])->name('events.store');
+        // « Rattacher à un moment » (média, sélection, album) : les moments d'une fiche
+        Route::get('/{person}/moments', [\App\Http\Controllers\MomentMediaController::class, 'personMoments'])->name('moments');
         // Photos et documents des cartes Naissance / Décès de la frise
         Route::put('/{person}/event-media/{kind}', [\App\Http\Controllers\MomentMediaController::class, 'updateEventMedia'])->whereIn('kind', \App\Http\Controllers\MomentMediaController::KINDS)->name('eventMedia.update');
         // Récit de vie guidé, étape par étape (remplit la frise)
@@ -540,6 +542,9 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
     // Édition / suppression d'un moment de vie
     Route::put('/life-events/{lifeEvent}', [LifeEventController::class, 'update'])->name('life-events.update');
     Route::delete('/life-events/{lifeEvent}', [LifeEventController::class, 'destroy'])->name('life-events.destroy');
+    // Rattacher un album entier, ou des photos et documents choisis, à un moment
+    Route::put('/life-events/{lifeEvent}/album', [LifeEventController::class, 'linkAlbum'])->name('life-events.album');
+    Route::post('/moments/media', [\App\Http\Controllers\MomentMediaController::class, 'attachMany'])->name('moments.media');
 
     // Réseau : personnes reliées par les photos (calculé sur les médias visibles)
     Route::prefix('network')->name('network.')->group(function () {

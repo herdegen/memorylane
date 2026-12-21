@@ -99,23 +99,26 @@
           </select>
         </div>
 
-        <!-- Photos du moment : choisies dans tout ce qu'on voit (récentes,
-             autour de la date, avec la personne, un album). La première (ou
+        <!-- Photos et documents du moment : choisis dans tout ce qu'on voit
+             (récentes, autour de la date, avec la personne, un album, les
+             documents : actes, lettres, PDF). La première (ou
              celle à l'étoile) illustre le moment ; l'ordre est celui de la
              rafale du récit de vie. -->
         <div>
           <div class="flex items-center justify-between mb-1">
             <label class="block text-sm font-medium text-surface-700">
-              {{ $t('Photos (optionnel)') }}
+              {{ $t('Photos et documents (optionnel)') }}
               <span v-if="selectedPhotos.length" class="font-normal text-surface-500">— {{ selectedPhotos.length }}</span>
             </label>
             <button type="button" class="text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline" @click="pickerOpen = true">
-              {{ selectedPhotos.length ? $t('Modifier') : $t('Choisir des photos') }}
+              {{ selectedPhotos.length ? $t('Modifier') : $t('Choisir') }}
             </button>
           </div>
           <div v-if="selectedPhotos.length" class="flex gap-2 overflow-x-auto pb-1">
             <div v-for="(p, i) in selectedPhotos" :key="p.id" class="relative w-16 h-16 shrink-0 rounded-lg overflow-hidden border-2" :class="illustrationId === p.id ? 'border-amber-400' : 'border-transparent'">
-              <img :src="p.thumbnail_url" alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
+              <img v-if="p.thumbnail_url" :src="p.thumbnail_url" alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
+              <span v-else class="w-full h-full flex items-center justify-center bg-surface-100 text-2xl" :title="p.name || $t('Document')" aria-hidden="true">📄</span>
+              <span v-if="p.is_document && p.thumbnail_url" class="absolute bottom-0.5 right-0.5 text-[11px]" aria-hidden="true">📄</span>
               <span class="absolute bottom-0.5 left-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-black/60 text-snow text-[11px] font-semibold flex items-center justify-center">{{ i + 1 }}</span>
               <button
                 type="button"
@@ -138,7 +141,7 @@
             class="w-full h-16 rounded-lg border-2 border-dashed border-surface-300 text-sm text-surface-500 hover:border-brand-300 hover:text-brand-700"
             @click="pickerOpen = true"
           >
-            + {{ $t("Ajouter des photos (récentes, de la date, d'un album…)") }}
+            + {{ $t("Ajouter des photos ou des documents (de la date, d'un album, actes, PDF…)") }}
           </button>
         </div>
 
@@ -173,6 +176,7 @@
       :person-name="personName"
       :around="form.event_date"
       :initial="selectedPhotos"
+      documents
       @close="pickerOpen = false"
       @done="onPicked"
     />
@@ -187,6 +191,7 @@ import PhotoPicker from '@/Components/PhotoPicker.vue';
 import PlaceInput from '@/Components/PlaceInput.vue';
 import RelationshipPicker from '@/Components/RelationshipPicker.vue';
 import { t } from '@/i18n';
+import { isDocument, documentName } from '@/utils/momentLink';
 
 // Chargé à l'ouverture seulement : la carte embarque Leaflet (~45 ko gzip).
 const GeolocatePickerModal = defineAsyncComponent(() => import('@/Components/GeolocatePickerModal.vue'));
@@ -300,12 +305,14 @@ const clearCoordinates = () => {
 
 // Photos du moment, dans l'ordre : l'illustration historique (si elle n'est
 // pas dans la galerie) en tête, puis la galerie.
-const thumbOf = (m) => m?.thumbnail_url || m?.url || '';
+// Un PDF n'a d'image que ses aperçus (jamais son fichier).
+const thumbOf = (m) => m?.thumbnail_url || (m?.type === 'document' ? m?.medium_url : m?.url) || '';
+const asSelected = (m) => ({ id: m.id, thumbnail_url: thumbOf(m), is_document: isDocument(m), name: documentName(m) });
 const selectedPhotos = ref((() => {
-  if (props.prefill?.photos) return props.prefill.photos.map((p) => ({ id: p.id, thumbnail_url: thumbOf(p) }));
-  const list = (props.event?.photos || []).map((p) => ({ id: p.id, thumbnail_url: thumbOf(p) }));
+  if (props.prefill?.photos) return props.prefill.photos.map(asSelected);
+  const list = (props.event?.photos || []).map(asSelected);
   const ill = props.event?.media;
-  if (ill && !list.some((p) => p.id === ill.id)) list.unshift({ id: ill.id, thumbnail_url: thumbOf(ill) });
+  if (ill && !list.some((p) => p.id === ill.id)) list.unshift(asSelected(ill));
   return list;
 })());
 // Illustration : l'étoile, sinon la première photo.
