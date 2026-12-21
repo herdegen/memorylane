@@ -36,23 +36,26 @@ class StoryShelf
 
         // Ascendance de chaque grand-parent (lui compris), d'un seul chargement.
         $parents = DB::table('people')->whereNull('deleted_at')->get(['id', 'father_id', 'mother_id'])->keyBy('id');
+        // Ascendance d'un grand-parent : [id => générations depuis le lecteur].
         $ancestry = function (string $id) use ($parents): array {
-            $seen = [];
-            $stack = [$id];
-            while ($stack) {
-                $x = array_pop($stack);
-                if (isset($seen[$x])) continue;
-                $seen[$x] = true;
+            $depth = [$id => 2];
+            $queue = [$id];
+            while ($queue) {
+                $x = array_shift($queue);
                 $row = $parents[$x] ?? null;
-                foreach ([$row?->father_id, $row?->mother_id] as $p) if ($p) $stack[] = $p;
+                foreach ([$row?->father_id, $row?->mother_id] as $p) {
+                    if ($p && ! isset($depth[$p])) { $depth[$p] = $depth[$x] + 1; $queue[] = $p; }
+                }
             }
 
-            return $seen;
+            return $depth;
         };
         $sets = [];
         foreach ($grandparents as [$gp]) $sets[$gp->id] = $ancestry($gp->id);
 
         $sectionOf = [];
+        $closest = []; // section → génération de l'ancêtre le plus proche
+        $counts = [];
         foreach ($stories as $story) {
             $best = null;
             $hits = 0;
@@ -60,12 +63,20 @@ class StoryShelf
                 $n = $story->people->filter(fn ($p) => isset($set[$p->id]))->count();
                 if ($n > $hits) { $hits = $n; $best = $gpId; }
             }
-            $sectionOf[$story->id] = $best ?? 'others';
+            $key = $best ?? 'others';
+            $sectionOf[$story->id] = $key;
+            $counts[$key] = ($counts[$key] ?? 0) + 1;
+            if ($best) {
+                $d = $story->people->map(fn ($p) => $sets[$best][$p->id] ?? null)->filter()->min();
+                $closest[$key] = min($closest[$key] ?? PHP_INT_MAX, $d ?? PHP_INT_MAX);
+            }
         }
 
-        // Ordre : celui de la première histoire de chaque section (proximité),
-        // puis les grands-parents sans histoire, puis « hors lignée ».
-        $order = collect($stories)->map(fn ($s) => $sectionOf[$s->id])->unique()->values()->all();
+        // Ordre : l'ancêtre le plus proche d'abord (à égalité, la section la
+        // plus fournie), puis les grands-parents sans histoire, puis « hors lignée ».
+        $order = collect(array_keys($counts))->reject(fn ($k) => $k === 'others')
+            ->sortBy(fn ($k) => [$closest[$k] ?? PHP_INT_MAX, -$counts[$k]])->values()->all();
+        if (isset($counts['others'])) $order[] = 'others';
         $sections = [];
         foreach ($grandparents as [$gp, $side]) {
             $female = $gp->gender === 'F';

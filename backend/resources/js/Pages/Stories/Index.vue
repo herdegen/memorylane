@@ -70,9 +70,9 @@
           class="group flex flex-col sm:flex-row rounded-2xl bg-white border border-surface-200 overflow-hidden hover:border-brand-400 transition"
         >
           <div class="sm:w-80 shrink-0 h-32 sm:h-auto relative flex flex-col justify-between p-5" :style="coverStyle(nextStory)">
-            <img v-if="nextStory.cover" :src="nextStory.cover.url" alt="" class="absolute inset-0 w-full h-full object-cover object-top" loading="lazy" />
-            <span class="relative text-xs font-bold tracking-widest uppercase" :class="nextStory.cover ? 'text-white drop-shadow' : ''">{{ $t('À lire ensuite') }}</span>
-            <span v-if="!nextStory.cover && nextStory.years" class="relative font-display text-4xl sm:text-5xl font-bold leading-none">{{ nextStory.years[0] }}<br class="hidden sm:block" /> – {{ nextStory.years[1] }}</span>
+            <img v-if="nextStory.cover?.url" :src="nextStory.cover.url" alt="" class="absolute inset-0 w-full h-full object-cover object-top" loading="lazy" />
+            <span class="relative text-xs font-bold tracking-widest uppercase" :class="nextStory.cover?.url ? 'self-start px-2 py-0.5 rounded bg-black/55 text-white' : ''">{{ $t('À lire ensuite') }}</span>
+            <span v-if="!nextStory.cover?.url && nextStory.years" class="relative font-display text-4xl sm:text-5xl font-bold leading-none">{{ nextStory.years[0] }}<br class="hidden sm:block" /> – {{ nextStory.years[1] }}</span>
           </div>
           <div class="p-5 sm:p-7 flex flex-col gap-2 min-w-0">
             <StoryBadges :story="nextStory" />
@@ -98,7 +98,7 @@
               <div class="min-w-0">
                 <h2 class="font-display text-xl font-bold text-surface-900">{{ sec.title }}</h2>
                 <p class="text-sm text-surface-500">
-                  <template v-if="sec.sub">{{ sec.sub }} · </template>{{ $tc(':count histoire|:count histoires', sec.items.length) }}
+                  {{ sec.sub }}<template v-if="sec.items.length"><template v-if="sec.sub"> · </template>{{ $tc(':count histoire|:count histoires', sec.items.length) }}</template>
                 </p>
               </div>
             </div>
@@ -106,7 +106,8 @@
               <p class="text-sm text-surface-600">{{ $t('Pas encore d’histoire de ce côté.') }}</p>
               <Link href="/stories/create" class="text-sm font-semibold text-brand-700 dark:text-brand-300 hover:underline">{{ $t('Écrire la première') }}</Link>
             </div>
-            <div v-else class="grid gap-4" :class="sec.wide ? 'sm:grid-cols-2 xl:grid-cols-3' : ''">
+            <!-- Téléphone : une rangée qui défile ; ordinateur : une grille. -->
+            <div v-else class="flex gap-3 overflow-x-auto snap-x -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:gap-4 sm:overflow-visible" :class="sec.wide ? 'sm:grid-cols-2 xl:grid-cols-3' : ''">
               <StoryCard v-for="s in sec.items" :key="s.id" :story="s" :tint="tintStyle(sec)" />
             </div>
           </section>
@@ -277,13 +278,14 @@ StoryBadges.props = ['story'];
 
 const StoryCard = (p) => {
   const s = p.story;
+  const cover = s.cover?.url ? s.cover : null; // un document sans image : les années
   const years = s.years ? h('span', { class: 'font-display text-2xl font-bold leading-tight' }, [String(s.years[0]), h('br'), `– ${s.years[1]}`]) : null;
   return h(Link, {
     href: `/stories/${s.id}`,
-    class: ['group flex flex-col rounded-2xl border border-surface-200 bg-white overflow-hidden hover:border-brand-400 transition', s.read ? 'opacity-75' : ''],
+    class: ['group w-64 shrink-0 snap-start sm:w-auto flex flex-col rounded-2xl border border-surface-200 bg-white overflow-hidden hover:border-brand-400 transition', s.read ? 'opacity-75' : ''],
   }, () => [
-    h('div', { class: 'relative h-28 flex items-start justify-between p-4', style: s.cover ? {} : p.tint }, [
-      s.cover ? h('img', { src: s.cover.url, alt: '', class: 'absolute inset-0 w-full h-full object-cover object-top', loading: 'lazy' }) : years,
+    h('div', { class: 'relative h-28 flex items-start justify-between p-4', style: cover ? {} : p.tint }, [
+      cover ? h('img', { src: cover.url, alt: '', class: 'absolute inset-0 w-full h-full object-cover object-top', loading: 'lazy' }) : years,
       s.read ? h('span', { class: 'relative ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white text-green-800 text-xs font-bold shadow-sm' }, [
         h('svg', { class: 'w-3 h-3', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 3, 'aria-hidden': 'true' }, [h('path', { d: 'M5 12l5 5L20 7', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })]),
         t('Lu'),
