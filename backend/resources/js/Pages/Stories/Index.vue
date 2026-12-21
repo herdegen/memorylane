@@ -86,11 +86,11 @@
         </Link>
 
         <!-- Par grand-parent -->
-        <div v-if="view === 'family'" class="grid gap-5 lg:grid-cols-2">
+        <div v-if="view === 'family'" class="grid gap-5 lg:grid-cols-2 min-w-0">
           <section
             v-for="sec in shownSections"
             :key="sec.key"
-            class="rounded-2xl bg-white border border-surface-200 p-4 sm:p-6 flex flex-col gap-4"
+            class="min-w-0 rounded-2xl bg-white border border-surface-200 p-4 sm:p-6 flex flex-col gap-4"
             :class="sec.wide ? 'lg:col-span-2' : ''"
           >
             <div class="flex items-center gap-3">
