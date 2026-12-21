@@ -3840,5 +3840,6 @@
     "Chacun n’ajoute que ses propres photos et ne retire que ce qu’il a ajouté. Le nom, la couverture et le partage restent à vous.": "Jeder fügt nur eigene Fotos hinzu und entfernt nur, was er selbst hinzugefügt hat. Name, Titelbild und Freigabe bleiben bei dir.",
     "Cliquez sur la carte pour situer l’élément de l’album qui n’a pas encore de lieu. Les lieux déjà posés ne changent pas.|Cliquez sur la carte pour situer les :count éléments de l’album qui n’ont pas encore de lieu. Les lieux déjà posés ne changent pas.": "Klicke auf die Karte, um das Element des Albums ohne Ort zu verorten. Bereits gesetzte Orte bleiben unverändert.|Klicke auf die Karte, um die :count Elemente des Albums ohne Ort zu verorten. Bereits gesetzte Orte bleiben unverändert.",
     "Situer ces éléments": "Diese Elemente verorten",
-    "Seuls les éléments que vous avez ajoutés sont retirés.": "Nur die Elemente, die du hinzugefügt hast, werden entfernt."
+    "Seuls les éléments que vous avez ajoutés sont retirés.": "Nur die Elemente, die du hinzugefügt hast, werden entfernt.",
+    "Album introuvable.": "Album nicht gefunden."
 }

@@ -3840,5 +3840,6 @@
     "Chacun n’ajoute que ses propres photos et ne retire que ce qu’il a ajouté. Le nom, la couverture et le partage restent à vous.": "Cada uno solo añade sus propias fotos y solo quita lo que ha añadido. El nombre, la portada y el uso compartido siguen siendo tuyos.",
     "Cliquez sur la carte pour situer l’élément de l’album qui n’a pas encore de lieu. Les lieux déjà posés ne changent pas.|Cliquez sur la carte pour situer les :count éléments de l’album qui n’ont pas encore de lieu. Les lieux déjà posés ne changent pas.": "Haz clic en el mapa para situar el elemento del álbum que aún no tiene lugar. Los lugares ya puestos no cambian.|Haz clic en el mapa para situar los :count elementos del álbum que aún no tienen lugar. Los lugares ya puestos no cambian.",
     "Situer ces éléments": "Situar estos elementos",
-    "Seuls les éléments que vous avez ajoutés sont retirés.": "Solo se quitan los elementos que has añadido."
+    "Seuls les éléments que vous avez ajoutés sont retirés.": "Solo se quitan los elementos que has añadido.",
+    "Album introuvable.": "Álbum no encontrado."
 }

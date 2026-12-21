@@ -3836,5 +3836,6 @@
     "Chacun n’ajoute que ses propres photos et ne retire que ce qu’il a ajouté. Le nom, la couverture et le partage restent à vous.": "Each person only adds their own photos and only removes what they added. The name, cover and sharing stay yours.",
     "Cliquez sur la carte pour situer l’élément de l’album qui n’a pas encore de lieu. Les lieux déjà posés ne changent pas.|Cliquez sur la carte pour situer les :count éléments de l’album qui n’ont pas encore de lieu. Les lieux déjà posés ne changent pas.": "Click on the map to place the album item that has no place yet. Places already set stay the same.|Click on the map to place the :count album items that have no place yet. Places already set stay the same.",
     "Situer ces éléments": "Place these items",
-    "Seuls les éléments que vous avez ajoutés sont retirés.": "Only the items you added are removed."
+    "Seuls les éléments que vous avez ajoutés sont retirés.": "Only the items you added are removed.",
+    "Album introuvable.": "Album not found."
 }

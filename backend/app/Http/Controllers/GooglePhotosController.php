@@ -40,9 +40,7 @@ class GooglePhotosController extends Controller
             'isConnected' => $request->session()->has('google_photos.access_token'),
             'pickerSession' => $request->session()->get('google_photos.picker_session'),
             'people' => \App\Models\Person::inContext($request->user())->orderBy('name')->get(['id', 'name']),
-            'albums' => \App\Models\Album::where('user_id', $request->user()->id)
-                ->orderBy('name')
-                ->get(['id', 'name']),
+            'albums' => \App\Models\Album::importTargetsFor($request->user()),
         ]);
     }
 
@@ -190,12 +188,16 @@ class GooglePhotosController extends Controller
     {
         $validated = $request->validate([
             'person_id' => ['nullable', 'uuid', new VisiblePerson],
-            // L'album cible doit appartenir à l'importateur (sinon on écrirait
-            // dans l'album d'un autre compte).
+            // L'album cible : le sien, ou un album ouvert aux contributions qu'on voit.
             'album_id' => [
                 'nullable',
                 'uuid',
-                \Illuminate\Validation\Rule::exists('albums', 'id')->where('user_id', auth()->id()),
+                function ($attribute, $value, $fail) {
+                    $album = \App\Models\Album::find($value);
+                    if (! $album || ! \Illuminate\Support\Facades\Gate::allows('contribute', $album)) {
+                        $fail(__('Album introuvable.'));
+                    }
+                },
             ],
             'new_album_name' => ['nullable', 'string', 'max:255'],
         ]);

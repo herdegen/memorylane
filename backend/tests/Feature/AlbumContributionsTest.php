@@ -313,4 +313,29 @@ class AlbumContributionsTest extends TestCase
         $this->assertNull(DB::table('album_media')->where('album_id', $this->album->id)->value('pin_order'));
         $this->assertFalse($this->album->fresh()->trashed());
     }
+
+    // ------------------------------------------------------------ imports Google
+
+    public function test_les_imports_google_proposent_aussi_les_albums_ouverts(): void
+    {
+        $mine = Album::factory()->create(['user_id' => $this->contributor->id, 'name' => 'Mon album']);
+        $closed = Album::factory()->create(['user_id' => $this->owner->id, 'open_to_contributions' => false]);
+        AlbumAccess::create(['album_id' => $closed->id, 'user_id' => $this->contributor->id, 'granted_by' => $this->owner->id]);
+
+        $ids = array_column(Album::importTargetsFor($this->contributor), 'id');
+        $this->assertSame([$mine->id, $this->album->id], $ids, 'les siens d’abord, puis les albums ouverts qu’il voit');
+        $this->assertStringContainsString('album de Marie', Album::importTargetsFor($this->contributor)[1]['name']);
+        $this->assertNotContains($this->album->id, array_column(Album::importTargetsFor($this->stranger), 'id'));
+
+        // Validation de l'import : album ouvert accepté (puis 409 : pas de sélection Google), fermé refusé.
+        $this->actingAs($this->contributor)
+            ->postJson('/google-photos/import', ['album_id' => $this->album->id])
+            ->assertStatus(409);
+        $this->actingAs($this->contributor)
+            ->postJson('/google-photos/import', ['album_id' => $closed->id])
+            ->assertStatus(422)->assertJsonValidationErrors('album_id');
+        $this->actingAs($this->stranger)
+            ->postJson('/google-photos/import', ['album_id' => $this->album->id])
+            ->assertStatus(422);
+    }
 }

@@ -296,6 +296,35 @@ class Album extends Model
         return $query;
     }
 
+    /**
+     * Albums où l'utilisateur peut verser un import (Drive, Photos) : les
+     * siens, puis ceux d'autres membres ouverts aux contributions qu'il voit
+     * (libellés « album de Marie »). Un import n'apporte que ses propres
+     * photos : la règle de contribution est respectée.
+     *
+     * @return list<array{id: string, name: string}>
+     */
+    public static function importTargetsFor(User $user): array
+    {
+        $own = static::where('user_id', $user->id)->orderBy('name')->get(['id', 'name'])
+            ->map(fn ($a) => ['id' => $a->id, 'name' => $a->name]);
+        if ($user->isGuest()) {
+            return $own->all();
+        }
+        $open = static::accessibleBy($user)
+            ->where('open_to_contributions', true)
+            ->where('albums.user_id', '!=', $user->id)
+            ->with('user:id,name')
+            ->orderBy('name')
+            ->get(['albums.id', 'albums.name', 'albums.user_id'])
+            ->map(fn ($a) => [
+                'id' => $a->id,
+                'name' => $a->name.' — '.__('album de :name', ['name' => strtok((string) $a->user?->name, ' ') ?: '?']),
+            ]);
+
+        return $own->concat($open)->values()->all();
+    }
+
     public function scopeAccessibleBy($query, ?User $user)
     {
         if (! $user) {

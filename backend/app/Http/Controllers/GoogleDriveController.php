@@ -52,9 +52,7 @@ class GoogleDriveController extends Controller
                     ?: Str::before((string) config('services.google_photos.client_id'), '-'),
             ],
             'people' => Person::inContext($request->user())->orderBy('name')->get(['id', 'name']),
-            'albums' => Album::where('user_id', $request->user()->id)
-                ->orderBy('name')
-                ->get(['id', 'name']),
+            'albums' => Album::importTargetsFor($request->user()),
         ]);
     }
 
@@ -129,11 +127,16 @@ class GoogleDriveController extends Controller
             'resource_keys' => ['nullable', 'array'],
             'resource_keys.*' => ['string', 'max:200', 'regex:/^[A-Za-z0-9_-]+$/'],
             'person_id' => ['nullable', 'uuid', new VisiblePerson],
-            // L'album cible doit appartenir à l'importateur.
+            // L'album cible : le sien, ou un album ouvert aux contributions qu'on voit.
             'album_id' => [
                 'nullable',
                 'uuid',
-                Rule::exists('albums', 'id')->where('user_id', auth()->id()),
+                function ($attribute, $value, $fail) {
+                    $album = Album::find($value);
+                    if (! $album || ! \Illuminate\Support\Facades\Gate::allows('contribute', $album)) {
+                        $fail(__('Album introuvable.'));
+                    }
+                },
             ],
             'new_album_name' => ['nullable', 'string', 'max:255'],
             // Partage avec un cercle dont on est membre (comme à l'envoi).
