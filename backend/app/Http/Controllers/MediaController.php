@@ -260,7 +260,7 @@ class MediaController extends Controller
     /**
      * Display the specified media.
      */
-    public function show(Media $media)
+    public function show(Request $request, Media $media)
     {
         Gate::authorize('view', $media);
 
@@ -307,6 +307,8 @@ class MediaController extends Controller
 
         return Inertia::render('Media/Show', [
             'media' => $media,
+            // Ouvert depuis un album (?album=…) : précédent / suivant dans cet album.
+            'albumNav' => $this->albumNavigation($request->query('album'), $media, $viewer),
             'voiceNotes' => $voiceNotes,
             // Partages avec une branche de l'arbre (propriétaire seulement).
             'branchShares' => $media->user_id === $viewer?->id
@@ -375,6 +377,55 @@ class MediaController extends Controller
                     ]))
                 ->values(),
         ]);
+    }
+
+    /**
+     * Feuilleter un album sans le quitter : position du média dans l'album
+     * (même ordre que la page de l'album : « à la une », puis date) et ses
+     * voisins. Seulement si le visiteur peut ouvrir l'album, et parmi les
+     * médias qu'il peut ouvrir : un voisin inaccessible est sauté, jamais
+     * montré. Null hors contexte d'album (ou média absent de l'album).
+     *
+     * @return array{album: array{id: string, name: string}, position: int, total: int, prev: ?array, next: ?array}|null
+     */
+    private function albumNavigation(mixed $albumId, Media $media, ?\App\Models\User $viewer): ?array
+    {
+        if (! $viewer || ! is_string($albumId) || ! \Illuminate\Support\Str::isUuid($albumId)) {
+            return null;
+        }
+        $album = \App\Models\Album::find($albumId);
+        if (! $album || ! Gate::forUser($viewer)->allows('view', $album)) {
+            return null;
+        }
+
+        $ordered = $album->media()->pluck('media.id');
+        $allowed = Media::accessibleBy($viewer)->whereIn('id', $ordered)->pluck('id')->flip();
+        $ids = $ordered->filter(fn ($id) => isset($allowed[$id]))->values();
+        $index = $ids->search($media->id);
+        if ($index === false) {
+            return null;
+        }
+
+        $neighbours = Media::whereKey(array_filter([$ids[$index - 1] ?? null, $ids[$index + 1] ?? null]))
+            ->with('conversions')->get()->keyBy('id');
+        $item = function (?string $id) use ($neighbours): ?array {
+            $m = $id ? $neighbours->get($id) : null;
+
+            return $m ? [
+                'id' => $m->id,
+                'type' => $m->type,
+                'title' => $m->title ?: $m->original_name,
+                'thumbnail_url' => $this->mediaService->thumbnailUrl($m),
+            ] : null;
+        };
+
+        return [
+            'album' => ['id' => $album->id, 'name' => $album->name],
+            'position' => $index + 1,
+            'total' => $ids->count(),
+            'prev' => $item($ids[$index - 1] ?? null),
+            'next' => $item($ids[$index + 1] ?? null),
+        ];
     }
 
     /**

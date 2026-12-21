@@ -122,7 +122,9 @@ class Album extends Model
         return $this->belongsToMany(Media::class, 'album_media')
             ->withPivot('order', 'pin_order', 'added_by_rules')
             ->withTimestamps()
-            ->orderByRaw('album_media.pin_order IS NULL, album_media.pin_order, COALESCE(media.taken_at, media.uploaded_at) ASC');
+            // media.id départage les ex æquo (lot importé à la même seconde) :
+            // l'ordre reste stable d'une page à l'autre (album, précédent/suivant).
+            ->orderByRaw('album_media.pin_order IS NULL, album_media.pin_order, COALESCE(media.taken_at, media.uploaded_at) ASC, media.id ASC');
     }
 
     /**

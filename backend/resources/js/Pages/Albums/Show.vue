@@ -870,7 +870,7 @@ const applySelection = (media, index, event) => {
 
 const editSelected = () => {
   if (selectedMediaIds.value.length === 1) {
-    router.visit(`/media/${selectedMediaIds.value[0]}`);
+    router.visit(`/media/${selectedMediaIds.value[0]}?album=${props.album.id}`);
   }
 };
 
@@ -940,7 +940,8 @@ const handleMediaClick = (media, index, event) => {
     return;
   }
   if (!openLightbox(media)) {
-    router.visit(`/media/${media.id}`);
+    // Document : sa fiche (liseuse), qui feuillette l'album (précédent / suivant).
+    router.visit(`/media/${media.id}?album=${props.album.id}`);
   }
 };
 
@@ -999,6 +1000,7 @@ const deleteAlbum = async () => {
 const { open: openLightbox } = usePhotoSwipe(() => albumMedia.value, {
   watchSource: () => props.album.media,
   detailLink: true,
+  detailQuery: () => ({ album: props.album.id }),
 });
 
 // Slides du diaporama : médias jouables normalisés (poids fort aux visages).

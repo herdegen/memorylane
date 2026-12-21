@@ -68,17 +68,25 @@
                 {{ $t('Photo du lieu — Wikimedia Commons') }}
               </span>
             </div>
-            <div class="p-5 sm:p-7 flex-1 min-w-0">
+            <div class="p-5 sm:p-7 flex-1 min-w-0" :class="descExpanded ? 'max-h-[70vh] overflow-y-auto' : ''">
               <p class="text-xs sm:text-sm font-semibold uppercase tracking-widest text-brand-700">
                 {{ currentEvent.dateLabel }}<span v-if="currentEvent.place" class="normal-case tracking-normal font-medium text-surface-500"> · {{ currentEvent.place }}</span>
               </p>
               <p class="font-display text-2xl sm:text-4xl font-semibold text-surface-900 mt-1 leading-tight">
                 {{ currentEvent.icon }} {{ currentEvent.title }}
               </p>
-              <p
+              <!-- Texte long : coupé, « Voir plus » le déplie et met le récit
+                   en pause le temps de le lire. -->
+              <ClampedText
                 v-if="currentEvent.description"
-                class="text-base sm:text-lg leading-relaxed text-surface-700 mt-3 whitespace-pre-line line-clamp-5 sm:line-clamp-7"
-              >{{ currentEvent.description }}</p>
+                :key="chapterIndex"
+                class="mt-3"
+                :text="currentEvent.description"
+                clamp-class="line-clamp-5 sm:line-clamp-7"
+                text-class="text-base sm:text-lg leading-relaxed text-surface-700 whitespace-pre-line"
+                button-class="text-sm"
+                @toggle="onDescToggle"
+              />
             </div>
           </div>
         </div>
@@ -86,8 +94,42 @@
 
       <!-- Zoom plein écran (document, photo) : le récit est en pause tant
            qu'il est ouvert et reprend à la fermeture. -->
-      <div v-if="zoomSrc" class="absolute inset-0 z-40 bg-black/92 flex items-center justify-center cursor-zoom-out" @click="closeZoom">
-        <img :src="zoomSrc" class="max-w-[96vw] max-h-[94vh] object-contain shadow-2xl" @click.stop />
+      <div
+        v-if="zoomSrc"
+        class="absolute inset-0 z-40 bg-black/92 flex items-center justify-center cursor-zoom-out"
+        @click="closeZoom"
+        @touchstart.passive="onZoomTouchStart"
+        @touchend="onZoomTouchEnd"
+      >
+        <img :key="zoomSrc" :src="zoomSrc" class="max-w-[96vw] max-h-[94vh] object-contain shadow-2xl" @click.stop />
+        <!-- Plusieurs photos / documents dans le moment : on passe de l'un à
+             l'autre sans revenir au récit (flèches, ← →, glisser). -->
+        <template v-if="zoomList.length > 1">
+          <button
+            type="button"
+            class="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center hover:bg-white/30 transition disabled:opacity-30"
+            :disabled="zoomIndex === 0"
+            :title="$t('Précédent')"
+            :aria-label="$t('Précédent')"
+            @click.stop="zoomStep(-1)"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+          </button>
+          <button
+            type="button"
+            class="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center hover:bg-white/30 transition disabled:opacity-30"
+            :disabled="zoomIndex === zoomList.length - 1"
+            :title="$t('Suivant')"
+            :aria-label="$t('Suivant')"
+            @click.stop="zoomStep(1)"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+          </button>
+          <p class="absolute top-6 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/50 text-white text-sm font-semibold tabular-nums pointer-events-none">
+            {{ zoomIndex + 1 }} / {{ zoomList.length }}
+          </p>
+        </template>
+        <p v-if="zoomList[zoomIndex]?.title" class="absolute bottom-4 inset-x-4 text-center text-white/85 text-sm pointer-events-none">{{ zoomList[zoomIndex].title }}</p>
         <button @click="closeZoom" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center hover:bg-white/30 transition" :title="$t('Fermer (Échap)')">
           <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
@@ -144,8 +186,9 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick, onBeforeUnmount } from 'vue';
+import { ref, computed, nextTick, onBeforeUnmount, watch } from 'vue';
 import L from 'leaflet';
+import ClampedText from '@/Components/ClampedText.vue';
 import 'leaflet/dist/leaflet.css';
 
 /**
@@ -225,18 +268,68 @@ const seekFromBar = (e) => {
   goTo(Math.min(props.events.length - 1, Math.max(0, Math.floor(ratio * props.events.length))));
 };
 // Zoom : on retient si le récit tournait pour le relancer à la fermeture.
-const zoomSrc = ref(null);
+// Il parcourt TOUS les médias du moment (illustration, puis sa rafale) :
+// précédent / suivant sans revenir au récit.
+const zoomList = ref([]);
+const zoomIndex = ref(0);
+const zoomSrc = computed(() => zoomList.value[zoomIndex.value]?.src || null);
 let wasPausedBeforeZoom = false;
+const momentMedia = () => {
+  const ev = currentEvent.value;
+  const list = [];
+  const add = (src, title) => {
+    if (src && !list.some((i) => i.src === src)) list.push({ src, title: title || '' });
+  };
+  if (ev?.media) add(ev.media.url || ev.media.medium_url, ev.media.title);
+  for (const p of ev?.burst || []) add(p.full, p.title);
+  return list;
+};
 const openZoom = (src) => {
   if (!src) return;
+  const list = momentMedia();
+  const index = list.findIndex((i) => i.src === src);
   wasPausedBeforeZoom = paused.value;
   paused.value = true;
-  zoomSrc.value = src;
+  zoomList.value = index >= 0 ? list : [{ src, title: '' }];
+  zoomIndex.value = Math.max(0, index);
 };
 const closeZoom = () => {
-  zoomSrc.value = null;
+  zoomList.value = [];
   paused.value = wasPausedBeforeZoom;
 };
+const zoomStep = (delta) => {
+  const i = zoomIndex.value + delta;
+  if (i >= 0 && i < zoomList.value.length) zoomIndex.value = i;
+};
+let zoomTouchX = null;
+const onZoomTouchStart = (e) => { zoomTouchX = e.touches.length === 1 ? e.touches[0].clientX : null; };
+const onZoomTouchEnd = (e) => {
+  if (zoomTouchX === null) return;
+  const dx = (e.changedTouches[0]?.clientX ?? zoomTouchX) - zoomTouchX;
+  zoomTouchX = null;
+  if (Math.abs(dx) < 50) return;
+  // Le tap qui suit un glissé ne doit pas fermer le zoom.
+  e.preventDefault();
+  zoomStep(dx < 0 ? 1 : -1);
+};
+
+// « Voir plus » sur un long texte : le récit attend qu'on l'ait lu.
+const descExpanded = ref(false);
+let pausedByDesc = false;
+const onDescToggle = (expanded) => {
+  descExpanded.value = expanded;
+  if (expanded && !paused.value) {
+    pausedByDesc = true;
+    paused.value = true;
+  } else if (!expanded && pausedByDesc) {
+    pausedByDesc = false;
+    paused.value = false;
+  }
+};
+watch(chapterIndex, () => {
+  descExpanded.value = false;
+  pausedByDesc = false;
+});
 
 const chapterImage = computed(() => {
   const ev = currentEvent.value;
@@ -465,7 +558,7 @@ async function travelTo(ev, prev, gen) {
 async function playFrom(index, { revealAll = false } = {}) {
   const gen = ++generation;
   finished.value = false;
-  zoomSrc.value = null;
+  zoomList.value = [];
   rebuildPathUntil(index);
   let prev = props.events.slice(0, index).filter(hasPoint).pop() || null;
 
@@ -594,7 +687,7 @@ const togglePause = () => {
 const close = () => {
   generation += 1;
   open.value = false;
-  zoomSrc.value = null;
+  zoomList.value = [];
   burst.value = [];
   cardVisible.value = false;
   document.removeEventListener('keydown', onKeydown);
@@ -610,6 +703,11 @@ const onKeydown = (e) => {
   if (e.key === 'Escape') {
     if (zoomSrc.value) closeZoom();
     else close();
+    return;
+  }
+  // Zoom ouvert : les flèches passent d'un média du moment à l'autre.
+  if (zoomSrc.value && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+    zoomStep(e.key === 'ArrowRight' ? 1 : -1);
     return;
   }
   if (e.key === 'ArrowRight') next();

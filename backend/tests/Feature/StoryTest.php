@@ -206,6 +206,30 @@ class StoryTest extends TestCase
             ->assertInertia(fn ($page) => $page->has('story.chapters.0.blocks', 2));
     }
 
+    public function test_la_visionneuse_de_lecture_recoit_les_dimensions_des_apercus(): void
+    {
+        // PDF avec aperçu (page 1) : visible dans la visionneuse ; PDF sans
+        // aperçu : non (le clic ouvre sa fiche).
+        $pdf = Media::factory()->document()->create(['user_id' => $this->alice->id]);
+        $pdf->conversions()->create(['conversion_name' => 'large', 'file_path' => 'media/p1.jpg', 'mime_type' => 'image/jpeg', 'size' => 1, 'width' => 1200, 'height' => 1700]);
+        $bare = Media::factory()->document()->create(['user_id' => $this->alice->id]);
+
+        $this->actingAs($this->alice)->post('/stories', $this->payload([
+            'chapters' => [['title' => 'Documents', 'blocks' => [
+                ['type' => 'media', 'media_id' => $pdf->id],
+                ['type' => 'media', 'media_id' => $bare->id],
+            ]]],
+        ]));
+        $story = Story::firstOrFail();
+
+        $this->actingAs($this->alice)->get("/stories/{$story->id}")
+            ->assertInertia(fn ($page) => $page
+                ->where('story.chapters.0.blocks.0.media.width', 1200)
+                ->where('story.chapters.0.blocks.0.media.height', 1700)
+                ->where('story.chapters.0.blocks.0.media.preview', true)
+                ->where('story.chapters.0.blocks.1.media.preview', false));
+    }
+
     public function test_je_sais_quelque_chose(): void
     {
         $this->actingAs($this->alice)->post('/stories', $this->payload());

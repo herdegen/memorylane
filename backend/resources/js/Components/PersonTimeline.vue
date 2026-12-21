@@ -150,7 +150,12 @@
               <p v-if="item.place" class="text-xs text-surface-500">
                 {{ item.place }}<span v-if="item.latitude" :title="$t('Lieu géolocalisé')"> 📍</span>
               </p>
-              <p v-if="item.description" class="text-xs text-surface-500 line-clamp-2">{{ tr.text(item.description) }}</p>
+              <ClampedText
+                v-if="item.description"
+                :text="tr.text(item.description)"
+                clamp-class="line-clamp-3"
+                text-class="text-xs text-surface-500 whitespace-pre-line"
+              />
               <Link
                 v-if="item.album"
                 :href="`/albums/${item.album.id}`"
@@ -212,6 +217,7 @@ import { ref, shallowRef, computed, onMounted, onBeforeUnmount, nextTick, watch,
 import { Link } from '@inertiajs/vue3';
 import axios from 'axios';
 import TranslateButton from '@/Components/TranslateButton.vue';
+import ClampedText from '@/Components/ClampedText.vue';
 import { useContentTranslation } from '@/Composables/useContentTranslation';
 import { useToast } from '@/Composables/useToast';
 import { useConfirm } from '@/Composables/useConfirm';
