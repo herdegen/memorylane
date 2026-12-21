@@ -66,7 +66,10 @@
                 : 'border-surface-200 hover:border-surface-300 hover:bg-surface-50'"
               @click="selectedAlbumId = album.id"
             >
-              <span class="font-medium text-surface-800 truncate">{{ album.name }}</span>
+              <span class="min-w-0">
+                <span class="block font-medium text-surface-800 truncate">{{ album.name }}</span>
+                <span v-if="albumOwnerFirstName(album)" class="block text-xs text-surface-500 truncate">{{ $t('album de :name', { name: albumOwnerFirstName(album) }) }}</span>
+              </span>
               <span class="ml-2 shrink-0 text-xs text-surface-400">
                 {{ $tc(':count média|:count médias', album.media_count) }}
               </span>
@@ -102,7 +105,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import BaseModal from '@/Components/BaseModal.vue';
-import { fetchOwnedAlbums, createAlbumWithMedia, addMediaToAlbum } from '@/utils/albums';
+import { fetchTargetAlbums, albumOwnerFirstName, createAlbumWithMedia, addMediaToAlbum } from '@/utils/albums';
 import { t } from '@/i18n';
 
 const props = defineProps({
@@ -131,12 +134,11 @@ const canConfirm = computed(() => {
     : !!selectedAlbumId.value;
 });
 
-// Seuls les albums dont on est propriétaire (et non intelligents) acceptent un
-// ajout manuel de médias.
+// Les albums dont on est propriétaire, et ceux ouverts aux contributions.
 const loadAlbums = async () => {
   loadingAlbums.value = true;
   try {
-    ownedAlbums.value = await fetchOwnedAlbums();
+    ownedAlbums.value = await fetchTargetAlbums();
   } catch (e) {
     console.error('Chargement des albums impossible :', e);
   } finally {

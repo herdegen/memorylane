@@ -366,6 +366,8 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::post('/{album}/access', [AlbumController::class, 'grantAccess'])->name('access.grant');
         Route::post('/{album}/access/tagged', [AlbumController::class, 'grantTaggedAccess'])->name('access.grantTagged');
         Route::put('/{album}/share-with-tagged', [AlbumController::class, 'shareWithTagged'])->name('shareWithTagged');
+        // Album ouvert aux contributions (propriétaire seul)
+        Route::put('/{album}/contributions', [AlbumController::class, 'setContributions'])->name('contributions');
         Route::delete('/{album}/access', [AlbumController::class, 'revokeAccess'])->name('access.revoke');
         // « Qui était du voyage ? »
         Route::get('/{album}/participants', [AlbumParticipantController::class, 'index'])->name('participants.index');

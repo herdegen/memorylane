@@ -205,8 +205,9 @@ class SplitVideoIntoClips implements ShouldQueue
     {
         foreach ($this->media->albums()->get() as $album) {
             $album->media()->syncWithoutDetaching(
-                // Clips d'une vidéo venue des règles d'un album intelligent : idem.
-                collect($clips)->mapWithKeys(fn (Media $c) => [$c->id => ['order' => $album->pivot->order, 'added_by_rules' => (bool) $album->pivot->added_by_rules]])->all()
+                // Clips d'une vidéo venue des règles d'un album intelligent, ou
+                // ajoutée par un contributeur : idem.
+                collect($clips)->mapWithKeys(fn (Media $c) => [$c->id => ['order' => $album->pivot->order, 'added_by_rules' => (bool) $album->pivot->added_by_rules, 'added_by' => $album->pivot->added_by]])->all()
             );
             $album->media()->detach($this->media->id);
             app(\App\Services\AlbumDating::class)->syncMedia([...collect($clips)->pluck('id'), $this->media->id]);

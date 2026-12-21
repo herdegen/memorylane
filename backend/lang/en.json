@@ -3794,5 +3794,18 @@
     "lu": "read",
     "À lire ensuite": "Read next",
     "Échelle resserrée avant 1700.": "Compressed scale before 1700.",
-    "Écrire la première": "Write the first one"
+    "Écrire la première": "Write the first one",
+    "Vous ne pouvez ajouter que vos propres photos et documents.": "You can only add your own photos and documents.",
+    "Lieu ajouté à :count élément qui n’en avait pas.|Lieu ajouté à :count éléments qui n’en avaient pas.": "Place added to :count item that had none.|Place added to :count items that had none.",
+    "Tous les éléments de l’album ont déjà un lieu.": "Every item in the album already has a place.",
+    "Tous ceux qui voient l’album peuvent maintenant y ajouter leurs photos et documents.": "Everyone who can see the album can now add their photos and documents to it.",
+    "Vous seul pouvez maintenant ajouter des photos à cet album.": "Only you can now add photos to this album.",
+    ":name a ajouté un élément à votre album.|:name a ajouté :count éléments à votre album.": ":name added an item to your album.|:name added :count items to your album.",
+    "album de :name": ":name's album",
+    "Contributions": "Contributions",
+    "Tous ceux qui voient cet album peuvent y ajouter des photos et documents": "Everyone who can see this album can add photos and documents to it",
+    "Chacun n’ajoute que ses propres photos et ne retire que ce qu’il a ajouté. Le nom, la couverture et le partage restent à vous.": "Each person only adds their own photos and only removes what they added. The name, cover and sharing stay yours.",
+    "Cliquez sur la carte pour situer l’élément de l’album qui n’a pas encore de lieu. Les lieux déjà posés ne changent pas.|Cliquez sur la carte pour situer les :count éléments de l’album qui n’ont pas encore de lieu. Les lieux déjà posés ne changent pas.": "Click on the map to place the album item that has no place yet. Places already set stay the same.|Click on the map to place the :count album items that have no place yet. Places already set stay the same.",
+    "Situer ces éléments": "Place these items",
+    "Seuls les éléments que vous avez ajoutés sont retirés.": "Only the items you added are removed."
 }

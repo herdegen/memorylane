@@ -14,6 +14,7 @@ use App\Models\Person;
 use App\Models\User;
 use App\Models\AlbumShareRequest;
 use App\Notifications\Push\AlbumAccessGranted;
+use App\Notifications\Push\AlbumMediaContributed;
 use App\Notifications\Push\PushNotification;
 use App\Services\PushNotifier;
 use App\Services\AlbumDiscovery;
@@ -162,6 +163,10 @@ class AlbumController extends Controller
 
         $albums->transform(function ($album) use ($inContext, $myRequests) {
             $album->is_owner = $album->user_id === auth()->id();
+            // Album ouvert aux contributions (déjà accessible ici) : l'uploader
+            // et « Ajouter à un album » le proposent aussi.
+            $album->can_contribute = $album->is_owner
+                || ($album->open_to_contributions && ! auth()->user()->isGuest());
             // Cercles de l'album : l'uploader ne propose que ceux du cercle courant.
             $album->household_ids = $album->households->pluck('id')->values();
             $album->unsetRelation('households');
@@ -297,6 +302,10 @@ class AlbumController extends Controller
         $album->hero = $this->heroFor($album);
 
         $album->is_owner = $album->user_id === auth()->id();
+        // Album ouvert aux contributions : ajouter ses photos, situer celles
+        // qui n'ont pas de lieu, retirer ses ajouts.
+        $album->can_contribute = Gate::allows('contribute', $album);
+        $this->markContributions($album);
         // Lien anonyme : son URL n'est donnée qu'au propriétaire.
         $album->share_url = $album->is_owner ? $album->getShareUrl() : null;
 
@@ -306,6 +315,8 @@ class AlbumController extends Controller
             ->whereNotNull('longitude')
             ->selectRaw('avg(latitude) as latitude, avg(longitude) as longitude, count(*) as located_count')
             ->first();
+        // Éléments encore sans lieu : un contributeur peut les situer.
+        $album->unlocated_count = $album->media->count() - (int) ($location->located_count ?? 0);
         $album->hero_location = ($location && (int) $location->located_count > 0)
             ? [
                 'latitude' => (float) $location->latitude,
@@ -407,22 +418,58 @@ class AlbumController extends Controller
             ->with('success', __('Album supprime avec succes'));
     }
 
-    public function addMedia(Request $request, Album $album)
+    public function addMedia(Request $request, Album $album, PushNotifier $push)
     {
-        Gate::authorize('manageMedia', $album);
+        // Propriétaire, ou album ouvert aux contributions qu'on voit.
+        Gate::authorize('contribute', $album);
 
         $validated = $request->validate([
             'media_ids' => 'required|array|max:5000',
             'media_ids.*' => 'uuid',
         ]);
 
-        $this->ensureMediaAccessible($validated['media_ids']);
+        $user = $request->user();
+        if ($album->user_id === $user->id) {
+            $this->ensureMediaAccessible($validated['media_ids']);
+        } else {
+            // Contributeur : seulement SES photos et documents. Ajouter la
+            // photo d'un autre l'exposerait à tous ceux qui voient l'album.
+            $ids = array_values(array_unique($validated['media_ids']));
+            $own = Media::whereIn('id', $ids)->where('user_id', $user->id)->count();
+            abort_unless($own === count($ids), 403, __('Vous ne pouvez ajouter que vos propres photos et documents.'));
+        }
 
-        $this->attachMediaToAlbum($album, $validated['media_ids']);
+        $added = $this->attachMediaToAlbum($album, $validated['media_ids']);
+
+        // Le propriétaire est prévenu quand quelqu'un d'autre enrichit son album.
+        if ($added !== [] && $album->user_id !== $user->id && $album->user) {
+            $push->social(
+                $album->user,
+                new AlbumMediaContributed(PushNotification::firstName($user->name), $album->name, $album->id, count($added)),
+                $user,
+            );
+        }
 
         return response()->json([
             'message' => __('Medias ajoutes a l\'album'),
+            'added' => count($added),
         ]);
+    }
+
+    /**
+     * Qui a ajouté chaque élément : `added_by_name` (prénom) pour les ajouts
+     * d'un autre que le propriétaire, affiché discrètement dans la visionneuse.
+     */
+    private function markContributions(Album $album): void
+    {
+        $authorIds = $album->media->pluck('pivot.added_by')->filter()
+            ->reject(fn ($id) => $id === $album->user_id)->unique()->values();
+        $names = $authorIds->isEmpty() ? collect() : User::whereIn('id', $authorIds)->pluck('name', 'id');
+
+        $album->media->each(function (Media $m) use ($names) {
+            $name = $names[$m->pivot->added_by] ?? null;
+            $m->added_by_name = $name ? PushNotification::firstName($name) : null;
+        });
     }
 
     /**
@@ -449,8 +496,9 @@ class AlbumController extends Controller
      * couverture sur le premier média si l'album n'en a pas encore.
      *
      * @param array<int,string> $mediaIds
+     * @return list<string> les médias nouvellement ajoutés
      */
-    protected function attachMediaToAlbum(Album $album, array $mediaIds): void
+    protected function attachMediaToAlbum(Album $album, array $mediaIds): array
     {
         $maxOrder = $album->media()->max('album_media.order') ?? -1;
 
@@ -470,7 +518,8 @@ class AlbumController extends Controller
         $order = $maxOrder;
         $toAttach = collect(array_unique($mediaIds))
             ->diff($existing)
-            ->mapWithKeys(fn ($mediaId) => [$mediaId => ['order' => ++$order]])
+            // Qui a ajouté : un contributeur ne retire que ses ajouts.
+            ->mapWithKeys(fn ($mediaId) => [$mediaId => ['order' => ++$order, 'added_by' => auth()->id()]])
             ->all();
 
         if ($toAttach !== []) {
@@ -481,10 +530,14 @@ class AlbumController extends Controller
         if (!$album->cover_media_id && count($mediaIds) > 0) {
             $album->update(['cover_media_id' => $mediaIds[0]]);
         }
+
+        return array_keys($toAttach);
     }
 
     public function removeMedia(Request $request, Album $album)
     {
+        Gate::authorize('removeItems', $album);
+
         $validated = $request->validate([
             'media_ids' => 'required|array|max:5000',
             'media_ids.*' => 'uuid',
@@ -493,13 +546,16 @@ class AlbumController extends Controller
         $userId = auth()->id();
         $ids = $validated['media_ids'];
 
-        // Le propriétaire de l'album peut retirer n'importe quel média. Un
-        // contributeur (album partagé) ne peut retirer QUE les médias qu'il a
-        // lui-même ajoutés — c.-à-d. dont il est propriétaire.
+        // Le propriétaire de l'album peut retirer n'importe quel média. Les
+        // autres ne retirent QUE ce qu'ils y ont eux-mêmes ajouté (ou leurs
+        // propres photos, qu'ils peuvent toujours reprendre).
         if ($album->user_id !== $userId) {
-            $ids = Media::whereIn('id', $ids)
-                ->where('user_id', $userId)
-                ->pluck('id')
+            $ids = DB::table('album_media')
+                ->where('album_id', $album->id)
+                ->whereIn('media_id', $ids)
+                ->where(fn ($q) => $q->where('added_by', $userId)
+                    ->orWhereIn('media_id', Media::where('user_id', $userId)->select('id')))
+                ->pluck('media_id')
                 ->all();
 
             abort_if(empty($ids), 403, __('Vous ne pouvez retirer que les médias que vous avez ajoutés.'));
@@ -806,12 +862,21 @@ class AlbumController extends Controller
      */
     public function geolocate(Request $request, Album $album)
     {
-        Gate::authorize('manageMedia', $album);
+        // Le propriétaire situe tout l'album ; un contributeur seulement ce
+        // qui n'a pas encore de lieu (jamais un lieu déjà posé).
+        $isManager = Gate::allows('manageMedia', $album);
+        if (! $isManager) {
+            Gate::authorize('contribute', $album);
+        }
 
         $validated = $request->validate([
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
         ]);
+
+        if (! $isManager) {
+            return $this->geolocateMissing($request, $album, (float) $validated['latitude'], (float) $validated['longitude']);
+        }
 
         $mediaIds = $album->media()->pluck('media.id');
 
@@ -828,6 +893,56 @@ class AlbumController extends Controller
         }
 
         return redirect()->back()->with('success', trans_choice('Localisation appliquée à :count média.|Localisation appliquée à :count médias.', $count));
+    }
+
+    /**
+     * Contributeur : place sur la carte les éléments de l'album encore sans
+     * lieu. Chaque photo placée est notée dans son historique (annulable par
+     * son auteur, comme une correction de lieu à l'unité).
+     */
+    private function geolocateMissing(Request $request, Album $album, float $latitude, float $longitude)
+    {
+        $missing = $album->media()
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('media_metadata as mm')
+                ->whereColumn('mm.media_id', 'media.id')
+                ->whereNotNull('mm.latitude')->whereNotNull('mm.longitude'))
+            ->get(['media.*']);
+
+        $this->mediaService->bulkSetGeolocation($missing->pluck('id'), $latitude, $longitude);
+
+        $history = app(\App\Services\MediaHistory::class);
+        $after = ['latitude' => $latitude, 'longitude' => $longitude, 'altitude' => null];
+        foreach ($missing as $media) {
+            $history->log($media, 'geolocated', ['before' => null, 'after' => $after]);
+        }
+
+        $count = $missing->count();
+        $message = $count
+            ? trans_choice('Lieu ajouté à :count élément qui n’en avait pas.|Lieu ajouté à :count éléments qui n’en avaient pas.', $count)
+            : __('Tous les éléments de l’album ont déjà un lieu.');
+
+        return $request->wantsJson()
+            ? response()->json(['message' => $message, 'count' => $count])
+            : redirect()->back()->with('success', $message);
+    }
+
+    /**
+     * Ouvrir (ou fermer) l'album aux contributions : tous ceux qui le voient
+     * peuvent alors y ajouter leurs photos et documents. Propriétaire seul.
+     */
+    public function setContributions(Request $request, Album $album)
+    {
+        Gate::authorize('manageContributions', $album);
+        $enabled = $request->validate(['enabled' => 'required|boolean'])['enabled'];
+
+        $album->forceFill(['open_to_contributions' => $enabled])->save();
+
+        return response()->json([
+            'open_to_contributions' => $album->open_to_contributions,
+            'message' => $enabled
+                ? __('Tous ceux qui voient l’album peuvent maintenant y ajouter leurs photos et documents.')
+                : __('Vous seul pouvez maintenant ajouter des photos à cet album.'),
+        ]);
     }
 
     /**

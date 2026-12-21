@@ -3798,5 +3798,18 @@
     "lu": "leída",
     "À lire ensuite": "Para leer después",
     "Échelle resserrée avant 1700.": "Escala reducida antes de 1700.",
-    "Écrire la première": "Escribir la primera"
+    "Écrire la première": "Escribir la primera",
+    "Vous ne pouvez ajouter que vos propres photos et documents.": "Solo puedes añadir tus propias fotos y documentos.",
+    "Lieu ajouté à :count élément qui n’en avait pas.|Lieu ajouté à :count éléments qui n’en avaient pas.": "Lugar añadido a :count elemento que no tenía.|Lugar añadido a :count elementos que no tenían.",
+    "Tous les éléments de l’album ont déjà un lieu.": "Todos los elementos del álbum ya tienen un lugar.",
+    "Tous ceux qui voient l’album peuvent maintenant y ajouter leurs photos et documents.": "Todos los que ven el álbum ya pueden añadir sus fotos y documentos.",
+    "Vous seul pouvez maintenant ajouter des photos à cet album.": "Ahora solo tú puedes añadir fotos a este álbum.",
+    ":name a ajouté un élément à votre album.|:name a ajouté :count éléments à votre album.": ":name ha añadido un elemento a tu álbum.|:name ha añadido :count elementos a tu álbum.",
+    "album de :name": "álbum de :name",
+    "Contributions": "Contribuciones",
+    "Tous ceux qui voient cet album peuvent y ajouter des photos et documents": "Todos los que ven este álbum pueden añadir fotos y documentos",
+    "Chacun n’ajoute que ses propres photos et ne retire que ce qu’il a ajouté. Le nom, la couverture et le partage restent à vous.": "Cada uno solo añade sus propias fotos y solo quita lo que ha añadido. El nombre, la portada y el uso compartido siguen siendo tuyos.",
+    "Cliquez sur la carte pour situer l’élément de l’album qui n’a pas encore de lieu. Les lieux déjà posés ne changent pas.|Cliquez sur la carte pour situer les :count éléments de l’album qui n’ont pas encore de lieu. Les lieux déjà posés ne changent pas.": "Haz clic en el mapa para situar el elemento del álbum que aún no tiene lugar. Los lugares ya puestos no cambian.|Haz clic en el mapa para situar los :count elementos del álbum que aún no tienen lugar. Los lugares ya puestos no cambian.",
+    "Situer ces éléments": "Situar estos elementos",
+    "Seuls les éléments que vous avez ajoutés sont retirés.": "Solo se quitan los elementos que has añadido."
 }
