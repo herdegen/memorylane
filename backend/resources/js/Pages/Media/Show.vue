@@ -496,7 +496,7 @@
               </div>
               <ul v-if="moments.length" class="space-y-1.5">
                 <li v-for="m in moments" :key="m.id">
-                  <Link :href="`/people/${m.person.id}`" class="flex items-baseline gap-2 text-sm hover:underline">
+                  <Link :href="momentUrl(m.person.id, m.moment)" class="flex items-baseline gap-2 text-sm hover:underline">
                     <span class="text-surface-900 font-medium">« {{ m.title }} »</span>
                     <span class="text-surface-500">— {{ m.person.name }}{{ m.date ? ', ' + formatDate(m.date) : '' }}</span>
                   </Link>
@@ -626,6 +626,7 @@ import { ref, computed, nextTick, defineAsyncComponent, watch, onMounted, onUnmo
 import { Head, router, Link, usePage } from '@inertiajs/vue3';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import AddToMomentModal from '@/Components/AddToMomentModal.vue';
+import { momentUrl } from '@/utils/momentLink';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import TagInput from '@/Components/TagInput.vue';
 import PersonInput from '@/Components/PersonInput.vue';
@@ -846,10 +847,13 @@ const openFaceFromViewer = (face) => {
 const isOwner = computed(() => props.media.user_id === usePage().props.auth?.user?.id);
 const isAdmin = computed(() => usePage().props.auth?.user?.role === 'admin');
 // « En faire un moment » : tout membre (pas un invité temporaire).
-// « Ajouter à un moment » : quand des personnes sont identifiées sur le média.
+// « Ajouter à un moment » : tout membre qui peut compléter la frise (les
+// personnes identifiées sont proposées d'emblée, les autres se cherchent).
 const showAddToMoment = ref(false);
-const canAddToMoment = computed(() => !!usePage().props.auth?.user && (mediaPeople.value || []).some((p) => !p.restricted)
-  && (props.media.type === 'photo' || props.media.type === 'document'));
+const canAddToMoment = computed(() => {
+  const u = usePage().props.auth?.user;
+  return !!u && !u.is_guest && !u.simple_mode && (props.media.type === 'photo' || props.media.type === 'document');
+});
 
 const canMakeMoment = computed(() => {
   const u = usePage().props.auth?.user;

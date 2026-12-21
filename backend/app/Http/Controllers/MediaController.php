@@ -49,7 +49,7 @@ class MediaController extends Controller
     public function pick(Request $request)
     {
         $validated = $request->validate([
-            'tab' => 'required|in:recent,date,person,album',
+            'tab' => 'required|in:recent,date,person,album,documents',
             'around' => 'nullable|date_format:Y-m-d',
             'person_id' => ['nullable', 'uuid', new \App\Rules\VisiblePerson],
             'album_id' => 'nullable|uuid',
@@ -60,9 +60,15 @@ class MediaController extends Controller
 
         // Photos, et documents qui ont un aperçu (PDF lu en pages) : une
         // chronique, un acte ou une lettre trouvent aussi leur place dans un moment.
-        $query = Media::inContext($user)->where('is_source', false)
-            ->where(fn ($q) => $q->where('type', 'photo')
-                ->orWhere(fn ($d) => $d->where('type', 'document')->whereHas('conversions', fn ($c) => $c->where('conversion_name', 'medium'))));
+        // Onglet Documents : tous les documents (scans, PDF, même sans aperçu),
+        // ceux de la personne du moment d'abord — souvent sans date de prise
+        // de vue, ils n'apparaissent pas « autour de la date ».
+        $query = $validated['tab'] === 'documents'
+            ? Media::inContext($user)->where('is_source', false)
+                ->where(fn ($q) => $q->where('type', 'document')->orWhere(fn ($p) => $p->where('type', 'photo')->where('is_document', true)))
+            : Media::inContext($user)->where('is_source', false)
+                ->where(fn ($q) => $q->where('type', 'photo')
+                    ->orWhere(fn ($d) => $d->where('type', 'document')->whereHas('conversions', fn ($c) => $c->where('conversion_name', 'medium'))));
 
         match ($validated['tab']) {
             'recent' => $query->where('user_id', $user->id)->orderByDesc('uploaded_at')->orderByDesc('id'),
@@ -81,6 +87,9 @@ class MediaController extends Controller
                     \App\Models\Album::accessibleBy($user)->whereKey($validated['album_id'])->value('id') ?? '00000000-0000-0000-0000-000000000000'
                 ))->orderByRaw('taken_at asc nulls last')
                 : $query->whereRaw('1 = 0'),
+            'documents' => (isset($validated['person_id'])
+                ? $query->orderByRaw('exists (select 1 from media_person mp where mp.media_id = media.id and mp.person_id = ?) desc', [$validated['person_id']])
+                : $query)->orderByDesc('uploaded_at'),
         };
         // Départage stable : sans lui, la pagination répète ou saute des photos
         // de même date.
@@ -99,8 +108,13 @@ class MediaController extends Controller
             'data' => collect($page->items())->map(fn (Media $m) => [
                 'id' => $m->id,
                 'title' => $m->title,
+                'name' => $m->title ?: pathinfo((string) $m->original_name, PATHINFO_FILENAME),
                 'taken_at' => $m->taken_at?->toDateString(),
-                'thumbnail_url' => $this->mediaService->thumbnailUrl($m, ['small', 'thumbnail']),
+                'is_document' => $m->type === 'document' || $m->is_document,
+                // Document sans aperçu (PDF pas encore lu) : pas d'image, une icône.
+                'thumbnail_url' => $m->type === 'document' && ! $m->conversions->whereIn('conversion_name', ['small', 'thumbnail'])->count()
+                    ? null
+                    : $this->mediaService->thumbnailUrl($m, ['small', 'thumbnail']),
             ])->values(),
             'next_page' => $page->hasMorePages() ? $page->currentPage() + 1 : null,
         ]);
@@ -360,6 +374,8 @@ class MediaController extends Controller
                 ->get()
                 ->map(fn ($ev) => [
                     'id' => $ev->id,
+                    // Ouvre la frise sur ce moment (?moment=).
+                    'moment' => $ev->id,
                     'title' => $ev->title,
                     'date' => $ev->event_date?->toDateString(),
                     'person' => ['id' => $ev->person->id, 'name' => $ev->person->name],
@@ -371,6 +387,7 @@ class MediaController extends Controller
                     ->get(['people.id', 'people.name', 'people.birth_date', 'people.death_date', 'pem.kind'])
                     ->map(fn ($p) => [
                         'id' => "{$p->id}-{$p->kind}",
+                        'moment' => $p->kind,
                         'title' => $p->kind === 'birth' ? __('Naissance') : __('Décès'),
                         'date' => ($p->kind === 'birth' ? $p->birth_date : $p->death_date)?->toDateString(),
                         'person' => ['id' => $p->id, 'name' => $p->name],

@@ -62,7 +62,7 @@
                 class="w-full h-32 sm:h-full object-cover"
                 :class="currentEvent.media ? 'cursor-zoom-in' : ''"
                 :title="currentEvent.media ? $t('Agrandir') : ''"
-                @click="currentEvent.media && openZoom(currentEvent.media.url || chapterImage)"
+                @click="currentEvent.media && openZoom(storyZoom(currentEvent.media) || chapterImage)"
               />
               <span v-if="!currentEvent.media" class="absolute bottom-1 right-2 text-[10px] text-white/80 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
                 {{ $t('Photo du lieu — Wikimedia Commons') }}
@@ -190,6 +190,7 @@ import { ref, computed, nextTick, onBeforeUnmount, watch } from 'vue';
 import L from 'leaflet';
 import ClampedText from '@/Components/ClampedText.vue';
 import 'leaflet/dist/leaflet.css';
+import { storyImage, storyZoom } from '@/utils/lifeStory';
 
 /**
  * Récit de vie : la carte voyage de lieu en lieu, chaque événement affiche
@@ -334,7 +335,7 @@ watch(chapterIndex, () => {
 const chapterImage = computed(() => {
   const ev = currentEvent.value;
   if (!ev) return null;
-  return ev.media?.medium_url || ev.media?.url || ev.place_photo_url || null;
+  return storyImage(ev.media) || ev.place_photo_url || null;
 });
 
 // Temps d'affichage d'un chapitre : proportionnel à la longueur du texte

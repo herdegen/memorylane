@@ -124,6 +124,10 @@
               <svg class="w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
               {{ $t('Qui était là ?') }}
             </button>
+            <button v-if="canEditTimeline" @click="openFromMenu(() => momentTarget = 'album')" class="dropdown-item w-full text-left flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 12h16M8 8v8M16 8v8" /><circle cx="8" cy="12" r="1.5" fill="currentColor" /><circle cx="16" cy="12" r="1.5" fill="currentColor" /></svg>
+              {{ $t('Rattacher à un moment') }}
+            </button>
             <button v-if="isOwner" @click="openFromMenu(() => showGeolocateModal = true)" class="dropdown-item w-full text-left flex items-center gap-2.5">
               <svg class="w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
               {{ $t('Géolocaliser') }}
@@ -184,6 +188,20 @@
           </p>
         </div>
       </div>
+    </div>
+
+    <!-- Moments de frise dont l'album est la galerie : la frise s'ouvre sur eux -->
+    <div v-if="moments.length" class="px-4 sm:px-8 pt-3 flex flex-wrap items-center gap-2 text-sm">
+      <span class="text-surface-500">{{ $t('Sur la frise :') }}</span>
+      <Link
+        v-for="m in moments"
+        :key="m.id"
+        :href="momentUrl(m.person.id, m.id)"
+        class="inline-flex max-w-full items-center gap-1 rounded-full border border-surface-200 bg-white px-3 py-1 text-surface-800 hover:border-brand-300 hover:text-brand-700 dark:hover:text-brand-300"
+      >
+        <span class="truncate">« {{ m.title }} »</span>
+        <span class="shrink-0 text-surface-500">— {{ m.person.name }}<template v-if="m.date">, {{ m.date.substring(0, 4) }}</template></span>
+      </Link>
     </div>
 
     <!-- Téléphone : actions sous le pouce (diaporama, visages à identifier,
@@ -276,6 +294,13 @@
           class="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-semibold bg-white text-brand-700 hover:bg-brand-50 transition"
         >
           {{ $t('Créer un moment') }}
+        </button>
+        <button
+          v-if="canEditTimeline && selectedForMoment.length > 0 && selectedForMoment.length <= 24"
+          @click="momentTarget = 'selection'"
+          class="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-semibold bg-white text-brand-700 hover:bg-brand-50 transition"
+        >
+          {{ $t('Ajouter à un moment') }}
         </button>
         <button
           v-if="selectedMediaIds.length === 1"
@@ -537,6 +562,16 @@
       @close="roleEdit = null"
       @saved="router.reload({ only: ['album'], preserveScroll: true })"
     />
+    <!-- Rattacher l'album, ou la sélection, à un moment de la frise d'une personne -->
+    <AddToMomentModal
+      :open="!!momentTarget"
+      :album-id="momentTarget === 'album' ? album.id : null"
+      :media-ids="momentTarget === 'selection' ? selectedForMoment : []"
+      :suggested-people="momentSuggestions"
+      :title="momentTarget === 'album' ? $t('Rattacher l’album à un moment') : $t('Ajouter à un moment')"
+      @close="momentTarget = null"
+      @added="router.reload({ only: ['moments'], preserveScroll: true })"
+    />
     <MomentFromPhotos
       :open="showMakeMoment"
       :photos="selectedPhotosForMoment"
@@ -571,6 +606,8 @@ import AlbumHighlights from '@/Components/AlbumHighlights.vue';
 import AlbumRoleModal from '@/Components/AlbumRoleModal.vue';
 import { themeEmoji, themeLabel } from '@/utils/albumThemes';
 import MomentFromPhotos from '@/Components/MomentFromPhotos.vue';
+import AddToMomentModal from '@/Components/AddToMomentModal.vue';
+import { momentUrl } from '@/utils/momentLink';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import Trans from '@/Components/Trans.vue';
 import { t, tc } from '@/i18n';
@@ -589,6 +626,8 @@ const props = defineProps({
     type: Object,
     default: null,
   },
+  // Moments de frise liés à l'album : [{ id, title, date, person: { id, name } }]
+  moments: { type: Array, default: () => [] },
 });
 // Nom et description de l'album traduits à l'avance (bouton si la traduction existe).
 const albumTr = useContentTranslation(() => `album:${props.album.id}`, { source: () => [props.album.name, props.album.description], texts: () => [props.album.name, props.album.description] });
@@ -800,6 +839,24 @@ const pendingFacesCount = computed(() =>
   (props.album.media || []).reduce((n, m) => n + (m.pending_faces_count || 0), 0)
 );
 const participantsPreview = computed(() => props.album.participants_preview || []);
+
+// « Rattacher à un moment » : qui peut compléter la frise (pas un invité ni
+// une tablette). L'album entier, ou la sélection ; personnes proposées : les
+// participants de l'album et celles de ses moments déjà liés.
+const canEditTimeline = computed(() => {
+  const u = usePage().props.auth?.user;
+  return !!u && !u.is_guest && !u.simple_mode;
+});
+const momentTarget = ref(null);
+// Sélection rangée dans un moment : photos et documents (pas les vidéos).
+const selectedForMoment = computed(() => {
+  const ids = new Set(selectedMediaIds.value);
+  return (props.album.media || []).filter((m) => ids.has(m.id) && (m.type === 'photo' || m.type === 'document')).map((m) => m.id);
+});
+const momentSuggestions = computed(() => {
+  const list = [...props.moments.map((m) => m.person), ...participantsPreview.value];
+  return list.filter((p, i) => list.findIndex((o) => o.id === p.id) === i);
+});
 const albumMedia = computed(() => {
   let all = props.album.media || [];
   if (unidentifiedOnly.value) all = all.filter((m) => (m.pending_faces_count || 0) > 0);

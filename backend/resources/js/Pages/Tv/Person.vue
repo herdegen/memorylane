@@ -75,7 +75,7 @@ import TvLayout from '@/Layouts/TvLayout.vue';
 import TvViewer from '@/Components/Tv/TvViewer.vue';
 import TvMediaGrid from '@/Components/Tv/TvMediaGrid.vue';
 import { focusEl, focusInitial, onTvKey } from '@/Tv/remote';
-import { buildStoryEvents } from '@/utils/lifeStory';
+import { buildStoryEvents, storyImage } from '@/utils/lifeStory';
 
 // Le récit embarque Leaflet : chargé seulement quand on le lance.
 const TvLifeStory = defineAsyncComponent(() => import('@/Components/Tv/TvLifeStory.vue'));
@@ -98,7 +98,7 @@ const story = computed(() => buildStoryEvents(timeline.value));
 const lifeEvents = computed(() => story.value.map((ev) => ({
   ...ev,
   _key: `${ev.life_event_id ?? ev.kind}-${ev.date}-${ev.title}`,
-  image: ev.burst[0]?.src || ev.media?.medium_url || ev.media?.url || ev.place_photo_url || ev.related?.avatar_url || null,
+  image: ev.burst[0]?.src || storyImage(ev.media) || ev.place_photo_url || ev.related?.avatar_url || null,
 })));
 
 let reloads = 0;

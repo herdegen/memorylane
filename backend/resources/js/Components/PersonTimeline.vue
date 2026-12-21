@@ -80,9 +80,13 @@
         <div class="absolute left-0 right-0 top-[174px] h-0.5 bg-surface-200"></div>
 
         <ol class="flex items-start gap-5">
-          <li v-for="item in eventItems" :key="item._key" class="relative w-[230px] shrink-0 flex flex-col items-center">
-            <!-- Carte photo (ou carte icône pour un moment sans média) -->
-            <div class="relative group w-[230px] h-[150px] rounded-xl overflow-hidden shadow-warm-md">
+          <li v-for="item in eventItems" :key="item._key" :data-moment="momentKey(item)" class="relative w-[230px] shrink-0 flex flex-col items-center scroll-mx-8">
+            <!-- Carte photo (ou carte icône pour un moment sans média) ;
+                 entourée un instant quand on arrive sur ce moment (?moment=). -->
+            <div
+              class="relative group w-[230px] h-[150px] rounded-xl overflow-hidden shadow-warm-md transition-shadow duration-500"
+              :class="focusedKey && focusedKey === momentKey(item) ? 'ring-4 ring-brand-500 dark:ring-brand-400 ring-offset-2 ring-offset-page' : ''"
+            >
               <img
                 v-if="thumb(item)"
                 :src="thumb(item)"
@@ -163,6 +167,20 @@
               >
                 📁 {{ tr.text(item.album.name) }}
               </Link>
+              <!-- Documents du moment (acte, lettre, article…) : leur page s'ouvre -->
+              <div v-if="docsOf(item).length" class="flex flex-wrap justify-center gap-1 mt-0.5">
+                <Link
+                  v-for="d in docsOf(item).slice(0, 3)"
+                  :key="d.id"
+                  :href="`/media/${d.id}`"
+                  class="inline-flex max-w-[210px] items-center gap-1 rounded-full bg-surface-100 px-2 py-0.5 text-[11px] font-medium text-surface-700 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-500/15 dark:hover:text-brand-300"
+                  :title="documentName(d) || $t('Document')"
+                >
+                  <span aria-hidden="true">📄</span>
+                  <span class="truncate">{{ documentName(d) || $t('Document') }}</span>
+                </Link>
+                <span v-if="docsOf(item).length > 3" class="text-[11px] text-surface-500">{{ $t('+:count documents', { count: docsOf(item).length - 3 }) }}</span>
+              </div>
             </div>
           </li>
         </ol>
@@ -196,7 +214,8 @@
       :person-id="personId"
       :person-name="personName"
       :around="eventMediaItem.date"
-      :initial="(eventMediaItem.photos || []).map((m) => ({ id: m.id, thumbnail_url: m.thumbnail_url }))"
+      :initial="(eventMediaItem.photos || []).map((m) => ({ id: m.id, thumbnail_url: m.thumbnail_url, is_document: isDocument(m), name: documentName(m) }))"
+      documents
       @close="eventMediaItem = null"
       @done="saveEventMedia"
     />
@@ -222,6 +241,7 @@ import { useContentTranslation } from '@/Composables/useContentTranslation';
 import { useToast } from '@/Composables/useToast';
 import { useConfirm } from '@/Composables/useConfirm';
 import { buildStoryEvents, kindIcon, kindLabel, formatEventDate } from '@/utils/lifeStory';
+import { requestedMoment, isDocument, mediaImage, documentName } from '@/utils/momentLink';
 import { t } from '@/i18n';
 
 // Modale d'un moment et diaporama chargés à la demande : tous deux embarquent
@@ -287,7 +307,28 @@ const load = async ({ silent = false } = {}) => {
     console.error('Erreur chargement frise:', e);
   } finally {
     loading.value = false;
+    if (!silent) focusRequestedMoment();
   }
+};
+
+// Arrivée sur un moment précis (?moment=<id>, depuis une photo, la lettre,
+// un album…) : la frise défile jusqu'à lui et l'entoure un instant.
+// « birth » / « death » visent les cartes Naissance et Décès.
+const momentKey = (item) => item.life_event_id || item.event_media_kind || null;
+const focusedKey = ref(null);
+let momentFocused = false;
+let focusTimer = null;
+const focusRequestedMoment = async () => {
+  if (momentFocused) return;
+  momentFocused = true;
+  const key = requestedMoment();
+  if (!key) return;
+  await nextTick();
+  const card = [...(railEl.value?.querySelectorAll('[data-moment]') || [])].find((el) => el.dataset.moment === key);
+  if (!card) return;
+  card.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+  focusedKey.value = key;
+  focusTimer = setTimeout(() => { focusedKey.value = null; }, 3500);
 };
 
 const openCreate = () => { editing.value = null; showModal.value = true; };
@@ -356,9 +397,19 @@ const storyEvents = computed(() => buildStoryEvents(items.value));
 
 // Image de la carte : photo du moment, sinon la première de sa galerie ou
 // de son album, sinon le portrait de la personne liée (mariage, enfant).
+// Un document sans aperçu (PDF pas encore lu) n'a pas d'image : on passe au suivant.
 const thumb = (item) => {
-  const m = item.media || item.photos?.[0] || item.album?.media?.[0];
-  return m?.medium_url || m?.thumbnail_url || item.related?.avatar_url || null;
+  for (const m of [item.media, ...(item.photos || []), ...(item.album?.media || [])]) {
+    const src = mediaImage(m);
+    if (src) return src;
+  }
+  return item.related?.avatar_url || null;
+};
+
+// Documents rattachés au moment (galerie, ou illustration).
+const docsOf = (item) => {
+  const list = [item.media, ...(item.photos || [])].filter(isDocument);
+  return list.filter((m, i) => list.findIndex((o) => o.id === m.id) === i);
 };
 
 // Photo du lieu : la vignette Commons de 500 px suffit à la carte (l'URL
@@ -433,6 +484,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   clearTimeout(pendingTimer);
+  clearTimeout(focusTimer);
   window.removeEventListener('resize', updateScrollState);
   window.removeEventListener('mousemove', onDragMove);
 });

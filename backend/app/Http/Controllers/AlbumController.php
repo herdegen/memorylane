@@ -336,6 +336,19 @@ class AlbumController extends Controller
                 ->orderByRaw('published_at IS NULL')->first(['id', 'title']),
             // Album-livre : nombre de pages à feuilleter (0 : pas de livre).
             'bookPages' => $album->pages()->count(),
+            // Moments de frise dont cet album est la galerie (fiches visibles).
+            'moments' => \App\Models\LifeEvent::where('album_id', $album->id)
+                ->whereHas('person', fn ($p) => $p->visibleTo($request->user()))
+                ->with('person:id,name')
+                ->orderBy('event_date')
+                ->limit(12)
+                ->get()
+                ->map(fn ($e) => [
+                    'id' => $e->id,
+                    'title' => $e->title,
+                    'date' => $e->event_date?->toDateString(),
+                    'person' => ['id' => $e->person->id, 'name' => $e->person->name],
+                ])->values(),
         ]);
     }
 
