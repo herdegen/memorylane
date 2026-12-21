@@ -129,6 +129,8 @@
             class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-brand-300 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-100 dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-brand-200"
             @click="startWalk"
           >🧭 {{ $t('Remonter le fil, de parent en parent') }}</button>
+          <!-- Téléphone : seulement le fil (ni réglages, ni légende) -->
+          <template v-if="!narrow">
           <!-- Côté : tout, ou seulement les ancêtres de mon père / de ma mère -->
           <div class="mt-2 inline-flex rounded-full border border-surface-200 p-0.5 text-sm" role="radiogroup" :aria-label="$t('Côté')">
             <button
@@ -189,6 +191,7 @@
             <template v-if="missingCount">{{ tc(':count ancêtre sans lieu de naissance connu (pas sur la carte).|:count ancêtres sans lieu de naissance connu (pas sur la carte).', missingCount) }}</template>
             <template v-if="pending">{{ missingCount ? ' ' : '' }}{{ pendingLabel }}</template>
           </p>
+          </template>
         </template>
       </div>
     </div>
@@ -1097,6 +1100,8 @@ onMounted(async () => {
     if (branch.value && !byId.value.has(branch.value)) branch.value = null;
     state.value = placedCount.value ? 'ready' : 'empty';
     if (state.value === 'ready') draw();
+    // Téléphone : on part directement de moi, de parent en parent.
+    if (state.value === 'ready' && narrow && meId.value && byId.value.has(meId.value) && !branch.value) startWalk();
   } catch (e) {
     toast.error(apiError(e, t('Impossible de charger tes origines.')));
     emit('close');
