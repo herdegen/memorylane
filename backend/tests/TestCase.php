@@ -23,6 +23,11 @@ abstract class TestCase extends BaseTestCase
             );
         }
 
+        // Jamais d'appel à un vrai service extérieur pendant les tests : la
+        // clé DeepL du dev partait sinon chez DeepL (429 = test en échec).
+        // Un test qui en a besoin la pose lui-même, avec Http::fake().
+        $app['config']->set('services.deepl.key', null);
+
         return $app;
     }
 }

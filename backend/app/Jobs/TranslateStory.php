@@ -39,8 +39,19 @@ class TranslateStory implements ShouldQueue, ShouldBeUnique
     public function handle(ContentTranslator $translator): void
     {
         $story = Story::find($this->storyId);
-        if ($story) {
+        if (! $story) {
+            return;
+        }
+        try {
             $translator->translateStory($story);
+        } catch (\Illuminate\Http\Client\RequestException|\Illuminate\Http\Client\ConnectionException $e) {
+            // DeepL saturé ou injoignable : on réessaie plus tard, sans jamais
+            // faire échouer l'enregistrement de l'histoire (file synchrone).
+            if ($this->job && $this->attempts() < $this->tries) {
+                $this->release($this->backoff);
+            } else {
+                report($e);
+            }
         }
     }
 }
