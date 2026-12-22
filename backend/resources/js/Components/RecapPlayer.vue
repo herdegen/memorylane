@@ -42,7 +42,8 @@ const play = async (recap) => {
     await nextTick();
     slideshow.value?.open(0);
     startedAt = Date.now();
-    if (recap.key && recap.seen === false) {
+    // Même déjà vu : on retient ce qu'il contient aujourd'hui, pour signaler la suite.
+    if (recap.key) {
       axios.post('/recaps/seen', { key: recap.key }).catch(() => {});
       emit('seen', recap.key);
     }

@@ -50,7 +50,7 @@ class RecapController extends Controller
     /** « Noël à travers le temps », « Bretagne, d'été en été »… (JSON). */
     public function theme(Request $request, \App\Services\ThemeRecaps $themes, string $theme)
     {
-        $recap = $themes->recap($request->user(), $theme);
+        $recap = $themes->recap($request->user(), $theme, $this->recaps->known($request->user(), 'theme:'.$theme));
         abort_if($recap === null, 404);
 
         return response()->json($recap);

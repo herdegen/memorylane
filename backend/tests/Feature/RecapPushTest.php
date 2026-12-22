@@ -51,20 +51,20 @@ class RecapPushTest extends TestCase
 
     public function test_un_album_d_il_y_a_trente_ans_ce_mois_ci(): void
     {
-        $noel = $this->album('Noël 1996', '1996-12-24', 8);
-        $this->album('Noël 2003', '2003-12-24', 12);          // 23 ans : moins rond
+        $album = $this->album('Metz sous la neige', '1996-12-10', 8);
+        $this->album('Décembre 2003', '2003-12-10', 12);          // 23 ans : moins rond
         $this->album('Scans vers 1986', '1986-12-01', 9, 'year'); // date approximative
         $this->album('L’an dernier', '2025-12-24', 20);
         $this->album('Trop peu', '2006-12-24', 3);
 
         $this->artisan('memorylane:recap-push')->assertSuccessful();
 
-        Notification::assertSentTo($this->user, MonthlyRecapReady::class, function (MonthlyRecapReady $n) use ($noel) {
+        Notification::assertSentTo($this->user, MonthlyRecapReady::class, function (MonthlyRecapReady $n) use ($album) {
             $data = $n->toWebPush($this->user, $n)->toArray();
             $this->assertSame('Il y a 30 ans ce mois-ci', $data['title']);
-            $this->assertSame('Noël 1996 : 8 photos à revoir', $data['body']);
+            $this->assertSame('Metz sous la neige : 8 photos à revoir', $data['body']);
 
-            return $data['data']['url'] === "/albums/{$noel->id}";
+            return $data['data']['url'] === "/albums/{$album->id}";
         });
 
         // Une seconde fois dans le mois : rien. Le mois suivant sans matière : rien.

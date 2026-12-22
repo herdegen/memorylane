@@ -84,13 +84,17 @@
               <span class="text-surface-700">
                 {{ sub.label }}
                 <span v-if="sub.endpoint === currentEndpoint" class="text-xs text-brand-700 ml-1">{{ $t('(cet appareil)') }}</span>
-                <span class="block text-xs text-surface-400">{{ $t('ajouté le :date', { date: formatLongDate(sub.created_at) }) }}</span>
+                <span class="block text-xs text-surface-400">{{ $t('ajouté le :date', { date: formatLongDate(sub.created_at) }) }}<template v-if="sub.last_sent_at"> · {{ $t('dernier envoi le :date', { date: formatLongDate(sub.last_sent_at) }) }}</template></span>
+                <span v-if="sub.last_failed_at" class="block text-xs text-red-600">{{ $t('Le dernier envoi a échoué. Retirez cet appareil puis activez-le à nouveau.') }}</span>
               </span>
               <button type="button" class="text-xs font-medium text-surface-500 hover:text-red-600" :disabled="busy" @click="remove(sub)">
                 {{ $t('Retirer') }}
               </button>
             </li>
           </ul>
+          <p v-if="!hasPhone" class="mt-3 rounded-lg bg-amber-50 dark:bg-amber-500/10 px-3 py-2.5 text-sm text-surface-700">
+            {{ $t('Aucun téléphone dans cette liste : les notifications n’arrivent que sur cet ordinateur, quand le navigateur est ouvert. Pour les recevoir sur votre téléphone, ouvrez cette page depuis le téléphone et touchez « Activer sur cet appareil ».') }}
+          </p>
         </div>
       </div>
     </div>
@@ -98,7 +102,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import ToggleSwitch from '@/Components/Forms/ToggleSwitch.vue';
@@ -118,6 +122,8 @@ const toast = useToast();
 const { supported, permission, currentEndpoint, needsIosInstall, refresh, subscribe, unsubscribeThisDevice } = usePush();
 
 const subscriptions = ref([...props.initialSubscriptions]);
+// Chaque appareil s'abonne séparément : l'oubli classique est le téléphone.
+const hasPhone = computed(() => subscriptions.value.some((s) => /iPhone|iPad|Android/.test(s.label)));
 const prefs = reactive({ ...(page.props.push?.preferences || { social: false, birthdays: false, recaps: false, digest: false }) });
 const busy = ref(false);
 const savingPrefs = ref(false);

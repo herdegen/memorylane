@@ -29,6 +29,12 @@ class RecapService
     /** Un anniversaire reste à la une ce nombre de jours (le jour J compris). */
     public const BIRTHDAY_DAYS = 4;
 
+    /** Nouvelles photos à partir desquelles un récap déjà vu revient à la une. */
+    public const ENRICHED_MIN = 3;
+
+    /** Même chose pour « l'année 2026 », qui reçoit des photos toutes les semaines. */
+    public const YEAR_NEW_MIN = 10;
+
     public function __construct(
         private CelebrationService $celebrations,
         private MediaService $mediaService,
@@ -83,10 +89,22 @@ class RecapService
         if ($yearCard = $this->featuredYear($user, $today)) {
             $out['year'] = $yearCard;
         }
+        $themes = collect($this->themeCards($user));
         if ($season = $this->themes->seasonal($user, $today)) {
-            $out['theme'] = collect($this->themeCards($user))->firstWhere('key', 'theme:'.$season['key']);
+            $out['theme'] = $themes->firstWhere('key', 'theme:'.$season['key']);
         }
         $eligible = $this->throughYearsPeople($user)->keyBy(fn ($r) => $r['person']->id);
+        // Un récap déjà regardé, enrichi depuis : un seul, le plus enrichi.
+        $enriched = $themes->merge($eligible->map(fn ($r) => $this->card($r, $user))->values())
+            ->reject(fn ($c) => $c['key'] === ($out['theme']['key'] ?? null))
+            // Une année de plus pour quelqu'un vaut bien quelques photos.
+            ->filter(fn ($c) => $c['new'] >= ($c['type'] === 'years' ? 1 : self::ENRICHED_MIN))
+            ->sortByDesc('new')->first();
+        if ($enriched) {
+            $out['enriched'] = [...$enriched, 'subtitle' => $enriched['type'] === 'years'
+                ? trans_choice(':count année de plus|:count années de plus', $enriched['new'])
+                : trans_choice(':count nouvelle photo|:count nouvelles photos', $enriched['new'])];
+        }
         if ($eligible->isEmpty()) {
             return array_values($out);
         }
@@ -98,6 +116,9 @@ class RecapService
                 if (! isset($eligible[$id]) || isset($out[$id])) {
                     continue;
                 }
+                if (($out['enriched']['person_id'] ?? null) === $id) {
+                    unset($out['enriched']);
+                }
                 $out[$id] = $this->card($eligible[$id], $user, $day->year, $i === 0);
             }
         }
@@ -108,7 +129,7 @@ class RecapService
     /** Récaps par thème (Noël, une région l'été, les mariages…). */
     public function themeCards(User $user): array
     {
-        return $this->themes->cards($user, fn (string $key) => $this->seen($user, $key));
+        return $this->themes->cards($user, fn (string $key, array $ids) => $this->newSince($user, $key, $ids));
     }
 
     /** Résumé d'un récap « au fil des ans » (Accueil, page Récaps). */
@@ -116,6 +137,9 @@ class RecapService
     {
         $p = $row['person'];
         $key = 'years:'.$p->id.($birthdayYear ? ':'.$birthdayYear : '');
+        // Années de photos apparues depuis la dernière fois.
+        $known = $this->view($user, 'years:'.$p->id)?->known;
+        $new = $known === null ? 0 : max(0, $row['years'] - (int) $known);
 
         return [
             'key' => $key,
@@ -130,7 +154,8 @@ class RecapService
             'avatar_url' => $p->avatarUrl(),
             'avatar_position' => $p->avatar_position ?? null,
             'url' => route('recaps.years', $p),
-            'seen' => $birthdayYear ? $this->seen($user, $key) : true,
+            'seen' => $birthdayYear ? $this->seen($user, $key) : $new === 0,
+            'new' => $new,
         ];
     }
 
@@ -253,6 +278,8 @@ class RecapService
         return collect($years)->map(function ($info, $y) use ($user, $today, $covers) {
             $n = $info['n'];
             $key = "year:{$y}";
+            $seenAt = $this->view($user, $key)?->seen_at;
+            $new = $seenAt ? $this->addedMedia($user, (int) $y)->where('media.created_at', '>', $seenAt)->count() : 0;
             $ongoing = (int) $y === $today->year && ! ($today->month === 12 && $today->day >= 15);
 
             return [
@@ -264,7 +291,8 @@ class RecapService
                 'avatar_url' => isset($covers[$info['cover']]) ? $this->mediaService->thumbnailUrl($covers[$info['cover']]) : null,
                 'avatar_position' => null,
                 'url' => route('recaps.year', ['year' => $y]),
-                'seen' => $this->seen($user, $key),
+                'seen' => $seenAt !== null && $new < self::YEAR_NEW_MIN,
+                'new' => $new >= self::YEAR_NEW_MIN ? $new : 0,
             ];
         })->values()->all();
     }
@@ -373,7 +401,7 @@ class RecapService
     /** Cache propre au visiteur ET à son cercle courant (les photos visibles en dépendent). */
     private function cacheKey(string $what, User $user): string
     {
-        return "recaps:v3:{$what}:{$user->id}:".($user->currentCircle()?->id ?? 'none');
+        return "recaps:v3:{$what}:{$user->id}:".($user->currentCircle()?->id ?? 'none').':'.ThemeRecaps::stamp();
     }
 
     /** Médias ajoutés (cette année-là) que le visiteur voit, dans son cercle courant. */
@@ -398,17 +426,63 @@ class RecapService
             : (string) $names->first();
     }
 
+    /** Regardé : on retient aussi ce qu'il contenait, pour repérer la suite. */
     public function markSeen(User $user, string $key): void
     {
+        $rows = [$key => null];
+        if (str_starts_with($key, 'theme:')) {
+            $rows[$key] = collect($this->themes->available($user))->firstWhere('key', substr($key, 6))['ids'] ?? null;
+        } elseif (preg_match('/^years:([0-9a-f-]{36})/', $key, $m)) {
+            // Le récap d'anniversaire est le même que celui de la page Récaps.
+            $rows["years:{$m[1]}"] = $this->throughYearsPeople($user)->first(fn ($r) => $r['person']->id === $m[1])['years'] ?? null;
+        }
         DB::table('recap_views')->upsert(
-            [['user_id' => $user->id, 'recap_key' => $key, 'seen_at' => now()]],
-            ['user_id', 'recap_key'], ['seen_at']
+            collect($rows)->map(fn ($known, $k) => ['user_id' => $user->id, 'recap_key' => $k, 'seen_at' => now(),
+                'known' => $known === null ? null : json_encode($known)])->values()->all(),
+            ['user_id', 'recap_key'], ['seen_at', 'known']
         );
+        request()->attributes->remove('recap_views:'.$user->id);
+    }
+
+    /** Ce que ce récap contenait la dernière fois, ou null (jamais regardé). */
+    public function known(User $user, string $key): ?array
+    {
+        $known = $this->view($user, $key)?->known;
+
+        return is_array($known) ? $known : null;
+    }
+
+    /** Nombre de photos arrivées depuis la dernière fois ; null : jamais regardé. */
+    private function newSince(User $user, string $key, array $ids): ?int
+    {
+        $view = $this->view($user, $key);
+        if (! $view) {
+            return null;
+        }
+
+        return is_array($view->known)
+            ? count(array_diff($ids, $view->known))
+            // Regardé avant qu'on retienne le contenu : la date d'arrivée suffit.
+            : Media::whereIn('id', $ids)->where('created_at', '>', $view->seen_at)->count();
+    }
+
+    private function view(User $user, string $key): ?object
+    {
+        // Une seule lecture par requête, pour toutes les cartes de la page.
+        $memo = 'recap_views:'.$user->id;
+        $views = request()->attributes->get($memo);
+        if ($views === null) {
+            $views = DB::table('recap_views')->where('user_id', $user->id)->get()
+                ->each(fn ($v) => $v->known = $v->known === null ? null : json_decode($v->known, true))->keyBy('recap_key');
+            request()->attributes->set($memo, $views);
+        }
+
+        return $views[$key] ?? null;
     }
 
     private function seen(User $user, string $key): bool
     {
-        return DB::table('recap_views')->where('user_id', $user->id)->where('recap_key', $key)->exists();
+        return $this->view($user, $key) !== null;
     }
 
     /**

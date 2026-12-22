@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\DB;
  * - janvier : l'année qui vient de s'écouler ;
  * - « Il y a 30 ans ce mois-ci » : un album, aux années rondes de préférence ;
  * - « Anne au fil des ans » : un proche dont l'anniversaire tombe ce mois-ci ;
- * - un thème : Noël en décembre, la région des étés en été, les mariages…
+ * - un thème : Noël en décembre, la région des étés en été, les mariages… ;
+ * - un thème déjà regardé qui s'est enrichi depuis (« 6 nouvelles photos »).
  *
  * On alterne d'un mois à l'autre, sans jamais répéter.
  */
@@ -55,6 +56,11 @@ class MonthlyRecap
             return $recap;
         }
 
+        // Un récap déjà regardé, bien enrichi depuis.
+        if ($enriched = $this->enriched($user, $today, $history)) {
+            return $enriched;
+        }
+
         // Sinon, le genre de récap reçu il y a le plus longtemps.
         $lastUse = [];
         foreach ($history as $i => $key) {
@@ -66,6 +72,19 @@ class MonthlyRecap
             $this->person($user, $today, $history),
             $this->anyTheme($user, $today, $history),
         ])->filter()->sortBy(fn ($r) => $lastUse[explode(':', $r['key'])[0]] ?? -1)->first();
+    }
+
+    /** Assez de nouvelles photos pour qu'il mérite d'être annoncé une seconde fois. */
+    public const ENRICHED_MIN = 5;
+
+    private function enriched(User $user, CarbonInterface $today, array $history): ?array
+    {
+        return collect($this->recaps->themeCards($user))
+            ->map(fn ($c) => ['key' => substr($c['key'], 6)] + $c)
+            ->filter(fn ($c) => $c['new'] >= self::ENRICHED_MIN && ! ThemeRecaps::isSeasonal($c['key']))
+            ->sortByDesc('new')
+            ->map(fn ($c) => ['key' => "theme:{$c['key']}:{$today->year}:plus", 'new' => $c['new']] + $this->theme($c, $today))
+            ->first(fn ($r) => ! in_array($r['key'], $history, true));
     }
 
     /** Déjà un récap ce mois-ci ? */
@@ -91,7 +110,7 @@ class MonthlyRecap
     private function anyTheme(User $user, CarbonInterface $today, array $history): ?array
     {
         return collect($this->themes->available($user))
-            ->reject(fn ($r) => $r['key'] === 'noel' || str_starts_with($r['key'], 'ete-'))
+            ->reject(fn ($r) => ThemeRecaps::isSeasonal($r['key']))
             ->map(fn ($r) => $this->theme($r, $today))
             ->first(fn ($r) => ! in_array($r['key'], $history, true));
     }

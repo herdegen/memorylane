@@ -43,7 +43,9 @@ const props = defineProps({
 });
 const player = ref(null);
 const list = ref(props.recaps.map((r) => ({ ...r })));
+const emit = defineEmits(['seen']);
 const markSeen = (key) => {
-  list.value = list.value.map((r) => (r.key === key ? { ...r, seen: true } : r));
+  emit('seen', key);
+  list.value = list.value.map((r) => (r.key === key ? { ...r, seen: true, new: 0 } : r));
 };
 </script>

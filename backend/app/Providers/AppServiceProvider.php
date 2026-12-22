@@ -48,6 +48,10 @@ class AppServiceProvider extends ServiceProvider
             });
         }
 
+        // Trace de chaque envoi push (réussi ou non), par appareil.
+        \Illuminate\Support\Facades\Event::listen(\NotificationChannels\WebPush\Events\NotificationSent::class, [\App\Listeners\RecordPushResult::class, 'sent']);
+        \Illuminate\Support\Facades\Event::listen(\NotificationChannels\WebPush\Events\NotificationFailed::class, [\App\Listeners\RecordPushResult::class, 'failed']);
+
         // En prod : migrate:fresh/refresh/reset/rollback et db:wipe interdits
         // (incident du 07/10 : rollback qui a supprimé une table).
         DB::prohibitDestructiveCommands($this->app->isProduction());

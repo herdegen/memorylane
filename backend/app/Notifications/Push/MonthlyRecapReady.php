@@ -40,7 +40,9 @@ class MonthlyRecapReady extends PushNotification
             ],
             'theme' => [
                 $r['name'],
-                __(':count photos, de :from à :to.', ['count' => $r['count'], 'from' => $r['from'], 'to' => $r['to']]),
+                ! empty($r['new'])
+                    ? trans_choice(':count nouvelle photo depuis la dernière fois.|:count nouvelles photos depuis la dernière fois.', $r['new'])
+                    : __(':count photos, de :from à :to.', ['count' => $r['count'], 'from' => $r['from'], 'to' => $r['to']]),
             ],
             default => [
                 __('L’année :year dans la mémoire familiale', ['year' => $r['name']]),

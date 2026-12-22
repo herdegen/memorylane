@@ -9,13 +9,13 @@
 
       <!-- À la une : anniversaires des derniers jours -->
       <div v-if="featured.length" class="mt-6 sm:mt-8">
-        <RecapStrip :recaps="featured" on-page />
+        <RecapStrip :recaps="featured" on-page @seen="markSeen" />
       </div>
 
       <!-- À travers le temps : ce que la famille refait d'année en année -->
       <section v-if="themes.length" class="mt-8 sm:mt-10">
         <h2 class="font-display text-xl sm:text-2xl font-semibold text-surface-900">{{ $t('À travers le temps') }}</h2>
-        <p class="mt-1 mb-4 text-sm text-surface-600">{{ $t('Ce que la famille refait, d’année en année, avec les photos que vous pouvez voir.') }}</p>
+        <p class="mt-1 mb-4 text-sm text-surface-600">{{ $t('Ce que la famille refait, d’année en année. Chaque nouvelle photo y prend place toute seule.') }}</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           <button
             v-for="r in themes"
@@ -26,6 +26,7 @@
           >
             <img v-if="r.avatar_url" :src="r.avatar_url" alt="" class="absolute inset-0 w-full h-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105" loading="lazy" />
             <span class="absolute inset-0 bg-linear-to-t from-black/80 via-black/25 to-transparent"></span>
+            <span v-if="fresh(r)" class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-amber-400 text-ink text-xs font-bold">{{ $tc(':count nouvelle photo|:count nouvelles photos', r.new) }}</span>
             <span class="absolute left-4 right-14 bottom-3.5 text-snow">
               <span class="block font-display text-xl sm:text-2xl font-bold leading-tight">{{ r.title }}</span>
               <span class="block text-sm text-snow/85 mt-0.5">{{ r.subtitle }} · {{ $tc(':count photo|:count photos', r.photos) }}</span>
@@ -49,6 +50,7 @@
           >
             <img v-if="r.avatar_url" :src="r.avatar_url" alt="" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
             <span class="absolute inset-0 bg-linear-to-t from-black/75 via-black/20 to-transparent"></span>
+            <span v-if="fresh(r)" class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-amber-400 text-ink text-xs font-bold">{{ $tc(':count nouvelle|:count nouvelles', r.new) }}</span>
             <span class="absolute left-3 right-3 bottom-3 text-snow">
               <span class="block font-display text-2xl sm:text-3xl font-bold leading-none">{{ r.year }}</span>
               <span class="block text-xs text-snow/85 mt-1">{{ r.subtitle }}</span>
@@ -74,6 +76,7 @@
             <span class="min-w-0">
               <span class="block text-sm sm:text-[15px] font-semibold text-surface-900 leading-tight line-clamp-2">{{ r.title }}</span>
               <span class="block text-xs text-surface-500 mt-0.5">{{ $tc(':count année|:count années', r.years) }} · {{ r.subtitle }}</span>
+              <span v-if="fresh(r)" class="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-200 text-xs font-semibold">{{ $tc(':count année de plus|:count années de plus', r.new) }}</span>
             </span>
             <span class="ml-auto shrink-0 w-8 h-8 rounded-full bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 grid place-items-center group-hover:bg-brand-600 group-hover:text-white transition" aria-hidden="true">▶</span>
           </button>
@@ -83,7 +86,7 @@
         </p>
       </section>
 
-      <RecapPlayer ref="player" />
+      <RecapPlayer ref="player" @seen="markSeen" />
     </div>
   </AppLayout>
 </template>
@@ -103,6 +106,12 @@ const props = defineProps({
   people: { type: Array, default: () => [] },
 });
 const player = ref(null);
+
+// « 3 nouvelles photos » : arrivées depuis la dernière fois ; s'efface une fois regardé.
+const watched = ref(new Set());
+const base = (key) => key.replace(/^(years:[0-9a-f-]{36}):\d{4}$/, '$1');
+const fresh = (r) => r.new > 0 && !watched.value.has(base(r.key));
+const markSeen = (key) => { watched.value = new Set([...watched.value, base(key)]); };
 
 // Arrivée depuis la notification du mois (?voir=…) : le récap se lance.
 onMounted(() => {

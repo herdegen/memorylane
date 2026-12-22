@@ -20,6 +20,8 @@ class PushSubscription extends BasePushSubscription
         'user_agent',
     ];
 
+    protected $casts = ['last_sent_at' => 'datetime', 'last_failed_at' => 'datetime'];
+
     /** Services de notification : Chrome/Android, Firefox, Safari, Edge. */
     private const PUSH_HOSTS = ['fcm.googleapis.com', 'push.services.mozilla.com', 'push.apple.com', 'notify.windows.com'];
 
@@ -75,6 +77,8 @@ class PushSubscription extends BasePushSubscription
             'endpoint' => $this->endpoint,
             'label' => $this->label,
             'created_at' => $this->created_at,
+            'last_sent_at' => $this->last_sent_at,
+            'last_failed_at' => $this->last_failed_at,
         ];
     }
 }

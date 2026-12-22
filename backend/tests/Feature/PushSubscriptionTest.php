@@ -148,4 +148,24 @@ class PushSubscriptionTest extends TestCase
                 ->has('pushSubscriptions', 1)
                 ->missing('pushSubscriptions.0.auth_token'));
     }
+
+    /** Un envoi raté ne fait pas échouer la tâche : il doit laisser une trace. */
+    public function test_resultat_des_envois_retenu_par_appareil(): void
+    {
+        $user = User::factory()->create();
+        $sub = $user->updatePushSubscription('https://updates.push.services.mozilla.com/wpush/v2/secret', 'k', 't');
+        $message = new \NotificationChannels\WebPush\WebPushMessage;
+        $request = new \GuzzleHttp\Psr7\Request('POST', $sub->endpoint);
+        $handler = app(\NotificationChannels\WebPush\ReportHandler::class);
+
+        \Illuminate\Support\Facades\Log::shouldReceive('warning')->once()->withArgs(fn ($m, $c) => $c['status'] === 403
+            && $c['service'] === 'updates.push.services.mozilla.com' && ! str_contains(json_encode($c), 'secret'));
+        $handler->handleReport(new \Minishlink\WebPush\MessageSentReport($request, new \GuzzleHttp\Psr7\Response(403), false, 'refusé'), $sub, $message);
+        $this->assertNotNull($sub->fresh()->last_failed_at);
+        $this->assertNull($sub->fresh()->last_sent_at);
+
+        $handler->handleReport(new \Minishlink\WebPush\MessageSentReport($request, new \GuzzleHttp\Psr7\Response(201), true), $sub, $message);
+        $this->assertNull($sub->fresh()->last_failed_at);
+        $this->assertNotNull($sub->fresh()->last_sent_at);
+    }
 }

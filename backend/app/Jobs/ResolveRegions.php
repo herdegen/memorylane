@@ -27,6 +27,9 @@ class ResolveRegions implements ShouldQueue
         foreach ($this->points as [$lat, $lng]) {
             $geocoder->regionFor((float) $lat, (float) $lng);
         }
+        // Les récaps d'été attendaient ces noms : ils se recalculent.
+        Cache::forever('recaps:regions', (string) now()->timestamp);
+        Cache::forget('recaps:stamp');
     }
 
     public static function dispatchOnce(array $points): void

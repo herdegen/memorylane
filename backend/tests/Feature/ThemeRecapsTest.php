@@ -104,7 +104,7 @@ class ThemeRecapsTest extends TestCase
             $this->photos("$y-07-14", 2, $this->album("Bretagne $y", 'voyage'), [], [48.6, -2.2]);
         }
         foreach (['2009-06-10', '2010-07-10', '2011-08-10', '2012-02-10', '2013-03-10'] as $d) {
-            $this->photos($d, 2, $this->album("Gournay $d"), [], [48.86, 2.57]);
+            $this->photos($d, 2, $this->album("Week-end $d"), [], [48.86, 2.57]);
         }
 
         $this->assertSame(['ete-bretagne'], $this->keys($this->me));
@@ -121,5 +121,133 @@ class ThemeRecapsTest extends TestCase
         $this->assertSame(['mariages'], $this->keys($this->me));
         $slides = $this->actingAs($this->me)->getJson('/recaps/theme/mariages')->assertOk()->json('slides');
         $this->assertSame(['Roger et Marie-Anne', 'Christine et Vincent', 'Matthieu et Marion'], array_values(array_unique(array_filter(array_column($slides, 'label')))));
+    }
+
+    private function noels(array $years, int $each = 2): void
+    {
+        foreach ($years as $y) {
+            $this->photos("$y-12-25", $each);
+        }
+    }
+
+    /** Une photo de Noël ajoutée après coup : le récap se complète et le dit. */
+    public function test_un_recap_regarde_se_complete_et_le_signale(): void
+    {
+        $this->noels([1995, 1996, 1997]);
+        $card = fn () => collect($this->actingAs($this->me)->get('/recaps')->viewData('page')['props']['themes'])->firstWhere('key', 'theme:noel');
+        $this->assertSame([false, 0], [$card()['seen'], $card()['new']], 'jamais regardé : rien de « nouveau »');
+
+        $this->actingAs($this->me)->postJson('/recaps/seen', ['key' => 'theme:noel'])->assertOk();
+        $this->assertSame([true, 0], [$card()['seen'], $card()['new']]);
+
+        // Quatre photos de 2026 : une nouvelle année, sans rien régler.
+        $this->noels([2025], 4);
+        Cache::flush();
+        $this->assertSame([false, 4, 2025], [$card()['seen'], $card()['new'], $card()['to']]);
+
+        $slides = $this->actingAs($this->me)->getJson('/recaps/theme/noel')->assertOk()->json('slides');
+        $this->assertStringContainsString('4 nouvelles depuis la dernière fois', $slides[0]['card']['description']);
+        $this->assertCount(4, array_filter($slides, fn ($s) => ($s['label'] ?? null) === 'Nouveau' && $s['chapter'] === '2025'));
+
+        // De retour à la une hors saison, puis plus rien une fois regardé.
+        $featured = fn () => collect(app(\App\Services\RecapService::class)->featured($this->me->fresh(), Carbon::parse('2026-05-10')))->pluck('subtitle', 'key')->all();
+        $this->assertSame(['theme:noel' => '4 nouvelles photos'], $featured());
+        $this->actingAs($this->me)->postJson('/recaps/seen', ['key' => 'theme:noel'])->assertOk();
+        $this->assertSame([], $featured());
+    }
+
+    /** Une photo ancienne à qui l'on retrouve sa date compte aussi, sans être récente. */
+    public function test_une_date_retrouvee_complete_le_recap(): void
+    {
+        $this->noels([1995, 1996, 1997]);
+        $old = Media::factory()->photo()->create(['user_id' => $this->me->id, 'taken_at' => null]);
+        $this->actingAs($this->me)->postJson('/recaps/seen', ['key' => 'theme:noel'])->assertOk();
+        $old->update(['taken_at' => '1989-12-24']);
+        Cache::flush();
+        $card = app(\App\Services\RecapService::class)->themeCards($this->me->fresh())[0];
+        $this->assertSame([1, 1989], [$card['new'], $card['from']]);
+    }
+
+    public function test_serie_d_albums_reconnue_a_son_nom(): void
+    {
+        foreach (['2007-07-10' => 'Disney Juillet 2007', '2008-12-06' => 'Disney Decembre 2008'] as $d => $name) {
+            $this->photos($d, 3, $this->album($name));
+        }
+        foreach (['2001-05-05' => 'Album de Paul', '2002-05-05' => 'Album de Jean', '2003-05-05' => 'Album bleu'] as $d => $name) {
+            $this->photos($d, 3, $this->album($name));
+        }
+        $this->assertSame([], $this->keys($this->me));
+
+        $this->photos('2010-05-05', 3, $this->album('Disney 2010'));
+        $this->assertSame(['serie-disney'], $this->keys($this->me));
+        $this->assertSame('Disney, d’année en année', app(ThemeRecaps::class)->available($this->me)[0]['title']);
+    }
+
+    public function test_nouvel_an_paques_et_anniversaires(): void
+    {
+        // Réveillon à cheval sur deux années : une seule étape.
+        $this->photos('2015-12-31 23:30', 1);
+        $this->photos('2016-01-01 00:20', 1);
+        $this->photos('2016-12-31 22:00', 2);
+        $this->photos('1990-01-01 00:00', 5); // date par défaut
+        $this->assertSame([], $this->keys($this->me));
+        $this->photos('2018-01-01 00:10', 2);
+        $this->assertSame(['nouvel-an'], $this->keys($this->me));
+
+        foreach (['1997-03-30', '2018-04-01', '2024-04-01'] as $d) { // dimanches et lundi de Pâques
+            $this->photos($d, 2);
+        }
+        $this->assertSame(['nouvel-an', 'paques'], $this->keys($this->me));
+
+        $paul = \App\Models\Person::factory()->create(['user_id' => $this->me->id, 'birth_date' => '1980-06-12']);
+        foreach ([1990, 1991, 1992] as $y) {
+            $this->photos("$y-06-12", 2); // ce jour-là, mais sans lui
+        }
+        $this->assertSame(['nouvel-an', 'paques'], $this->keys($this->me));
+        foreach (Media::whereRaw("to_char(taken_at, 'MMDD') = '0612'")->get() as $m) {
+            \App\Models\DetectedFace::create(['media_id' => $m->id, 'person_id' => $paul->id, 'status' => 'matched', 'provider' => 'insightface',
+                'confidence' => 0.9, 'bounding_box' => ['x' => 10, 'y' => 10, 'width' => 10, 'height' => 10]]);
+        }
+        $this->assertSame(['nouvel-an', 'paques', 'anniversaires'], $this->keys($this->me));
+    }
+
+    /** Au-delà de 28 années, on en saute — jamais la dernière. */
+    public function test_quarante_noels_gardent_le_premier_et_le_dernier(): void
+    {
+        $this->noels(range(1981, 2020), 1);
+        Cache::flush();
+        $years = array_values(array_filter(array_column($this->actingAs($this->me)->getJson('/recaps/theme/noel')->json('slides'), 'chapter')));
+        $this->assertCount(ThemeRecaps::MAX_PHOTOS, $years);
+        $this->assertSame(['1981', '2020'], [$years[0], end($years)]);
+        $this->assertSame($years, collect($years)->sort()->values()->all());
+    }
+
+    public function test_une_rafale_ne_donne_qu_une_photo(): void
+    {
+        $this->noels([1995, 1996], 2);
+        foreach (['18:00:00', '18:00:40', '18:01:10', '21:00:00'] as $h) {
+            $this->photos("2010-12-24 $h", 1);
+        }
+        Cache::flush();
+        $slides = $this->actingAs($this->me)->getJson('/recaps/theme/noel')->json('slides');
+        $this->assertCount(2, array_filter($slides, fn ($s) => ($s['chapter'] ?? null) === '2010'));
+    }
+
+    /** Déjà envoyé cette année, mais enrichi depuis : la notification du mois le dit. */
+    public function test_notification_d_un_recap_enrichi(): void
+    {
+        foreach (['1955-06-01' => 'Roger', '1984-04-28' => 'Christine', '2020-08-15' => 'Matthieu'] as $d => $name) {
+            $this->photos($d, 3, $this->album($name, 'mariage'));
+        }
+        $this->actingAs($this->me)->postJson('/recaps/seen', ['key' => 'theme:mariages'])->assertOk();
+        $this->me->setPreference('recap_push', ['month' => '2026-09', 'sent' => ['theme:mariages:2026']]);
+        $pick = fn () => app(MonthlyRecap::class)->pick($this->me->fresh(), Carbon::parse('2026-10-03'));
+        $this->assertNull($pick());
+
+        $this->photos('1960-05-05', 6, $this->album('Yvette', 'mariage'));
+        Cache::flush();
+        $recap = $pick();
+        $this->assertSame(['theme:mariages:2026:plus', 6], [$recap['key'], $recap['new']]);
+        $this->assertSame(['Les mariages de la famille', '6 nouvelles photos depuis la dernière fois.'], (new \App\Notifications\Push\MonthlyRecapReady($recap))->text());
     }
 }
