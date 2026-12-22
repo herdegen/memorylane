@@ -308,6 +308,8 @@ function hideHomes() {
    apparaissent entre elles ; sans le mélange de Leaflet, qui éclaircirait
    leur recouvrement. */
 .ml-map .leaflet-tile-pane img.leaflet-tile { width: 256.6px !important; height: 256.6px !important; mix-blend-mode: normal !important; }
+/* Mode sombre : fond adouci (« Dans le temps » et « Origines » ont le leur). */
+[data-theme='dark'] .ml-map .leaflet-container:not(.ml-time-travel) .leaflet-tile-pane { filter: brightness(.78) saturate(.75); }
 .ml-map .leaflet-top.leaflet-right { margin: 8px 8px 0 0; }
 .ml-map .leaflet-control-zoom a { width: 40px; height: 40px; line-height: 40px; font-size: 20px; }
 </style>

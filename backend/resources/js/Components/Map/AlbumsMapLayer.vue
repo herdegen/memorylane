@@ -172,7 +172,7 @@ let stripLocked = 0; // défilement dû à la page : ne change pas la fiche choi
 const panelHeight = () => (props.docked ? 0 : panel.value?.offsetHeight ?? 0);
 const padding = () => (props.docked
   ? { paddingTopLeft: [70, 70], paddingBottomRight: [70, 70] }
-  : { paddingTopLeft: [58, 100], paddingBottomRight: [58, panelHeight() + 40] });
+  : { paddingTopLeft: [58, 100], paddingBottomRight: [58, panelHeight() + 68] });
 
 // Mouvement demandé par la page (et non par le doigt) : la sélection et la
 // liste en cours survivent au déplacement.
@@ -293,6 +293,12 @@ function draw() {
     });
     const ref = groups.value.find((g) => g.key === group.key);
     marker.on('click', () => openGroup(ref));
+    // Clavier : Leaflet rend le repère accessible, mais n'y réagit pas seul.
+    marker.on('keydown', (event) => {
+      if (!['Enter', ' '].includes(event.originalEvent.key)) return;
+      event.originalEvent.preventDefault();
+      openGroup(ref);
+    });
     marker.addTo(layer);
     const el = marker.getElement();
     if (el) {
