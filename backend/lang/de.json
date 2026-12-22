@@ -3903,6 +3903,12 @@
     "Le dernier envoi a échoué. Retirez cet appareil puis activez-le à nouveau.": "Die letzte Benachrichtigung konnte nicht zugestellt werden. Entfernen Sie dieses Gerät und aktivieren Sie es erneut.",
     "Aucun téléphone dans cette liste : les notifications n’arrivent que sur cet ordinateur, quand le navigateur est ouvert. Pour les recevoir sur votre téléphone, ouvrez cette page depuis le téléphone et touchez « Activer sur cet appareil ».": "Kein Telefon in dieser Liste: Benachrichtigungen kommen nur auf dem Computer an, wenn der Browser geöffnet ist. Um sie auf dem Telefon zu erhalten, öffnen Sie diese Seite auf dem Telefon und tippen Sie auf „Auf diesem Gerät aktivieren“.",
     "Ce que la famille refait, d’année en année. Chaque nouvelle photo y prend place toute seule.": "Was die Familie Jahr für Jahr wieder tut. Jedes neue Foto findet von selbst seinen Platz.",
+    "Ranger dans un album ?": "In ein Album legen?",
+    "L’album sera visible par « :name », comme les photos.": "„:name“ sieht das Album ebenso wie die Fotos.",
+    "L’album restera privé, comme les photos.": "Das Album bleibt privat, wie die Fotos.",
+    "Album créé, mais il est resté privé : partagez-le depuis sa page.": "Album erstellt, aber noch privat: Teilen Sie es auf seiner Seite.",
+    "Cet album est privé : « :name » verra les photos, mais pas l’album.": "Dieses Album ist privat: „:name“ sieht die Fotos, aber nicht das Album.",
+    "Afficher la suite (:count)": "Mehr anzeigen (:count)",
     "Les fichiers bruts d’appareil photo (RAW) ne sont pas pris en charge : exportez la photo en JPEG.": "RAW-Dateien von Kameras werden nicht unterstützt: Exportieren Sie das Foto als JPEG.",
     "Ce TIFF contient plusieurs pages : enregistrez-le en PDF, ou une page par fichier.": "Dieses TIFF hat mehrere Seiten: Speichern Sie es als PDF oder eine Seite pro Datei."
 }

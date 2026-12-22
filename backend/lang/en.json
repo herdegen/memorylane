@@ -3899,6 +3899,12 @@
     "Le dernier envoi a échoué. Retirez cet appareil puis activez-le à nouveau.": "The last notification could not be delivered. Remove this device, then turn it on again.",
     "Aucun téléphone dans cette liste : les notifications n’arrivent que sur cet ordinateur, quand le navigateur est ouvert. Pour les recevoir sur votre téléphone, ouvrez cette page depuis le téléphone et touchez « Activer sur cet appareil ».": "There is no phone in this list: notifications only reach your computer, when the browser is open. To get them on your phone, open this page on the phone and tap “Turn on for this device”.",
     "Ce que la famille refait, d’année en année. Chaque nouvelle photo y prend place toute seule.": "What the family does again, year after year. Every new photo finds its place by itself.",
+    "Ranger dans un album ?": "Put them in an album?",
+    "L’album sera visible par « :name », comme les photos.": "“:name” will see the album, as well as the photos.",
+    "L’album restera privé, comme les photos.": "The album will stay private, like the photos.",
+    "Album créé, mais il est resté privé : partagez-le depuis sa page.": "Album created, but it is still private: share it from its page.",
+    "Cet album est privé : « :name » verra les photos, mais pas l’album.": "This album is private: “:name” will see the photos, but not the album.",
+    "Afficher la suite (:count)": "Show more (:count)",
     "Les fichiers bruts d’appareil photo (RAW) ne sont pas pris en charge : exportez la photo en JPEG.": "Raw camera files are not supported: export the photo as a JPEG.",
     "Ce TIFF contient plusieurs pages : enregistrez-le en PDF, ou une page par fichier.": "This TIFF has several pages: save it as a PDF, or one page per file."
 }

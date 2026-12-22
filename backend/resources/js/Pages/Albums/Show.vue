@@ -58,6 +58,15 @@
            ses derniers choix (Géolocaliser, Modifier…) ne reçoivent plus le clic. -->
       <div class="absolute top-3 right-4 sm:top-5 sm:right-8 z-30 flex items-center gap-2.5">
         <button
+          v-if="canContribute"
+          type="button"
+          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-600 text-sm font-semibold text-white shadow-warm-md hover:bg-brand-700 transition"
+          @click="showAddMediaModal = true"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M12 5v14M5 12h14" /></svg>
+          {{ $t('Ajouter des photos') }}
+        </button>
+        <button
           v-if="hasPlayableMedia"
           @click="startSlideshow"
           class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-snow/90 backdrop-blur text-sm font-semibold text-ink shadow-warm-md hover:bg-snow transition"
@@ -168,13 +177,13 @@
             <template v-else>{{ $t('Albums') }}</template>
           </div>
           <h1
-            class="font-display text-[28px] leading-tight sm:text-5xl font-bold truncate"
+            class="font-display text-[28px] leading-tight sm:text-5xl font-bold line-clamp-2"
             :class="heroLight ? 'text-ink [text-shadow:0_1px_10px_rgba(255,255,255,0.8)]' : 'text-snow [text-shadow:0_2px_12px_rgba(23,20,15,0.55)]'"
           >
             {{ albumTr.text(album.name) }}
           </h1>
           <div class="mt-1.5 flex items-center gap-3 text-sm" :class="heroLight ? 'text-ink/80' : 'text-snow/85'">
-            <span>{{ $tc(':count média|:count médias', album.media_count || 0) }}</span>
+            <span>{{ contentText }}</span>
             <span
               class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border"
               :class="heroLight ? 'bg-snow/70 border-ink/20 text-ink' : 'bg-snow/20 border-snow/30 text-snow'"
@@ -193,7 +202,7 @@
     </div>
 
     <!-- Moments de frise dont l'album est la galerie : la frise s'ouvre sur eux -->
-    <div v-if="moments.length" class="px-4 sm:px-8 pt-3 flex flex-wrap items-center gap-2 text-sm">
+    <div v-if="moments.length" class="hidden px-4 sm:px-8 pt-3 sm:flex flex-wrap items-center gap-2 text-sm">
       <span class="text-surface-500">{{ $t('Sur la frise :') }}</span>
       <Link
         v-for="m in moments"
@@ -206,77 +215,56 @@
       </Link>
     </div>
 
-    <!-- Téléphone : actions sous le pouce (diaporama, visages à identifier,
-         sélection) puis la carte « Qui était là ? » -->
-    <div v-if="album.media && album.media.length > 0" class="sm:hidden px-4 pt-3 pb-1 flex flex-col gap-3">
-      <div class="grid gap-2" :class="pendingFacesCount > 0 ? 'grid-cols-3' : 'grid-cols-2'">
+    <!-- Téléphone : deux grands boutons, puis le reste sur UNE ligne qui
+         défile : les photos doivent arriver tout de suite. La sélection est
+         dans le menu ⋯ -->
+    <div v-if="hasMedia" class="sm:hidden pt-3 pb-1">
+      <div class="px-4 flex gap-2">
         <button
           v-if="hasPlayableMedia"
           type="button"
-          class="h-12 rounded-2xl bg-brand-600 text-white text-sm font-bold flex items-center justify-center gap-1.5"
+          class="flex-1 h-12 rounded-2xl bg-brand-600 text-white text-[15px] font-bold flex items-center justify-center gap-1.5"
           @click="startSlideshow"
         >
           <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
           {{ $t('Diaporama') }}
         </button>
-        <Link
-          v-if="pendingFacesCount > 0"
-          :href="`/quests/faces?album=${album.id}`"
-          class="h-12 rounded-2xl border bg-white border-surface-300 text-surface-900 text-sm font-bold flex items-center justify-center gap-1.5"
-        >
-          <span class="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full text-[11px] font-bold bg-brand-100 text-brand-800">{{ pendingFacesCount > 999 ? '999+' : pendingFacesCount }}</span>
-          <span class="text-[13px] whitespace-nowrap">{{ $t('Qui est-ce ?') }}</span>
-        </Link>
         <button
+          v-if="canContribute"
           type="button"
-          class="h-12 rounded-2xl border text-sm font-bold flex items-center justify-center gap-1.5"
-          :class="selectionMode ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white border-surface-300 text-surface-900'"
-          :aria-pressed="selectionMode"
-          @click="toggleSelectionMode"
+          class="flex-1 h-12 rounded-2xl border bg-white border-surface-300 text-surface-900 text-[15px] font-bold flex items-center justify-center gap-1.5"
+          @click="showAddMediaModal = true"
         >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 12l3 3 5-6" /></svg>
-          {{ selectionMode ? $t('Terminer') : $t('Sélection') }}
+          <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M12 5v14M5 12h14" /></svg>
+          {{ $t('Ajouter') }}
         </button>
       </div>
-      <Link v-if="bookPages > 0" :href="`/albums/${album.id}/livre`" class="h-11 rounded-2xl bg-brand-600 text-white text-sm font-bold flex items-center justify-center gap-1.5">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zm0 0V19.5" /></svg>
-        {{ $t('Feuilleter l’album (:count pages)', { count: bookPages }) }}
-      </Link>
-      <Link :href="storyHref" class="h-11 rounded-2xl border bg-white border-surface-300 text-surface-900 text-sm font-bold flex items-center justify-center gap-1.5">
-        <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 012-2h5v16H6a2 2 0 00-2 2V5zm16 0a2 2 0 00-2-2h-5v16h5a2 2 0 012 2V5z" /></svg>
-        {{ story ? $t('Lire l’histoire : :title', { title: story.title }) : $t('Raconter l’histoire de cet album') }}
-      </Link>
-
-      <button
-        v-if="participantsPreview.length || isOwner"
-        type="button"
-        class="w-full flex items-center gap-3 p-3 rounded-2xl bg-white border border-surface-200 text-left"
-        @click="showParticipants = true"
-      >
-        <div v-if="participantsPreview.length" class="flex -space-x-2 shrink-0">
-          <PersonAvatar
-            v-for="p in participantsPreview.slice(0, 4)"
-            :key="p.id"
-            :name="p.name"
-            :size="8"
-            class="ring-2 ring-white"
-          />
-          <span v-if="participantsPreview.length > 4" class="w-8 h-8 rounded-full bg-surface-200 text-surface-700 text-[11px] font-bold flex items-center justify-center ring-2 ring-white">
-            +{{ participantsPreview.length - 4 }}
-          </span>
-        </div>
-        <span v-else class="w-10 h-10 rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><circle cx="17" cy="10" r="2.5" /><path d="M3 19a6 6 0 0112 0M15 19a4 4 0 016 0" /></svg>
-        </span>
-        <span class="flex-1 min-w-0">
-          <span class="block text-[15px] font-bold text-surface-900">{{ $t('Qui était là ?') }}</span>
-          <span class="block text-xs text-surface-500 truncate">
-            <template v-if="participantsPreview.length">{{ $tc(':count participant · les inconnus sont triés|:count participants · les inconnus sont triés', participantsPreview.length) }}</template>
-            <template v-else>{{ $t('Dites qui était présent : les visages inconnus seront triés') }}</template>
-          </span>
-        </span>
-        <span class="text-surface-400">›</span>
-      </button>
+      <div class="mt-2.5 px-4 flex gap-2 overflow-x-auto [scrollbar-width:none]">
+        <Link v-if="bookPages > 0" :href="`/albums/${album.id}/livre`" class="album-chip">
+          <svg class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zm0 0V19.5" /></svg>
+          {{ $t('Feuilleter l’album') }}
+        </Link>
+        <Link v-if="story" :href="storyHref" class="album-chip">
+          <svg class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 012-2h5v16H6a2 2 0 00-2 2V5zm16 0a2 2 0 00-2-2h-5v16h5a2 2 0 012 2V5z" /></svg>
+          {{ $t('Lire l’histoire') }}
+        </Link>
+        <Link v-if="pendingFacesCount > 0" :href="`/quests/faces?album=${album.id}`" class="album-chip">
+          <span class="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full text-[11px] font-bold bg-brand-100 text-brand-800">{{ pendingFacesCount > 999 ? '999+' : pendingFacesCount }}</span>
+          {{ $t('Qui est-ce ?') }}
+        </Link>
+        <button v-if="participantsPreview.length || isOwner" type="button" class="album-chip" @click="showParticipants = true">
+          <svg class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><circle cx="17" cy="10" r="2.5" /><path d="M3 19a6 6 0 0112 0M15 19a4 4 0 016 0" /></svg>
+          {{ $t('Qui était là ?') }}<span v-if="participantsPreview.length" class="font-normal text-surface-500">{{ participantsPreview.length }}</span>
+        </button>
+        <Link v-for="m in moments" :key="m.id" :href="momentUrl(m.person.id, m.id)" class="album-chip">
+          <svg class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M4 12h16M8 8v8M16 8v8" /></svg>
+          <span class="max-w-52 truncate">{{ m.title }}<span class="font-normal text-surface-500"> · {{ m.person.name }}</span></span>
+        </Link>
+        <Link v-if="!story" :href="storyHref" class="album-chip">
+          <svg class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 012-2h5v16H6a2 2 0 00-2 2V5zm16 0a2 2 0 00-2-2h-5v16h5a2 2 0 012 2V5z" /></svg>
+          {{ $t('Raconter l’histoire') }}
+        </Link>
+      </div>
     </div>
 
     <!-- Bandeau du mode sélection (téléphone : fixé en bas, sous le pouce ;
@@ -448,7 +436,7 @@
       :class="selectionMode ? 'max-sm:pb-28' : ''"
     >
       <div
-        v-for="(media, index) in albumMedia"
+        v-for="(media, index) in shownMedia"
         :key="media.id"
         class="relative"
         :class="mosaicSpan(index)"
@@ -469,7 +457,7 @@
       </div>
     </div>
 
-    <!-- Empty State -->
+    <!-- Empty State (v-else de la galerie : rien entre les deux) -->
     <div v-else class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div class="text-center py-16 bg-white rounded-lg shadow-xs">
         <svg class="mx-auto h-16 w-16 text-surface-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -493,6 +481,13 @@
           </button>
         </div>
       </div>
+    </div>
+
+    <!-- Suite de la galerie : chargée en approchant du bas -->
+    <div v-if="shownMedia.length < albumMedia.length" ref="moreEl" class="py-6 text-center">
+      <button type="button" class="btn-secondary" @click="showMore">
+        {{ $t('Afficher la suite (:count)', { count: albumMedia.length - shownMedia.length }) }}
+      </button>
     </div>
 
     <!-- Fond du titre : début de l'extrait vidéo -->
@@ -590,8 +585,8 @@
 import TranslateButton from '@/Components/TranslateButton.vue';
 import { useContentTranslation } from '@/Composables/useContentTranslation';
 import { escapeHtml } from '@/utils/html';
-import { ref, computed, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { ref, computed, watch, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue';
+import { Head, Link, router, usePage, useRemember } from '@inertiajs/vue3';
 import axios from 'axios';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import MediaCard from '@/Components/MediaCard.vue';
@@ -873,6 +868,34 @@ const albumMedia = computed(() => {
   const ids = new Set(placeFilter.value.media_ids);
   return all.filter((m) => ids.has(m.id));
 });
+// Gros album : la galerie arrive par paquets (le mariage : 465 tuiles). Le
+// nombre affiché est retenu, pour revenir au même endroit après une photo.
+const PAGE = 60;
+const shown = useRemember(ref(PAGE), `album-shown-${props.album.id}`);
+const shownMedia = computed(() => albumMedia.value.slice(0, shown.value));
+const showMore = () => { shown.value += PAGE; };
+const moreEl = ref(null);
+let moreObserver = null;
+watch([moreEl, shown], ([el]) => {
+  moreObserver?.disconnect();
+  if (!el || !('IntersectionObserver' in window)) return;
+  // Recréé à chaque paquet : si le bas est encore à l'écran, on continue.
+  moreObserver = new IntersectionObserver(([e]) => e.isIntersecting && showMore(), { rootMargin: '1200px 0px' });
+  moreObserver.observe(el);
+}, { flush: 'post' });
+onBeforeUnmount(() => moreObserver?.disconnect());
+
+// « 450 photos · 15 vidéos »
+const contentText = computed(() => {
+  const n = (type) => (props.album.media || []).filter((m) => m.type === type).length;
+  const [photos, videos, docs] = [n('photo'), n('video'), n('document')];
+  return [
+    photos || !(videos + docs) ? tc(':count photo|:count photos', photos) : null,
+    videos ? tc(':count vidéo|:count vidéos', videos) : null,
+    docs ? tc(':count document|:count documents', docs) : null,
+  ].filter(Boolean).join(' · ');
+});
+
 // Album tourné à plusieurs endroits : carte-trajet et diaporama qui voyage.
 const places = computed(() => props.album.places || []);
 const travels = computed(() => places.value.length > 1);
@@ -1092,3 +1115,10 @@ const slideshowSlides = computed(() => {
   });
 });
 </script>
+
+<style scoped>
+@reference "../../../css/app.css";
+.album-chip {
+  @apply shrink-0 h-11 px-3.5 rounded-full border border-surface-200 bg-white text-surface-900 text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap;
+}
+</style>

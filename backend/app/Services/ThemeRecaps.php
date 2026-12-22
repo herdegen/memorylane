@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\ResolvePlaceNames;
 use App\Jobs\ResolveRegions;
 use App\Models\Album;
 use App\Models\Media;
@@ -21,7 +22,8 @@ use Illuminate\Support\Str;
  * - les autres rendez-vous : nouvel an, Pâques, Halloween, anniversaires ;
  * - une région où l'on revient chaque été, ou chaque hiver (Bretagne 1993, 1996…) ;
  * - les mariages, les baptêmes et communions, les retrouvailles ;
- * - une série d'albums (« Disney 2007 », « Disney 2008 »…), trouvée par son nom.
+ * - une série d'albums (« Disney 2007 », « Disney 2008 »…), trouvée par son nom ;
+ * - un lieu où l'on revient, trouvé par la position des photos, avec ou sans album.
  *
  * Rien n'est figé : un album « Noël 2026 » rejoint les autres dès qu'il existe,
  * et un nouveau thème apparaît de lui-même à sa troisième année.
@@ -47,6 +49,13 @@ class ThemeRecaps
 
     /** Deux photos plus proches que ça (secondes) : la même scène. */
     private const BURST = 120;
+
+    /** Rayon d'un « même endroit » (km), lieux proposés au plus, photos minimum. */
+    private const PLACE_KM = 3;
+
+    private const MAX_PLACES = 4;
+
+    private const PLACE_MIN_PHOTOS = 10;
 
     /** Premiers mots de noms d'albums qui ne désignent pas une série. */
     private const NOT_A_SERIES = [
@@ -84,7 +93,7 @@ class ThemeRecaps
             $out = [];
             foreach ($this->definitions($user) as $key => $def) {
                 $pool = $this->pool($user, $key, $def);
-                if ($pool->pluck('step')->unique()->count() < self::MIN_YEARS || $pool->count() < self::MIN_PHOTOS) {
+                if ($pool->pluck('step')->unique()->count() < self::MIN_YEARS || $pool->count() < (isset($def['near']) ? self::PLACE_MIN_PHOTOS : self::MIN_PHOTOS)) {
                     continue;
                 }
                 $photos = $this->select($pool);
@@ -114,6 +123,7 @@ class ThemeRecaps
             "select (select concat(count(*), max(updated_at)) from media where deleted_at is null) as m,
                 (select concat(count(*), max(updated_at)) from albums) as a,
                 (select concat(count(*), max(updated_at)) from album_media) as am,
+                (select concat(count(*), max(updated_at)) from media_metadata) as g,
                 (select count(*) from album_household) as ah,
                 (select count(*) from album_access) as aa,
                 (select count(*) from household_media) as hm,
@@ -221,7 +231,7 @@ class ThemeRecaps
         return ['title' => $def['title'], 'slides' => $slides, 'media' => $media->values()];
     }
 
-    /** @return array<string, array{title: string, icon: string, by_album: bool, albums?: list<string>, named?: string, days?: string}> */
+    /** @return array<string, array{title: string, icon: string, by_album: bool, albums?: list<string>, named?: string, days?: string, near?: array{0: float, 1: float}}> */
     private function definitions(User $user): array
     {
         $easter = collect(range(1900, (int) now()->year))->map(fn ($y) => self::easter($y))
@@ -254,7 +264,9 @@ class ThemeRecaps
             'retrouvailles' => ['title' => __('Toutes nos retrouvailles'), 'icon' => '🥂', 'by_album' => true],
         ];
 
-        return $defs + $this->series($user, $taken);
+        $series = $this->series($user, $taken);
+
+        return $defs + $this->revisited($user, $taken, $series) + $series;
     }
 
     /**
@@ -268,29 +280,137 @@ class ThemeRecaps
             ->where(fn ($q) => $q->whereNull('theme')->orWhereNotIn('theme', ['archives', ...array_merge(...array_values(self::ALBUM_THEMES))]))
             ->whereNotIn('albums.id', $taken)->orderBy('albums.created_at')->pluck('albums.name', 'albums.id');
         foreach ($albums as $id => $name) {
-            foreach (preg_split('/[^\p{L}]+/u', (string) $name, -1, PREG_SPLIT_NO_EMPTY) as $i => $word) {
-                $stem = rtrim(Str::lower(Str::ascii($word)), 's');
-                if ($stem === '' || in_array($stem, ['le', 'la', 'l', 'the'], true)) {
-                    continue; // « La Palmyre » : l'article ne compte pas.
-                }
-                // « Saint-Malo » : le premier mot seul ne dit rien.
-                if (mb_strlen($stem) >= 3 && ! in_array($stem, [...self::NOT_A_SERIES, 'saint', 'sainte', 'st', 'ste'], true)) {
-                    $groups[$stem]['ids'][] = $id;
-                    $groups[$stem]['names'][] = $word;
-                }
-                break;
+            if ($word = self::firstWord((string) $name)) {
+                $groups[$word[0]]['ids'][] = $id;
+                $groups[$word[0]]['names'][] = $word[1];
             }
         }
 
         $out = [];
         foreach ($groups as $stem => $g) {
             if (count($g['ids']) >= self::MIN_YEARS) {
-                $word = collect($g['names'])->countBy()->sortDesc()->keys()->first();
-                $out['serie-'.Str::slug($stem)] = ['title' => __(':name, d’année en année', ['name' => Str::ucfirst($word)]), 'icon' => '🗓️', 'by_album' => false, 'albums' => $g['ids']];
+                $out['serie-'.$stem] = $this->yearAfterYear(collect($g['names'])->countBy()->sortDesc()->keys()->first(), $g['ids']);
             }
         }
 
         return $out;
+    }
+
+    /** Le mot qui désigne la série : « Disney Juillet 2007 » → ['disney', 'Disney'] ; null s'il est trop général. */
+    private static function firstWord(string $name): ?array
+    {
+        foreach (preg_split('/[^\p{L}]+/u', $name, -1, PREG_SPLIT_NO_EMPTY) as $word) {
+            $stem = rtrim(Str::slug($word), 's');
+            if (in_array($stem, ['', 'le', 'la', 'l', 'the'], true)) {
+                continue; // « La Palmyre » : l'article ne compte pas.
+            }
+
+            // « Saint-Malo » : le premier mot seul ne dit rien.
+            return strlen($stem) >= 3 && ! in_array($stem, [...self::NOT_A_SERIES, 'saint', 'sainte', 'ste'], true) ? [$stem, $word] : null;
+        }
+
+        return null;
+    }
+
+    private function yearAfterYear(string $name, array $albums, ?array $near = null): array
+    {
+        return ['title' => __(':name, d’année en année', ['name' => Str::ucfirst($name)]), 'icon' => $near ? '📍' : '🗓️', 'by_album' => false, 'albums' => $albums]
+            + ($near ? ['near' => $near] : []);
+    }
+
+    /**
+     * Lieux où l'on revient, trouvés par la position des photos : au moins trois
+     * années différentes au même endroit. Un album de voyage qui s'y trouve lui
+     * donne son nom (« Disney » plutôt que « Coupvray »), et ses photos sans
+     * position suivent ; sinon, le nom de la ville.
+     */
+    private function revisited(User $user, array $taken, array $series): array
+    {
+        // Déjà raconté ailleurs : régions de vacances, mariages, retrouvailles…
+        $told = [...$taken, ...Album::query()->accessibleBy($user)->inContext($user)
+            ->whereIn('theme', array_merge(...array_values(self::ALBUM_THEMES)))->pluck('albums.id')->all()];
+        $cells = DB::table('media as m')->join('media_metadata as mm', 'mm.media_id', '=', 'm.id')
+            ->whereIn('m.id', Media::query()->inContext($user)->select('media.id'))
+            ->whereNull('m.deleted_at')->where('m.type', 'photo')->whereNotNull('m.taken_at')
+            ->where(fn ($q) => $q->whereNull('m.transcription')->orWhere('m.transcription', ''))
+            ->whereRaw('extract(year from m.taken_at) >= ?', [self::FIRST_YEAR])
+            ->whereNotNull('mm.latitude')->whereNotNull('mm.longitude')
+            ->selectRaw('round(mm.latitude::numeric, 2) as la, round(mm.longitude::numeric, 2) as lo, extract(year from m.taken_at)::int as y,
+                avg(mm.latitude) as lat, avg(mm.longitude) as lng, count(*) as n,
+                count(*) filter (where exists (select 1 from album_media am where am.media_id = m.id and am.album_id = any(?::uuid[]))) as told',
+                ['{'.implode(',', $told).'}'])
+            ->groupBy('la', 'lo', 'y')->get()->groupBy(fn ($r) => $r->la.','.$r->lo)->sortByDesc(fn ($g) => $g->sum('n'));
+
+        // De proche en proche autour des endroits les plus photographiés.
+        $spots = [];
+        foreach ($cells as $cell) {
+            $at = [(float) $cell[0]->lat, (float) $cell[0]->lng];
+            foreach ($spots as &$spot) {
+                if (self::km($spot['at'], $at) <= self::PLACE_KM) {
+                    $spot['rows'] = $spot['rows']->concat($cell);
+
+                    continue 2;
+                }
+            }
+            unset($spot);
+            $spots[] = ['at' => $at, 'rows' => $cell];
+        }
+        unset($spot);
+
+        $spots = collect($spots)->map(fn ($s) => $s + ['years' => $s['rows']->pluck('y')->unique()->count(), 'n' => $s['rows']->sum('n')]);
+        $albums = Album::query()->accessibleBy($user)->inContext($user)->where('theme', 'voyage')
+            ->whereNotIn('albums.id', $taken)->pluck('albums.name', 'albums.id');
+        $located = $this->places->main($albums->keys()->all());
+        $out = [];
+        $missing = [];
+        foreach ($spots->sortByDesc(fn ($s) => [$s['years'], $s['n']]) as $s) {
+            if (count($out) >= self::MAX_PLACES) {
+                break;
+            }
+            if ($s['rows']->sum('told') >= 0.7 * $s['n']) {
+                continue;
+            }
+            $here = $located->filter(fn ($p) => self::km($s['at'], [$p['lat'], $p['lng']]) <= self::PLACE_KM)->keys();
+            $word = $here->map(fn ($id) => self::firstWord((string) $albums[$id]))->filter()->groupBy(0)->sortByDesc->count()->first()?->first();
+            if ($word) {
+                // Tous les albums de ce nom, même ceux dont les photos n'ont pas de position.
+                $ids = $albums->filter(fn ($name) => (self::firstWord((string) $name)[0] ?? null) === $word[0])->keys()
+                    // … sauf ceux qui sont situés ailleurs.
+                    ->reject(fn ($id) => isset($located[$id]) && ! $here->contains($id))->values()->all();
+                $def = $this->yearAfterYear($word[1], $ids, $s['at']);
+                $key = 'serie-'.$word[0];
+            } elseif ($s['years'] < self::MIN_YEARS || $s['n'] < self::PLACE_MIN_PHOTOS) {
+                continue;
+            } else {
+                $city = $this->geocoder->cachedPlaceName(...$s['at']);
+                if (! $city) {
+                    $missing[] = [round($s['at'][0], 4), round($s['at'][1], 4)];
+
+                    continue;
+                }
+                $city = trim(explode(',', $city)[0]);
+                $def = $this->yearAfterYear($city, [], $s['at']);
+                $key = 'lieu-'.Str::slug($city);
+            }
+            // Une série trouvée par son nom et réunie ailleurs reste telle quelle.
+            if (isset($out[$key]) || (isset($series[$key]) && array_diff($series[$key]['albums'], $def['albums']) !== [])) {
+                continue;
+            }
+            // Les lieux qui n'iront pas au bout ne prennent la place de personne.
+            if ($word && $this->pool($user, $key, $def)->pluck('step')->unique()->count() < self::MIN_YEARS) {
+                continue;
+            }
+            $out[$key] = $def;
+        }
+        ResolvePlaceNames::dispatchOnce($missing);
+
+        return $out;
+    }
+
+    /** Distance en kilomètres, suffisante à l'échelle d'une ville. */
+    private static function km(array $a, array $b): float
+    {
+        return 111.2 * hypot($a[0] - $b[0], ($a[1] - $b[1]) * cos(deg2rad($a[0])));
     }
 
     /** Tout ce qui entre dans un thème : photos visibles, datées, avec leur étape (année ou album). */
@@ -327,7 +447,13 @@ class ThemeRecaps
                 $stepAlbums = (clone $albums)->whereIn('theme', self::ALBUM_THEMES[$key])->pluck('albums.name', 'albums.id');
             }
             $ids = $def['albums'] ?? $stepAlbums->keys()->all();
-            $query->whereExists(fn ($a) => $a->selectRaw('1')->from('album_media as am')->whereColumn('am.media_id', 'm.id')->whereIn('am.album_id', $ids));
+            $query->where(function ($q) use ($ids, $def) {
+                $q->whereExists(fn ($a) => $a->selectRaw('1')->from('album_media as am')->whereColumn('am.media_id', 'm.id')->whereIn('am.album_id', $ids));
+                if ($near = $def['near'] ?? null) {
+                    $q->orWhereExists(fn ($g) => $g->selectRaw('1')->from('media_metadata as mm')->whereColumn('mm.media_id', 'm.id')
+                        ->whereRaw('111.2 * sqrt(power(mm.latitude - ?, 2) + power((mm.longitude - ?) * cos(radians(?)), 2)) <= ?', [$near[0], $near[1], $near[0], self::PLACE_KM]));
+                }
+            });
         }
 
         // Le 31 décembre compte pour l'année qui commence.
