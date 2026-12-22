@@ -1749,7 +1749,6 @@
     "Le lieu de vie aujourd’hui, et depuis quand ?": "¿Dónde vive hoy y desde cuándo?",
     "Le lycée": "El instituto",
     "Le mail n'a pas pu partir. Réessayez dans un moment, ou prévenez :name.": "No se pudo enviar el correo. Inténtalo de nuevo en un momento o avisa a :name.",
-    "Le matin, les anniversaires du jour de vos proches, et le souvenir de ceux qui nous ont quittés.": "Por la mañana, los cumpleaños del día de tus seres queridos y el recuerdo de quienes nos dejaron.",
     "Le même, pour vérifier": "La misma, para comprobar",
     "Le métier qu’on a le plus aimé": "El trabajo que más gustó",
     "Le micro n'est pas autorisé. Demandez à un proche de l'activer dans les réglages de la tablette.": "El micrófono no está permitido. Pide a un familiar que lo active en los ajustes de la tableta.",
@@ -3869,5 +3868,11 @@
     "Reprendre : :chapter": "Reanudar: :chapter",
     "Une autre histoire": "Otra historia",
     "Voir l’autre photo|Voir les :count autres photos": "Ver la otra foto|Ver las otras :count fotos",
-    "Voir l’autre album ou année|Voir les :count autres albums et années": "Ver el otro álbum o año|Ver los otros :count álbumes y años"
+    "Voir l’autre album ou année|Voir les :count autres albums et années": "Ver el otro álbum o año|Ver los otros :count álbumes y años",
+    "Récap du mois": "Resumen del mes",
+    "Un samedi par mois : un album d’il y a 20 ou 30 ans, ou un proche au fil des ans.": "Un sábado al mes: un álbum de hace 20 o 30 años, o un ser querido a lo largo de los años.",
+    "Le matin, les anniversaires de vos proches (parents, grands-parents, oncles et tantes, cousins…), et le souvenir de ceux qui nous ont quittés.": "Por la mañana, los cumpleaños de tus seres queridos (padres, abuelos, tíos, primos…) y el recuerdo de quienes nos han dejado.",
+    ":name : :count photo à revoir|:name : :count photos à revoir": ":name: :count foto para recordar|:name: :count fotos para recordar",
+    "Une photo par année, sur :count année. C’est le mois de son anniversaire !|Une photo par année, sur :count années. C’est le mois de son anniversaire !": "Una foto por año, durante :count año. ¡Es el mes de su cumpleaños!|Una foto por año, durante :count años. ¡Es el mes de su cumpleaños!",
+    "Les plus belles photos retrouvées cette année, en deux minutes.": "Las mejores fotos redescubiertas este año, en dos minutos."
 }

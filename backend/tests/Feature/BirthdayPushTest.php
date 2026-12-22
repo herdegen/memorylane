@@ -151,4 +151,30 @@ class BirthdayPushTest extends TestCase
         );
         $this->assertSame('de Léo (1 an)', (new BirthdaysToday([['id' => 'x', 'name' => 'Léo', 'age' => 1]], '2026-10-07'))->peopleSentence());
     }
+
+    /** Cousine germaine, grand-tante et tante par alliance comptent ; la cousine au second degré, non. */
+    public function test_cousins_grands_oncles_et_tantes_par_alliance_sont_proches(): void
+    {
+        Notification::fake();
+        $mk = fn (string $name, array $extra = []) => Person::factory()->create($extra + ['user_id' => $this->user->id, 'name' => $name, 'birth_date' => null, 'father_id' => null, 'mother_id' => null]);
+        $greatGrand = $mk('Arrière');
+        $grand = $mk('Grand-père', ['father_id' => $greatGrand->id]);
+        $father = $mk('Papa', ['father_id' => $grand->id]);
+        $this->me->update(['father_id' => $father->id]);
+        $uncle = $mk('Oncle', ['father_id' => $grand->id]);
+        $wife = $mk('Tante Alliance', ['birth_date' => $this->birthdayToday(58)]);
+        \Illuminate\Support\Facades\DB::table('person_relationships')->insert(['id' => (string) \Illuminate\Support\Str::uuid(), 'person1_id' => $uncle->id, 'person2_id' => $wife->id, 'type' => 'spouse', 'created_at' => now(), 'updated_at' => now()]);
+        $mk('Cousine', ['father_id' => $uncle->id, 'birth_date' => $this->birthdayToday(30)]);
+        $greatAunt = $mk('Grand-tante', ['father_id' => $greatGrand->id, 'birth_date' => $this->birthdayToday(88)]);
+        $parentCousin = $mk('Cousin de Papa', ['mother_id' => $greatAunt->id]);
+        $mk('Petite-cousine', ['father_id' => $parentCousin->id, 'birth_date' => $this->birthdayToday(38)]);
+
+        $this->artisan('memorylane:birthday-push')->assertSuccessful();
+
+        Notification::assertSentTo($this->user, BirthdaysToday::class, function (BirthdaysToday $n) {
+            $this->assertEqualsCanonicalizing(['Tante Alliance', 'Cousine', 'Grand-tante'], array_column($n->birthdays, 'name'));
+
+            return true;
+        });
+    }
 }

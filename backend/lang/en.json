@@ -1747,7 +1747,6 @@
     "Le lieu de vie aujourd’hui, et depuis quand ?": "Where they live today, and since when?",
     "Le lycée": "High school",
     "Le mail n'a pas pu partir. Réessayez dans un moment, ou prévenez :name.": "The email couldn't be sent. Try again in a moment, or let :name know.",
-    "Le matin, les anniversaires du jour de vos proches, et le souvenir de ceux qui nous ont quittés.": "In the morning, your loved ones' birthdays for the day, and a thought for those who are no longer with us.",
     "Le même, pour vérifier": "Same again, to check",
     "Le métier qu’on a le plus aimé": "The job loved most",
     "Le micro n'est pas autorisé. Demandez à un proche de l'activer dans les réglages de la tablette.": "The microphone isn't allowed. Ask someone close to you to turn it on in the tablet's settings.",
@@ -3865,5 +3864,11 @@
     "Reprendre : :chapter": "Resume: :chapter",
     "Une autre histoire": "Another story",
     "Voir l’autre photo|Voir les :count autres photos": "See the other photo|See the :count other photos",
-    "Voir l’autre album ou année|Voir les :count autres albums et années": "See the other album or year|See the :count other albums and years"
+    "Voir l’autre album ou année|Voir les :count autres albums et années": "See the other album or year|See the :count other albums and years",
+    "Récap du mois": "Recap of the month",
+    "Un samedi par mois : un album d’il y a 20 ou 30 ans, ou un proche au fil des ans.": "One Saturday a month: an album from 20 or 30 years ago, or a loved one through the years.",
+    "Le matin, les anniversaires de vos proches (parents, grands-parents, oncles et tantes, cousins…), et le souvenir de ceux qui nous ont quittés.": "In the morning, the birthdays of your loved ones (parents, grandparents, uncles and aunts, cousins…), and the memory of those who have left us.",
+    ":name : :count photo à revoir|:name : :count photos à revoir": ":name: :count photo to look back on|:name: :count photos to look back on",
+    "Une photo par année, sur :count année. C’est le mois de son anniversaire !|Une photo par année, sur :count années. C’est le mois de son anniversaire !": "One photo a year, over :count year. It’s their birthday month!|One photo a year, over :count years. It’s their birthday month!",
+    "Les plus belles photos retrouvées cette année, en deux minutes.": "The best photos rediscovered this year, in two minutes."
 }

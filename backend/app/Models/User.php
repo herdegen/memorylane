@@ -24,7 +24,7 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
      * nouvelle catégorie = une entrée ici + une sous-classe de
      * PushNotification + un interrupteur dans le profil.
      */
-    public const PUSH_CATEGORIES = ['social', 'birthdays', 'digest'];
+    public const PUSH_CATEGORIES = ['social', 'birthdays', 'recaps', 'digest'];
 
     /**
      * The attributes that are mass assignable.
@@ -387,6 +387,9 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
         foreach (self::PUSH_CATEGORIES as $category) {
             $prefs[$category] = (bool) ($stored[$category] ?? false);
         }
+        // Catégorie ajoutée après coup : elle suit le résumé de la semaine tant
+        // que la personne n'a pas choisi.
+        $prefs['recaps'] = (bool) ($stored['recaps'] ?? $prefs['digest']);
 
         return $prefs;
     }

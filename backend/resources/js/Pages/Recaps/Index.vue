@@ -66,17 +66,26 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import RecapPlayer from '@/Components/RecapPlayer.vue';
 import RecapStrip from '@/Components/RecapStrip.vue';
 
-defineProps({
+const props = defineProps({
   featured: { type: Array, default: () => [] },
   years: { type: Array, default: () => [] },
   people: { type: Array, default: () => [] },
 });
 const player = ref(null);
+
+// Arrivée depuis la notification du mois (?voir=…) : le récap se lance.
+onMounted(() => {
+  const key = new URLSearchParams(window.location.search).get('voir');
+  if (!key) return;
+  window.history.replaceState(window.history.state, '', window.location.pathname);
+  const recap = [...props.featured, ...props.years, ...props.people].find((r) => r.key === key || r.key.startsWith(`${key}:`));
+  if (recap) player.value?.play(recap);
+});
 </script>

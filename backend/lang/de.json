@@ -1749,7 +1749,6 @@
     "Le lieu de vie aujourd’hui, et depuis quand ?": "Wo lebt er oder sie heute, und seit wann?",
     "Le lycée": "Das Gymnasium",
     "Le mail n'a pas pu partir. Réessayez dans un moment, ou prévenez :name.": "Die E-Mail konnte nicht gesendet werden. Versuche es gleich noch einmal oder gib :name Bescheid.",
-    "Le matin, les anniversaires du jour de vos proches, et le souvenir de ceux qui nous ont quittés.": "Morgens die heutigen Geburtstage deiner Liebsten und die Erinnerung an die, die nicht mehr bei uns sind.",
     "Le même, pour vérifier": "Noch einmal zur Kontrolle",
     "Le métier qu’on a le plus aimé": "Der Beruf, den man am liebsten ausgeübt hat",
     "Le micro n'est pas autorisé. Demandez à un proche de l'activer dans les réglages de la tablette.": "Das Mikrofon ist nicht erlaubt. Bitte jemanden aus deiner Nähe, es in den Einstellungen des Tablets zu aktivieren.",
@@ -3869,5 +3868,11 @@
     "Reprendre : :chapter": "Weiterlesen: :chapter",
     "Une autre histoire": "Eine andere Geschichte",
     "Voir l’autre photo|Voir les :count autres photos": "Das andere Foto ansehen|Die anderen :count Fotos ansehen",
-    "Voir l’autre album ou année|Voir les :count autres albums et années": "Das andere Album oder Jahr ansehen|Die anderen :count Alben und Jahre ansehen"
+    "Voir l’autre album ou année|Voir les :count autres albums et années": "Das andere Album oder Jahr ansehen|Die anderen :count Alben und Jahre ansehen",
+    "Récap du mois": "Rückblick des Monats",
+    "Un samedi par mois : un album d’il y a 20 ou 30 ans, ou un proche au fil des ans.": "An einem Samstag im Monat: ein Album von vor 20 oder 30 Jahren oder ein Angehöriger im Lauf der Jahre.",
+    "Le matin, les anniversaires de vos proches (parents, grands-parents, oncles et tantes, cousins…), et le souvenir de ceux qui nous ont quittés.": "Morgens die Geburtstage deiner Angehörigen (Eltern, Großeltern, Onkel und Tanten, Cousins …) und die Erinnerung an die Verstorbenen.",
+    ":name : :count photo à revoir|:name : :count photos à revoir": ":name: :count Foto zum Wiederentdecken|:name: :count Fotos zum Wiederentdecken",
+    "Une photo par année, sur :count année. C’est le mois de son anniversaire !|Une photo par année, sur :count années. C’est le mois de son anniversaire !": "Ein Foto pro Jahr, über :count Jahr. Es ist der Geburtstagsmonat!|Ein Foto pro Jahr, über :count Jahre. Es ist der Geburtstagsmonat!",
+    "Les plus belles photos retrouvées cette année, en deux minutes.": "Die schönsten wiederentdeckten Fotos des Jahres, in zwei Minuten."
 }

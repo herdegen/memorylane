@@ -84,4 +84,7 @@ return [
         // PDF : aperçu et pages lisibles (poppler)
         'pdftoppm' => env('PDFTOPPM_BINARY', '/usr/bin/pdftoppm'),
     ],
+
+    // Récap du mois en notification : « admins » (essai) ou « everyone ».
+    'recap_push_audience' => env('RECAP_PUSH_AUDIENCE', 'admins'),
 ];

@@ -60,7 +60,7 @@ class PushSubscriptionTest extends TestCase
 
         $this->user->refresh();
         $this->assertTrue($this->user->sharesAddressWithHousehold());
-        $this->assertSame(['social' => true, 'birthdays' => true, 'digest' => true], $this->user->pushPreferences());
+        $this->assertSame(['social' => true, 'birthdays' => true, 'recaps' => true, 'digest' => true], $this->user->pushPreferences());
         $this->assertTrue($this->user->wantsPush('social'));
     }
 

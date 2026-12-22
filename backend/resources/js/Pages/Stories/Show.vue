@@ -18,9 +18,9 @@
 
     <!-- Couverture : l'image de l'histoire, le titre par-dessus. -->
     <header class="relative overflow-hidden" :class="cover ? 'bg-ink' : ''">
-      <img v-if="cover" :src="cover" alt="" class="absolute inset-0 w-full h-full object-cover object-top opacity-60" />
+      <img v-if="cover" :src="cover.url" alt="" class="absolute inset-0 w-full h-full object-cover" :class="cover.text ? 'object-top opacity-20 blur-[2px] scale-105' : 'object-[50%_25%] opacity-70'" />
       <div v-if="cover" class="absolute inset-0 bg-linear-to-t from-black/90 via-black/55 to-black/35"></div>
-      <div class="relative max-w-3xl mx-auto px-4 sm:px-6 pt-3 sm:pt-8 pb-6 sm:pb-10 flex flex-col" :class="cover ? 'min-h-[54vh] sm:min-h-[420px]' : ''">
+      <div class="relative max-w-3xl mx-auto px-4 sm:px-6 pt-3 sm:pt-8 pb-5 sm:pb-9 flex flex-col" :class="cover ? 'min-h-[210px] sm:min-h-[320px]' : ''">
         <div class="flex items-center justify-between gap-3 text-sm">
           <Link href="/stories" class="h-10 inline-flex items-center gap-1.5 rounded-full font-semibold" :class="cover ? 'px-3.5 -ml-1 bg-black/45 text-snow hover:bg-black/60' : 'text-surface-600 hover:text-brand-700'">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>{{ $t('Histoires') }}
@@ -34,12 +34,12 @@
           </div>
         </div>
 
-        <div class="mt-auto pt-10 flex flex-col gap-3" :class="cover ? 'text-snow' : 'text-surface-900'">
+        <div class="mt-auto pt-6 sm:pt-10 flex flex-col gap-1.5 sm:gap-3" :class="cover ? 'text-snow' : 'text-surface-900'">
           <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" :class="cover ? 'text-snow/85' : 'text-surface-600'">
             <span class="font-semibold">{{ kindLabel(story.kind) }}</span>
             <span v-if="story.period">{{ story.period }}</span>
           </p>
-          <h1 class="font-display text-[34px] leading-[1.12] sm:text-5xl font-bold text-balance">{{ tr.text(story.title) }}</h1>
+          <h1 class="font-display text-[28px] leading-[1.15] sm:text-5xl font-bold text-balance">{{ tr.text(story.title) }}</h1>
           <p class="text-sm" :class="cover ? 'text-snow/85' : 'text-surface-600'">{{ $tc(':count min de lecture|:count min de lecture', story.reading_minutes) }}<template v-if="story.documents_count"> · {{ $tc(':count document|:count documents', story.documents_count) }}</template></p>
         </div>
       </div>
@@ -253,11 +253,12 @@ onBeforeUnmount(() => observer?.disconnect());
 const sheet = ref(null); // 'people' | 'chapters'
 const mainPerson = computed(() => props.story.people.find((p) => p.is_main) || props.story.people[0]);
 const others = computed(() => props.story.people.length - 1);
-// Une vraie image de préférence : une page de texte (elle a une transcription)
-// fait une couverture illisible.
+// Une vraie image de préférence ; une page de texte (elle a une transcription)
+// n'est qu'une matière discrète : du texte sur du texte ne se lit pas.
 const cover = computed(() => {
   const usable = storyMedia.value.filter((m) => m.preview);
-  return (usable.find((m) => !m.transcription) || usable[0])?.url || null;
+  const m = usable.find((x) => !x.transcription) || usable[0];
+  return m ? { url: m.url, text: !!m.transcription } : null;
 });
 const firstText = computed(() => (props.story.chapters[0]?.blocks || []).findIndex((b) => b.type === 'text'));
 

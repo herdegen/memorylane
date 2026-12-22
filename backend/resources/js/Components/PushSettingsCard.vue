@@ -53,7 +53,14 @@
         <ToggleSwitch
           v-model="prefs.birthdays"
           :label="$t('Anniversaires')"
-          :help="$t('Le matin, les anniversaires du jour de vos proches, et le souvenir de ceux qui nous ont quittés.')"
+          :help="$t('Le matin, les anniversaires de vos proches (parents, grands-parents, oncles et tantes, cousins…), et le souvenir de ceux qui nous ont quittés.')"
+          :disabled="savingPrefs"
+          @update:modelValue="savePrefs"
+        />
+        <ToggleSwitch
+          v-model="prefs.recaps"
+          :label="$t('Récap du mois')"
+          :help="$t('Un samedi par mois : un album d’il y a 20 ou 30 ans, ou un proche au fil des ans.')"
           :disabled="savingPrefs"
           @update:modelValue="savePrefs"
         />
@@ -111,7 +118,7 @@ const toast = useToast();
 const { supported, permission, currentEndpoint, needsIosInstall, refresh, subscribe, unsubscribeThisDevice } = usePush();
 
 const subscriptions = ref([...props.initialSubscriptions]);
-const prefs = reactive({ ...(page.props.push?.preferences || { social: false, birthdays: false, digest: false }) });
+const prefs = reactive({ ...(page.props.push?.preferences || { social: false, birthdays: false, recaps: false, digest: false }) });
 const busy = ref(false);
 const savingPrefs = ref(false);
 
@@ -168,6 +175,7 @@ const savePrefs = async () => {
     const { data } = await axios.put('/push/preferences', {
       social: prefs.social,
       birthdays: prefs.birthdays,
+      recaps: prefs.recaps,
       digest: prefs.digest,
     });
     Object.assign(prefs, data.preferences);

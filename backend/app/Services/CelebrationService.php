@@ -23,11 +23,19 @@ class CelebrationService
     public const MAX_PLAUSIBLE_AGE = 100;
 
     /**
-     * Distance de parenté maximale du cercle « proche » notifié par push
-     * (parents, enfants, frères/sœurs, grands-parents, oncles/tantes,
-     * cousins germains… ≤ 3 liens).
+     * Cercle « proche » (notifications, accueil, lettre) : tout le monde à
+     * 3 liens au plus (parents, enfants, frères et sœurs, grands-parents,
+     * oncles et tantes, neveux…), et quelques parentés plus longues.
      */
     public const PUSH_CIRCLE_MAX_DISTANCE = 3;
+
+    /** Parentés à plus de 3 liens qui restent proches (choix 22/12/2026). */
+    public const EXTRA_CLOSE = [
+        'parent.parent.child.child',         // cousins et cousines germains
+        'parent.parent.child.spouse',        // oncles et tantes par alliance
+        'parent.parent.parent.child',        // grands-oncles et grands-tantes
+        'parent.parent.parent.child.spouse', // … et leur conjoint
+    ];
 
     /**
      * Anniversaires de décès : seulement les disparitions de moins de 50 ans
@@ -185,14 +193,21 @@ class CelebrationService
     }
 
     /**
-     * Personnes du cercle proche de l'utilisateur : distance de parenté ≤ 3
-     * depuis sa fiche « moi ». Repli sans fiche liée (ou isolée dans
+     * Personnes du cercle proche de l'utilisateur, depuis sa fiche « moi »
+     * (3 liens au plus, et EXTRA_CLOSE). Repli sans fiche liée (ou isolée dans
      * l'arbre) : les personnes présentes sur des médias qu'il peut voir.
      */
     public function closeCircleQuery(User $user): Builder
     {
         $distance = $this->genealogy->proximity($user->person_id)['distance'];
         $ids = array_keys(array_filter($distance, fn ($d) => $d <= self::PUSH_CIRCLE_MAX_DISTANCE));
+        if ($ids !== []) {
+            foreach ($this->genealogy->pathsFrom($user->person_id, 5) as $id => $edges) {
+                if (in_array(implode('.', $edges), self::EXTRA_CLOSE, true)) {
+                    $ids[] = $id;
+                }
+            }
+        }
 
         if ($ids !== []) {
             return Person::visibleTo($user)->whereIn('id', $ids);

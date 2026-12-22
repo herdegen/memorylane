@@ -20,6 +20,11 @@ Schedule::command('memorylane:weekly-digest')->weeklyOn(0, '18:30')->timezone('E
 // notification par membre, seulement s'il y en a.
 Schedule::command('memorylane:birthday-push')->dailyAt('09:00')->timezone('Europe/Paris');
 
+// Le premier samedi du mois, en fin de matinée : un récap (un album d'il y a
+// 30 ans, un proche au fil des ans…), un seul par membre.
+Schedule::command('memorylane:recap-push')->cron('0 11 1-7 * *')->timezone('Europe/Paris')
+    ->when(fn () => now('Europe/Paris')->isSaturday());
+
 // Nettoyage des uploads multipart abandonnés (parts orphelines S3, issue #23)
 Schedule::command('memorylane:prune-upload-sessions')->dailyAt('03:30');
 // Départs de l'application arrivés au bout des 30 jours de grâce.

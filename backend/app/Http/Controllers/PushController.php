@@ -76,6 +76,8 @@ class PushController extends Controller
     public function updatePreferences(Request $request)
     {
         $rules = array_fill_keys(User::PUSH_CATEGORIES, ['required', 'boolean']);
+        // Page restée ouverte depuis avant l'ajout de cette catégorie.
+        $rules['recaps'] = ['sometimes', 'boolean'];
         $validated = $request->validate($rules);
 
         $user = $request->user();
