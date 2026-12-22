@@ -9,7 +9,8 @@
       <div class="px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between gap-2 sm:gap-4 h-16">
           <!-- Logo + nav links -->
-          <div class="flex min-w-0">
+          <!-- Ordinateur : les liens gardent leur place, c'est la recherche qui rétrécit. -->
+          <div class="flex min-w-0 xl:shrink-0">
             <div class="shrink-0 flex items-center">
               <Link href="/dashboard" class="flex items-center gap-2 group" :aria-label="$t('Accueil')">
                 <!-- Logo SVG polaroid -->
@@ -30,7 +31,7 @@
               <CircleSwitcher class="hidden xl:block" />
               <CircleSwitcher sheet class="xl:hidden min-w-0" @open="showAccountSheet = true" />
               <!-- Un seul cercle (téléphone, tablette) : juste son nom, pas de sélecteur -->
-              <span v-if="circles.length <= 1 && current" class="xl:hidden text-sm font-semibold text-surface-700 truncate sm:max-w-32 lg:max-w-56">{{ current.name }}</span>
+              <span v-if="circles.length <= 1 && current" class="xl:hidden text-sm font-semibold text-surface-700 truncate sm:max-w-32 md:max-w-44 lg:max-w-64">{{ current.name }}</span>
             </div>
 
             <!-- Ordinateur (≥ 1280 px) : tous les liens. En dessous ils ne

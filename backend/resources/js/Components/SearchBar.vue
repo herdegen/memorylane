@@ -25,7 +25,8 @@
     <!-- Résultats -->
     <div
       v-if="isOpen"
-      class="absolute right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-warm-lg border border-surface-200 py-2 z-50 max-h-[70vh] overflow-y-auto"
+      class="absolute right-0 mt-2 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-warm-lg border border-surface-200 py-2 z-50 max-h-[70vh] overflow-y-auto"
+      :class="fullWidth ? 'w-full' : 'w-96'"
     >
       <div v-if="loading" class="px-4 py-3 text-sm text-surface-400">{{ $t('Recherche…') }}</div>
 
