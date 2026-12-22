@@ -3908,5 +3908,9 @@
     "L’album restera privé, comme les photos.": "Das Album bleibt privat, wie die Fotos.",
     "Album créé, mais il est resté privé : partagez-le depuis sa page.": "Album erstellt, aber noch privat: Teilen Sie es auf seiner Seite.",
     "Cet album est privé : « :name » verra les photos, mais pas l’album.": "Dieses Album ist privat: „:name“ sieht die Fotos, aber nicht das Album.",
-    "Afficher la suite (:count)": "Mehr anzeigen (:count)"
+    "Afficher la suite (:count)": "Mehr anzeigen (:count)",
+    "Quel diaporama ?": "Welche Diashow?",
+    "Les plus belles": "Die schönsten",
+    ":count photos dans l’ordre, environ 3 minutes": ":count Fotos der Reihe nach, etwa 3 Minuten",
+    "environ :minutes minutes": "etwa :minutes Minuten"
 }

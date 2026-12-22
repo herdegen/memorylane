@@ -212,7 +212,7 @@ class ThemeRecaps
             return null;
         }
         $new = $known === null ? [] : array_flip(array_diff($card['ids'], $known));
-        $photos = $this->select($this->pool($user, $key, $def), $new);
+        $photos = $this->select($this->pool($user, $key, $def), $new, vary: true);
         $media = Media::with('conversions')->whereIn('id', $photos->pluck('id'))->get()->keyBy('id');
         $this->mediaService->hydrateSignedUrls($media->values());
 
@@ -478,9 +478,11 @@ class ThemeRecaps
      * d'arriver, puis les photos où l'on reconnaît le plus de proches, en
      * préférant ceux qu'on n'a pas encore vus, et jamais deux fois la même scène.
      *
+     * `$vary` : une part de hasard, pour ne pas revoir toujours les mêmes.
+     *
      * @param  array<string, mixed>  $new  id => … (nouveautés depuis la dernière fois)
      */
-    private function select(Collection $pool, array $new = []): Collection
+    private function select(Collection $pool, array $new = [], bool $vary = false): Collection
     {
         $steps = $pool->groupBy('step')->sortBy(fn ($g) => $g->first()->taken_at)->values();
         if ($steps->count() > self::MAX_PHOTOS) {
@@ -508,7 +510,8 @@ class ThemeRecaps
                 $bestScore = -1;
                 foreach ($left as $i => $r) {
                     $unseen = count(array_diff($r->people, array_keys($shown)));
-                    $score = (isset($new[$r->id]) ? 100 : 0) + min(6, $r->faces) + 1.5 * min(4, $unseen);
+                    $score = (isset($new[$r->id]) ? 100 : 0) + min(6, $r->faces) + 1.5 * min(4, $unseen)
+                        + ($vary ? mt_rand(0, 400) / 100 : 0);
                     if ($score > $bestScore) {
                         [$best, $bestScore] = [$i, $score];
                     }

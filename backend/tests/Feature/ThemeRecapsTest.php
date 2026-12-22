@@ -278,4 +278,18 @@ class ThemeRecapsTest extends TestCase
         $this->assertSame(['Disney, d’année en année', 2007, 2010, 12], [$disney['title'], $disney['from'], $disney['to'], count($disney['ids'])]);
         $this->actingAs($this->me)->getJson('/recaps/theme/lieu-montigny-les-metz')->assertOk();
     }
+
+    /** Deux visionnages ne montrent pas les mêmes photos ; les années, si. */
+    public function test_la_selection_varie_d_une_fois_a_l_autre(): void
+    {
+        $this->noels([1995, 1996, 1997], 12);
+        Cache::flush();
+        $seen = [];
+        foreach (range(1, 4) as $i) {
+            $photos = array_filter($this->actingAs($this->me)->getJson('/recaps/theme/noel')->json('slides'), fn ($s) => $s['type'] === 'photo');
+            $this->assertSame(['1995' => 4, '1996' => 4, '1997' => 4], array_count_values(array_column($photos, 'chapter')));
+            $seen[] = implode(',', array_column($photos, 'media_id'));
+        }
+        $this->assertGreaterThan(1, count(array_unique($seen)));
+    }
 }

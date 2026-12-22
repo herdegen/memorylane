@@ -357,11 +357,25 @@
     <FullscreenSlideshow
       ref="slideshowEl"
       :slides="slideshowSlides"
-      :shuffle="!travels"
+      :shuffle="!travels && !bestOnly"
       :travel="travels"
       :title="album.name"
       ken-burns
     />
+    <!-- Gros album : trois minutes choisies, ou tout -->
+    <BottomSheet :open="askSlideshow" @close="askSlideshow = false">
+      <div class="pt-2 pb-2 space-y-2.5">
+        <h2 class="font-display text-xl font-bold text-surface-900">{{ $t('Quel diaporama ?') }}</h2>
+        <button type="button" class="w-full rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-left px-4 py-3.5 transition" @click="playSlideshow(true)">
+          <span class="block text-base font-bold">{{ $t('Les plus belles') }}</span>
+          <span class="block text-sm text-white/90">{{ $t(':count photos dans l’ordre, environ 3 minutes', { count: BEST_COUNT }) }}</span>
+        </button>
+        <button type="button" class="w-full rounded-2xl border border-surface-300 bg-white hover:bg-surface-50 text-surface-900 text-left px-4 py-3.5 transition" @click="playSlideshow(false)">
+          <span class="block text-base font-bold">{{ $t('Tout l’album') }}</span>
+          <span class="block text-sm text-surface-600">{{ contentText }}, {{ $t('environ :minutes minutes', { minutes: allMinutes }) }}</span>
+        </button>
+      </div>
+    </BottomSheet>
 
     <!-- Visages à identifier : seules ces photos -->
     <div
@@ -585,7 +599,7 @@
 import TranslateButton from '@/Components/TranslateButton.vue';
 import { useContentTranslation } from '@/Composables/useContentTranslation';
 import { escapeHtml } from '@/utils/html';
-import { ref, computed, watch, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue';
 import { Head, Link, router, usePage, useRemember } from '@inertiajs/vue3';
 import axios from 'axios';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -594,6 +608,8 @@ import AlbumFormModal from '@/Components/AlbumFormModal.vue';
 import SharePanel from '@/Components/SharePanel.vue';
 import MediaPickerModal from '@/Components/MediaPickerModal.vue';
 import FullscreenSlideshow from '@/Components/FullscreenSlideshow.vue';
+import BottomSheet from '@/Components/BottomSheet.vue';
+import { bestPhotos, BEST_COUNT } from '@/utils/bestPhotos';
 import BaseModal from '@/Components/BaseModal.vue';
 import { formatDuration, formatLongDate, formatMediaDate } from '@/utils/format';
 import { usePhotoSwipe } from '@/Composables/usePhotoSwipe';
@@ -767,7 +783,25 @@ const slideshowEl = ref(null);
 const hasPlayableMedia = computed(() =>
   (props.album.media || []).some((m) => m.type === 'photo' || m.type === 'video')
 );
-const startSlideshow = () => slideshowEl.value?.open(0);
+// Au-delà d'une soixantaine d'éléments (cinq minutes), on propose un choix.
+const ASK_FROM = 60;
+const askSlideshow = ref(false);
+const bestOnly = ref(false);
+const bestIds = ref([]);
+const playable = computed(() => (props.album.media || []).filter((m) => m.type === 'photo' || m.type === 'video'));
+const allMinutes = computed(() => Math.max(1, Math.round(playable.value.reduce((s, m) => s + (m.type === 'video' ? Number(m.duration) || 20 : 5), 0) / 60)));
+const startSlideshow = () => {
+  const photos = playable.value.filter((m) => m.type === 'photo').length;
+  if (photos > ASK_FROM) askSlideshow.value = true;
+  else playSlideshow(false);
+};
+const playSlideshow = async (best) => {
+  askSlideshow.value = false;
+  bestOnly.value = best;
+  bestIds.value = best ? bestPhotos([...playable.value].sort((a, b) => chronoKey(a).localeCompare(chronoKey(b)))).map((m) => m.id) : [];
+  await nextTick();
+  slideshowEl.value?.open(0);
+};
 const showEditModal = ref(false);
 const showAddMediaModal = ref(false);
 const showGeolocateModal = ref(false);
@@ -1099,8 +1133,9 @@ const { open: openLightbox } = usePhotoSwipe(() => albumMedia.value, {
 // média portant son lieu (le diaporama vole d'une étape à la suivante).
 const chronoKey = (m) => [m.taken_at || '9999', String(m.clip_start ?? 0).padStart(8, '0'), m.created_at || ''].join('|');
 const slideshowSlides = computed(() => {
-  const playable = (props.album.media || []).filter((m) => m.type === 'photo' || m.type === 'video');
-  const list = travels.value ? [...playable].sort((a, b) => chronoKey(a).localeCompare(chronoKey(b))) : playable;
+  const list = bestOnly.value
+    ? bestIds.value.map((id) => mediaById.value.get(id)).filter(Boolean)
+    : (travels.value ? [...playable.value].sort((a, b) => chronoKey(a).localeCompare(chronoKey(b))) : playable.value);
   return list.map((m) => {
     const place = placeOfMedia.value.get(m.id);
     return {

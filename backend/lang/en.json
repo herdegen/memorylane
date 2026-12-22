@@ -3904,5 +3904,9 @@
     "L’album restera privé, comme les photos.": "The album will stay private, like the photos.",
     "Album créé, mais il est resté privé : partagez-le depuis sa page.": "Album created, but it is still private: share it from its page.",
     "Cet album est privé : « :name » verra les photos, mais pas l’album.": "This album is private: “:name” will see the photos, but not the album.",
-    "Afficher la suite (:count)": "Show more (:count)"
+    "Afficher la suite (:count)": "Show more (:count)",
+    "Quel diaporama ?": "Which slideshow?",
+    "Les plus belles": "The best ones",
+    ":count photos dans l’ordre, environ 3 minutes": ":count photos in order, about 3 minutes",
+    "environ :minutes minutes": "about :minutes minutes"
 }
