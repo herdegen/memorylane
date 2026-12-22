@@ -1,16 +1,16 @@
 <template>
   <Head :title="household.name" />
   <AppLayout>
-    <div class="py-12">
-      <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-        <Link href="/households" class="inline-flex items-center text-sm text-surface-500 hover:text-surface-700 mb-6">
+    <div class="py-4 sm:py-12">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Link href="/households" class="inline-flex items-center text-sm text-surface-500 hover:text-surface-700 min-h-10 mb-2 sm:mb-6">
           <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
           </svg>
           {{ $t('Retour aux cercles') }}
         </Link>
 
-        <div class="bg-white rounded-lg shadow-md p-6 mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
+        <div class="bg-white rounded-lg shadow-md p-4 sm:p-6 mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
           <div>
             <div class="flex items-center gap-2">
               <h1 class="font-display text-2xl font-semibold text-surface-900">{{ household.name }}</h1>
@@ -113,9 +113,10 @@
 
         <!-- Ajouter un membre (admin, ou tout membre si le cercle est ouvert) -->
         <div v-if="household.can_invite" class="bg-white rounded-lg shadow-xs p-4 mb-6">
-          <label class="block text-sm font-medium text-surface-700 mb-2">{{ $t('Inviter un compte dans le cercle') }}</label>
+          <label for="circle-invite" class="block text-sm font-medium text-surface-700 mb-2">{{ $t('Inviter un compte dans le cercle') }}</label>
           <div class="relative">
             <input
+              id="circle-invite"
               v-model="search"
               type="text"
               :placeholder="$t('Rechercher par nom ou e-mail…')"
@@ -126,17 +127,14 @@
               v-if="candidates.length > 0"
               class="absolute z-10 mt-1 w-full bg-white border border-surface-200 rounded-md shadow-lg max-h-60 overflow-auto"
             >
-              <li
-                v-for="c in candidates"
-                :key="c.id"
-                class="px-3 py-2 hover:bg-surface-50 cursor-pointer flex items-center justify-between"
-                @click="invite(c)"
-              >
-                <span>
-                  <span class="font-medium text-surface-800">{{ c.name }}</span>
-                  <span class="text-sm text-surface-500 ml-2">{{ c.email }}</span>
-                </span>
-                <span class="text-brand-600 text-sm font-medium">{{ $t('Inviter') }}</span>
+              <li v-for="c in candidates" :key="c.id">
+                <button type="button" class="w-full min-h-12 px-3 py-2 hover:bg-surface-50 flex items-center justify-between gap-3 text-left" @click="invite(c)">
+                  <span class="min-w-0">
+                    <span class="block font-medium text-surface-800 truncate">{{ c.name }}</span>
+                    <span class="block text-sm text-surface-500 truncate">{{ c.email }}</span>
+                  </span>
+                  <span class="shrink-0 text-brand-700 dark:text-brand-300 text-sm font-semibold">{{ $t('Inviter') }}</span>
+                </button>
               </li>
             </ul>
           </div>
@@ -161,30 +159,30 @@
           <div
             v-for="m in members"
             :key="m.user_id"
-            class="flex items-center justify-between px-4 py-3"
+            class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-4 gap-y-2 px-4 py-3"
           >
-            <div>
-              <span class="font-medium text-surface-800">{{ m.name }}</span>
-              <span class="text-sm text-surface-500 ml-2">{{ m.email }}</span>
-              <span
-                v-if="m.is_manager"
-                class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-brand-100 text-brand-700"
-              >
-                {{ $t('Responsable') }}
+            <div class="min-w-0">
+              <span class="flex flex-wrap items-center gap-2">
+                <span class="font-medium text-surface-800">{{ m.name }}</span>
+                <span v-if="m.is_manager" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-brand-100 text-brand-800">{{ $t('Responsable') }}</span>
               </span>
+              <span v-if="m.email" class="block text-sm text-surface-500 truncate">{{ m.email }}</span>
             </div>
-            <div v-if="household.can_manage && m.user_id !== $page.props.auth?.user?.id" class="flex items-center gap-4">
+            <!-- Téléphone : sous le nom, en vrais boutons (assez hauts pour le doigt). -->
+            <div v-if="household.can_manage && m.user_id !== $page.props.auth?.user?.id" class="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                class="text-sm text-surface-600 hover:text-surface-900"
+                class="h-10 px-3 rounded-lg border border-surface-200 text-sm font-medium text-surface-700 hover:bg-surface-50 hover:text-surface-900"
                 :disabled="roleBusy === m.user_id"
                 @click="toggleRole(m)"
               >
                 {{ m.is_manager ? $t('Retirer le rôle de responsable') : $t('Nommer responsable') }}
               </button>
               <button
+                type="button"
+                class="h-10 px-3 rounded-lg text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10"
+                :aria-label="$t('Retirer :name du cercle', { name: m.name })"
                 @click="removeMember(m)"
-                class="text-sm text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200"
               >
                 {{ $t('Retirer') }}
               </button>
