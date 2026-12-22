@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-
 use App\Models\Album;
 use App\Models\Household;
 use App\Models\Media;
 use App\Models\Person;
 use App\Models\User;
+use App\Services\AlbumPlaces;
 use App\Services\FamilyTimelineService;
 use App\Services\GenealogyService;
 use App\Services\GeocodeService;
@@ -27,84 +27,59 @@ class MapController extends Controller
         $this->mediaService = $mediaService;
     }
 
-    /**
-     * Display the map view with geolocated media.
-     */
-    public function index(Request $request)
+    public function index()
     {
-        $filters = $request->only(['type', 'search', 'tags']);
-
-        return Inertia::render('Map/Index', [
-            'filters' => $filters,
-        ]);
+        return Inertia::render('Map/Index');
     }
 
     /**
-     * Carte des photos : seulement les ALBUMS géolocalisés (choix 17/12/2026 :
-     * les photos seules ne s'affichent plus). Les filtres (type, recherche,
-     * tags) gardent les albums dont une photo géolocalisée correspond.
+     * Vue « Albums » : les albums du cercle courant à leur lieu principal
+     * (choix 17/12/2026 : pas les photos seules), et ceux qui n'ont encore
+     * aucun lieu, quand ce compte peut les placer.
      */
-    public function getGeolocatedMedia(Request $request)
+    public function getGeolocatedMedia(Request $request, AlbumPlaces $albumPlaces)
     {
-        $filters = $request->only(['type', 'search', 'tags']);
+        $user = $request->user();
+        $albums = Album::query()
+            ->accessibleBy($user)
+            ->inContext($user)
+            ->whereHas('media')
+            ->with('coverMedia.conversions')
+            ->withCount('media')
+            ->withMin('media as first_at', 'taken_at')
+            ->withMax('media as last_at', 'taken_at')
+            ->get()
+            ->sortByDesc(fn ($a) => $a->last_at ?? '')
+            ->values();
+        $places = $albumPlaces->main($albums->pluck('id')->all());
 
-        return response()->json([
-            'media' => [],
-            'albums' => $this->geolocatedAlbums($filters),
-        ]);
-    }
+        $card = function (Album $album) {
+            // Couverture choisie, sinon la photo la plus récente de l'album.
+            $cover = $album->coverMedia
+                ?? $album->media()->with('conversions')->orderByRaw('taken_at desc nulls last')->first();
 
-    /**
-     * Albums du cercle courant ayant au moins une photo géolocalisée (qui
-     * correspond aux filtres, et proche du point donné s'il y en a un) : un
-     * marqueur par album, sur sa photo géolocalisée la plus récente.
-     */
-    private function geolocatedAlbums(array $filters, ?array $near = null)
-    {
-        $search = trim((string) ($filters['search'] ?? ''));
-        $tagIds = isset($filters['tags']) ? (array) $filters['tags'] : [];
-        $geo = function ($q) use ($filters, $search, $tagIds, $near) {
-            $q->whereHas('metadata', function ($m) use ($near) {
-                $m->whereNotNull('latitude')->whereNotNull('longitude');
-                if ($near) {
-                    $m->whereRaw('(6371 * acos(least(1, cos(radians(?)) * cos(radians(latitude)) * cos(radians(longitude) - radians(?)) + sin(radians(?)) * sin(radians(latitude))))) <= ?',
-                        [$near[0], $near[1], $near[0], $near[2]]);
-                }
-            });
-            if (! empty($filters['type'])) {
-                $q->where('type', $filters['type']);
-            }
-            if ($tagIds) {
-                $q->whereHas('tags', fn ($t) => $t->whereIn('tags.id', $tagIds));
-            }
+            return [
+                'id' => $album->id,
+                'name' => $album->name,
+                'media_count' => $album->media_count,
+                'first_at' => $album->first_at ? substr($album->first_at, 0, 10) : null,
+                'last_at' => $album->last_at ? substr($album->last_at, 0, 10) : null,
+                'thumbnail_url' => $cover ? $this->thumbnailUrl($cover) : null,
+            ];
         };
 
-        return Album::query()
-            ->accessibleBy(auth()->user())
-            ->inContext(auth()->user())
-            ->whereHas('media', $geo)
-            // Recherche : nom de l'album, ou titre / nom de fichier d'une de ses photos.
-            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->whereUnaccentLike('albums.name', $search)
-                ->orWhereHas('media', fn ($m) => $m->whereUnaccentLike(['media.original_name', 'media.title'], $search))))
-            ->with(['media' => fn ($q) => $q->where($geo)->with(['metadata', 'conversions'])->orderBy('taken_at', 'desc')])
-            ->get()
-            ->map(function ($album) {
-                $first = $album->media->first();
-                if (! $first || ! $first->metadata) {
-                    return null;
-                }
+        [$placed, $unplaced] = $albums->partition(fn ($a) => isset($places[$a->id]));
 
-                return [
-                    'id' => $album->id,
-                    'name' => $album->name,
-                    'latitude' => $first->metadata->latitude,
-                    'longitude' => $first->metadata->longitude,
-                    'media_count' => $album->media->count(),
-                    'thumbnail_url' => $this->thumbnailUrl($first),
-                ];
-            })
-            ->filter()
-            ->values();
+        return response()->json([
+            'albums' => $placed->map(fn ($a) => $card($a) + [
+                'latitude' => $places[$a->id]['lat'],
+                'longitude' => $places[$a->id]['lng'],
+                'place' => $places[$a->id]['place'],
+            ])->values(),
+            'unplaced' => $unplaced
+                ->filter(fn ($a) => Gate::allows('manageMedia', $a) || Gate::allows('contribute', $a))
+                ->map($card)->values(),
+        ]);
     }
 
     /**
@@ -411,21 +386,5 @@ class MapController extends Controller
                 'message' => $e->getMessage()
             ], 500);
         }
-    }
-
-    /**
-     * Albums dont une photo a été prise près d'un lieu (« Rechercher à proximité »).
-     */
-    public function getNearbyMedia(Request $request)
-    {
-        $validated = $request->validate([
-            'latitude' => 'required|numeric|between:-90,90',
-            'longitude' => 'required|numeric|between:-180,180',
-            'radius' => 'nullable|numeric|min:0.1|max:100', // en kilomètres
-        ]);
-
-        return response()->json(['albums' => $this->geolocatedAlbums([], [
-            (float) $validated['latitude'], (float) $validated['longitude'], (float) ($validated['radius'] ?? 5),
-        ])]);
     }
 }

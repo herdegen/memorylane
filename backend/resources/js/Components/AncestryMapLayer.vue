@@ -20,32 +20,33 @@
       </div>
     </Transition>
     <!-- Grille posée sur la ville : le panneau s'efface le temps de la lire. -->
+    <!-- Ordinateur (docked) : le même panneau, dans la colonne de la page. -->
+    <Teleport to="#map-panel" :disabled="!docked">
     <Transition name="ml-card">
-    <div v-show="!placeOnMap" class="absolute inset-x-0 bottom-3 md:bottom-5 flex justify-center px-3">
+    <div v-show="docked || !placeOnMap" :class="docked ? '' : 'absolute inset-x-0 bottom-12 sm:bottom-6 flex justify-center px-3'">
       <div
         ref="card"
-        class="pointer-events-auto w-full rounded-2xl border border-surface-200 bg-white/95 p-3 shadow-warm-lg backdrop-blur dark:bg-surface-50/95"
-        :class="placeView ? 'max-w-6xl' : 'max-w-xl'"
+        class="pointer-events-auto w-full"
+        :class="docked ? '' : ['rounded-2xl border border-surface-200 bg-white/95 p-3 shadow-warm-lg backdrop-blur dark:bg-surface-50/95', placeView ? 'max-w-6xl' : 'max-w-xl']"
         @keydown.esc="emit('close')"
       >
         <div class="flex items-center gap-2">
-          <p class="min-w-0 flex-1 truncate font-semibold text-surface-900">
-            🌳 {{ $t('Mes origines') }}<span v-if="growingYear" class="ml-2 font-display text-brand-700 dark:text-brand-300 tabular-nums">{{ growingYear }}</span>
+          <component :is="docked ? 'h1' : 'p'" class="min-w-0 flex-1 truncate text-surface-900" :class="docked ? 'text-display text-[22px] leading-7' : 'font-semibold'">
+            {{ $t('Mes origines') }}<span v-if="growingYear" class="ml-2 font-display text-brand-700 dark:text-brand-300 tabular-nums">{{ growingYear }}</span>
             <!-- Replié : ce qui est affiché, en une ligne -->
             <span v-if="collapsed && state === 'ready'" class="ml-1.5 text-sm font-normal text-surface-500">· {{ summary }}</span>
-          </p>
+          </component>
           <!-- Replier : la carte garde presque tout l'écran (téléphone) -->
           <button
-            v-if="state === 'ready'"
+            v-if="state === 'ready' && !docked"
             type="button"
-            class="shrink-0 rounded-full p-1 text-surface-400 hover:bg-surface-100 hover:text-surface-700"
+            class="shrink-0 rounded-full p-2.5 text-surface-400 hover:bg-surface-100 hover:text-surface-700"
             :aria-expanded="!collapsed"
             :aria-label="collapsed ? $t('Afficher les réglages') : $t('Masquer les réglages')"
             @click="toggleCollapsed"
           >
             <svg class="h-5 w-5 transition-transform" :class="{ 'rotate-180': collapsed }" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" /></svg>
           </button>
-          <button type="button" class="shrink-0 text-surface-400 hover:text-surface-700 p-1" :aria-label="$t('Revenir à la carte')" @click="emit('close')">✕</button>
         </div>
 
         <p v-if="state === 'loading'" class="mt-1 text-sm text-surface-600">{{ $t('On remonte l’arbre…') }}</p>
@@ -123,7 +124,7 @@
           />
         </template>
 
-        <template v-else-if="state === 'ready' && !collapsed">
+        <template v-else-if="state === 'ready' && (docked || !collapsed)">
           <!-- Remonter le fil, de parent en parent (plus lisible sur téléphone) -->
           <button
             v-if="me"
@@ -172,7 +173,7 @@
           <p v-else class="mt-1 text-xs text-surface-500">{{ $t('Touche un point ou un fil pour ne voir que cette branche et ses ancêtres.') }}</p>
 
           <!-- Légende : une couleur par nom de famille ; un nom = sa lignée -->
-          <div class="mt-2 flex flex-wrap gap-1.5 max-h-16 sm:max-h-24 overflow-y-auto">
+          <div class="mt-2 flex flex-wrap gap-1.5" :class="docked ? '' : 'max-h-16 sm:max-h-24 overflow-y-auto'">
             <button
               v-for="s in legend"
               :key="s.key"
@@ -195,6 +196,7 @@
       </div>
     </div>
     </Transition>
+    </Teleport>
   </div>
 </template>
 
@@ -210,6 +212,8 @@ import OriginsPlaceGrid from '@/Components/OriginsPlaceGrid.vue';
 
 const props = defineProps({
   map: { type: Object, required: true },
+  // Panneau dans la colonne de la page (#map-panel) au lieu de flotter.
+  docked: { type: Boolean, default: false },
   initialBranch: { type: String, default: null },
   initialSide: { type: String, default: null }, // 'pere' | 'mere' | null
 });
@@ -725,9 +729,12 @@ const onMapClick = () => { if (placeOnMap.value) placeView.value = null; };
 const onEsc = (e) => { if (e.key === 'Escape' && placeView.value) placeView.value = null; };
 
 
+// Place prise en bas par le panneau (aucune quand il est dans la colonne).
+const panelRoom = () => (props.docked ? 50 : (card.value?.offsetHeight || 0) + 48);
+
 // Centrer un lieu dans la partie visible de la carte (au-dessus du panneau).
 function flyToVisible(latlng, zoom) {
-  const below = (card.value?.offsetHeight || 0) + 24;
+  const below = panelRoom();
   const target = props.map.unproject(props.map.project(latlng, zoom).add([0, below / 2]), zoom);
   props.map.flyTo(target, zoom, { duration: 0.8 });
 }
@@ -789,14 +796,14 @@ async function draw({ refit = true, animate = refit } = {}) {
   if (refit) {
     const pts0 = list.filter(placed).map((p) => [p.latitude, p.longitude]);
     props.map.invalidateSize();
-    const below0 = (card.value?.offsetHeight || 0) + 24;
+    const below0 = panelRoom();
     // Recadrage : le zoom qu'il déclenche ne doit pas relancer un dessin
     // (il effacerait celui-ci et son animation).
     fitting = true;
     // Téléphone : le cœur de l'ascendance (les 5 % les plus excentrés de
     // chaque côté écartés du cadrage, toujours visibles en dézoomant).
     const frame = narrow && pts0.length >= 20 ? coreBox(pts0, 0.05) : pts0;
-    if (pts0.length) props.map.fitBounds(L.latLngBounds(frame), { maxZoom: 10, paddingTopLeft: [24, 72], paddingBottomRight: [24, below0], animate: false });
+    if (pts0.length) props.map.fitBounds(L.latLngBounds(frame), { maxZoom: 10, paddingTopLeft: [40, props.docked ? 50 : 96], paddingBottomRight: [props.docked ? 110 : 40, below0], animate: false });
     fitting = false;
   }
   computeOffsets(list);
@@ -858,6 +865,7 @@ async function draw({ refit = true, animate = refit } = {}) {
     if (!places.has(k)) places.set(k, []);
     places.get(k).push(p);
   }
+  const badges = badgeStyles([...places.values()].filter((g) => g.length > 1));
   for (const group of places.values()) {
     group.sort((a, b) => a.generation - b.generation);
     const first = group[0];
@@ -868,7 +876,9 @@ async function draw({ refit = true, animate = refit } = {}) {
       ? L.marker(pos(first), {
           icon: L.divIcon({
             className: `ml-origins-g${Math.min(first.generation, 30)}`,
-            html: `<div style="display:flex;align-items:center;gap:4px;padding:2px 8px 2px 3px;border-radius:999px;background:#fff;border:2px solid ${color};box-shadow:0 2px 6px rgba(0,0,0,.25);font:600 12px/1.2 system-ui,sans-serif;color:#1f2937;white-space:nowrap"><span style="display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:999px;background:${color};color:#fff;font-size:11px">${group.length}</span>${escapeHtml(shortPlace(first.birth_place))}</div>`,
+            html: badges.get(group) === 'dot'
+              ? `<div style="display:grid;place-items:center;width:26px;height:26px;border-radius:999px;background:${color};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);font:700 11px/1 system-ui,sans-serif;color:#fff">${group.length}</div>`
+              : `<div style="display:flex;align-items:center;gap:4px;padding:2px 8px 2px 3px;border-radius:999px;background:#fff;border:2px solid ${color};box-shadow:0 2px 6px rgba(0,0,0,.25);font:600 12px/1.2 system-ui,sans-serif;color:#1f2937;white-space:nowrap"><span style="display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:999px;background:${color};color:#fff;font-size:11px">${group.length}</span>${escapeHtml(shortPlace(first.birth_place))}</div>`,
             iconSize: null,
             iconAnchor: [14, 14],
           }),
@@ -917,6 +927,23 @@ async function draw({ refit = true, animate = refit } = {}) {
 
 }
 
+
+// Lieux regroupés : le nom de la ville quand il tient sans rien recouvrir (les
+// plus peuplés d'abord), sinon le nombre seul ; le nom reste au survol et
+// revient en zoomant.
+function badgeStyles(groups) {
+  const styles = new Map();
+  const taken = [];
+  const hits = (r) => taken.some((t) => r[0] < t[2] && t[0] < r[2] && r[1] < t[3] && t[1] < r[3]);
+  for (const g of [...groups].sort((a, b) => b.length - a.length)) {
+    const pt = props.map.latLngToContainerPoint(pos(g[0]));
+    const full = [pt.x - 16, pt.y - 16, pt.x + 26 + shortPlace(g[0].birth_place).length * 7.2, pt.y + 16];
+    const named = !hits(full);
+    styles.set(g, named ? 'named' : 'dot');
+    taken.push(named ? full : [pt.x - 15, pt.y - 15, pt.x + 15, pt.y + 15]);
+  }
+  return styles;
+}
 
 // Chevron au milieu d'un fil (points de l'enfant vers le parent), pointé
 // vers l'enfant ; rien pour un fil trop court à l'écran.

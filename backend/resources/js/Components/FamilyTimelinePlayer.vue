@@ -138,16 +138,6 @@
               :aria-label="$t('Vitesse de lecture : :speed', { speed: speedLabel })"
               @click="cycleSpeed"
             >{{ speedLabel }}</button>
-            <button
-              type="button"
-              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-surface-500 transition hover:bg-surface-100 hover:text-surface-800"
-              :aria-label="$t('Quitter « Dans le temps »')"
-              @click="emit('close')"
-            >
-              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
           </div>
           <p v-if="pending" class="mt-1 text-[11px] leading-snug text-surface-500">{{ pendingLabel }}</p>
         </div>
@@ -364,8 +354,8 @@ async function start(tracks) {
   if (bounds) {
     const bottom = (dock.value?.offsetHeight ?? 0) + 24;
     map.fitBounds(bounds, simple
-      ? { paddingTopLeft: [16, 56], paddingBottomRight: [16, bottom], maxZoom: 7 }
-      : { paddingTopLeft: [40, 64], paddingBottomRight: [40, bottom], maxZoom: 9 });
+      ? { paddingTopLeft: [16, 92], paddingBottomRight: [16, bottom], maxZoom: 7 }
+      : { paddingTopLeft: [40, 92], paddingBottomRight: [40, bottom], maxZoom: 9 });
   }
 
   // Lecture d'office depuis la première année (sauf mouvements réduits :

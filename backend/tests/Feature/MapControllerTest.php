@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Media;
 use App\Models\User;
-use App\Models\Tag;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -55,12 +54,10 @@ class MapControllerTest extends TestCase
         $this->user->forceFill(['current_household_id' => $band->id])->save();
         $json = $this->actingAs($this->user->fresh())->getJson('/map/media')->assertOk()->json();
         $this->assertSame([$bandAlbum->id], array_column($json['albums'], 'id'), 'bande : ses albums seulement');
-        $this->assertSame([], $json['media'], 'plus de photos seules sur la carte');
 
         $this->user->forceFill(['current_household_id' => $family->id])->save();
         $json = $this->actingAs($this->user->fresh())->getJson('/map/media')->assertOk()->json();
         $this->assertSame([$familyAlbum->id], array_column($json['albums'], 'id'), 'famille : pas les albums de la bande');
-        $this->assertSame([], $json['media']);
     }
 
     /** Les photos seules ne sont plus sur la carte : seulement les albums géolocalisés. */
@@ -76,45 +73,9 @@ class MapControllerTest extends TestCase
         $sansLieu->media()->attach(Media::factory()->create(['user_id' => $this->user->id])->id, ['order' => 0]);
 
         $this->actingAs($this->user)->getJson('/map/media')->assertOk()
-            ->assertJsonCount(0, 'media')
             ->assertJsonPath('albums.0.id', $album->id)
-            ->assertJsonCount(1, 'albums');
-    }
-
-    /** Filtre par type : les albums qui ont une photo (ou vidéo) géolocalisée de ce type. */
-    public function test_filtre_par_type_sur_les_albums(): void
-    {
-        $photos = \App\Models\Album::factory()->create(['user_id' => $this->user->id]);
-        $p = Media::factory()->photo()->create(['user_id' => $this->user->id]);
-        $p->metadata()->create(['latitude' => 48.8566, 'longitude' => 2.3522]);
-        $photos->media()->attach($p->id, ['order' => 0]);
-        $videos = \App\Models\Album::factory()->create(['user_id' => $this->user->id]);
-        $v = Media::factory()->video()->create(['user_id' => $this->user->id]);
-        $v->metadata()->create(['latitude' => 45.764, 'longitude' => 4.8357]);
-        $videos->media()->attach($v->id, ['order' => 0]);
-
-        $this->actingAs($this->user)->getJson('/map/media?type=video')->assertOk()
-            ->assertJsonCount(1, 'albums')->assertJsonPath('albums.0.id', $videos->id);
-    }
-
-    /** Filtre par tag et recherche par nom d'album. */
-    public function test_filtre_par_tag_et_recherche_sur_les_albums(): void
-    {
-        $tag = Tag::factory()->create(['name' => 'Vacation']);
-        $plage = \App\Models\Album::factory()->create(['user_id' => $this->user->id, 'name' => 'Été à Biarritz']);
-        $m1 = Media::factory()->create(['user_id' => $this->user->id]);
-        $m1->metadata()->create(['latitude' => 43.48, 'longitude' => -1.56]);
-        $m1->tags()->attach($tag->id);
-        $plage->media()->attach($m1->id, ['order' => 0]);
-        $ville = \App\Models\Album::factory()->create(['user_id' => $this->user->id, 'name' => 'Lyon']);
-        $m2 = Media::factory()->create(['user_id' => $this->user->id]);
-        $m2->metadata()->create(['latitude' => 45.764, 'longitude' => 4.8357]);
-        $ville->media()->attach($m2->id, ['order' => 0]);
-
-        $this->actingAs($this->user)->getJson("/map/media?tags[]={$tag->id}")->assertOk()
-            ->assertJsonCount(1, 'albums')->assertJsonPath('albums.0.id', $plage->id);
-        $this->actingAs($this->user)->getJson('/map/media?search=ete')->assertOk()
-            ->assertJsonCount(1, 'albums')->assertJsonPath('albums.0.id', $plage->id);
+            ->assertJsonCount(1, 'albums')
+            ->assertJsonCount(1, 'unplaced')->assertJsonPath('unplaced.0.id', $sansLieu->id);
     }
 
     /**
@@ -135,7 +96,6 @@ class MapControllerTest extends TestCase
         $response = $this->actingAs($this->user)->getJson('/map/media');
 
         $response->assertStatus(200)
-            ->assertJsonCount(0, 'media')   // pas de marqueur média individuel
             ->assertJsonCount(1, 'albums');
 
         $albumMarker = $response->json('albums')[0];
@@ -266,20 +226,37 @@ class MapControllerTest extends TestCase
             ->assertJsonValidationErrors(['longitude']);
     }
 
-    /** « Rechercher à proximité » : les albums dont une photo a été prise près du lieu. */
-    public function test_albums_a_proximite(): void
+    /** Le lieu d'un album est celui où il a le plus de photos, pas celui de la dernière. */
+    public function test_lieu_principal_et_dates_d_un_album(): void
     {
-        $paris = \App\Models\Album::factory()->create(['user_id' => $this->user->id]);
-        $m1 = Media::factory()->create(['user_id' => $this->user->id]);
-        $m1->metadata()->create(['latitude' => 48.8606, 'longitude' => 2.3376]);
-        $paris->media()->attach($m1->id, ['order' => 0]);
-        $lyon = \App\Models\Album::factory()->create(['user_id' => $this->user->id]);
-        $m2 = Media::factory()->create(['user_id' => $this->user->id]);
-        $m2->metadata()->create(['latitude' => 45.764, 'longitude' => 4.8357]);
-        $lyon->media()->attach($m2->id, ['order' => 0]);
+        $album = \App\Models\Album::factory()->create(['user_id' => $this->user->id]);
+        foreach ([['2011-08-01', 49.12, 6.17], ['2011-08-02', 49.12, 6.17], ['2011-08-20', 43.70, 7.26]] as $i => [$date, $lat, $lng]) {
+            $m = Media::factory()->photo()->create(['user_id' => $this->user->id, 'taken_at' => $date]);
+            $m->metadata()->create(['latitude' => $lat, 'longitude' => $lng]);
+            $album->media()->attach($m->id, ['order' => $i]);
+        }
+        \Illuminate\Support\Facades\Queue::fake();
 
-        $this->actingAs($this->user)->getJson('/map/nearby?latitude=48.8566&longitude=2.3522&radius=5')->assertOk()
-            ->assertJsonCount(1, 'albums')->assertJsonPath('albums.0.id', $paris->id);
+        $json = $this->actingAs($this->user)->getJson('/map/media')->assertOk()->json('albums.0');
+        $this->assertEqualsWithDelta(49.12, $json['latitude'], 0.01);
+        $this->assertSame('2011-08-01', $json['first_at']);
+        $this->assertSame('2011-08-20', $json['last_at']);
+        $this->assertSame(3, $json['media_count']);
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\ResolvePlaceNames::class);
+    }
+
+    /** Un album partagé sans lieu n'est proposé « à placer » qu'à qui peut le placer. */
+    public function test_albums_a_placer_seulement_pour_qui_peut_les_placer(): void
+    {
+        $family = \App\Models\Household::factory()->create(['created_by' => $this->user->id, 'kind' => 'family']);
+        $member = User::factory()->create();
+        $family->members()->attach([$this->user->id, $member->id]);
+        $album = \App\Models\Album::factory()->create(['user_id' => $this->user->id]);
+        $album->media()->attach(Media::factory()->create(['user_id' => $this->user->id])->id, ['order' => 0]);
+        $album->households()->attach($family->id, ['granted_by' => $this->user->id]);
+
+        $this->actingAs($this->user->fresh())->getJson('/map/media')->assertOk()->assertJsonCount(1, 'unplaced');
+        $this->actingAs($member->fresh())->getJson('/map/media')->assertOk()->assertJsonCount(0, 'unplaced')->assertJsonCount(0, 'albums');
     }
 
     /**

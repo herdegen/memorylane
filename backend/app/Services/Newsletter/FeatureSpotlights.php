@@ -72,7 +72,7 @@ class FeatureSpotlights
             ],
             'carte' => [
                 'title' => __('Tes souvenirs sur la carte'),
-                'text' => __('Toutes les photos géolocalisées, sur une carte : survole un endroit pour voir tout ce qui s’y est passé, d’une génération à l’autre.'),
+                'text' => __('Les albums de la famille posés sur une carte : touche un endroit pour voir tout ce qui s’y est passé, d’une génération à l’autre.'),
                 'url' => '/map',
                 'cta' => __('Ouvrir la carte'),
             ],
@@ -166,7 +166,7 @@ class FeatureSpotlights
             ],
             'carte' => [
                 'title' => __('Tes souvenirs sur la carte'),
-                'text' => __('Voyages, week-ends, soirées : les photos géolocalisées du cercle sur une carte. Survole un endroit pour revoir tout ce qui s’y est passé.'),
+                'text' => __('Voyages, week-ends, soirées : les albums du cercle sur une carte. Touche un endroit pour revoir tout ce qui s’y est passé.'),
                 'url' => '/map',
                 'cta' => __('Ouvrir la carte'),
             ],

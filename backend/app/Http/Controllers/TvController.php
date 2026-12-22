@@ -773,46 +773,21 @@ class TvController extends Controller
     {
         $user = $request->user();
         $albums = $this->albumsInContext($user)->keyBy('id');
-        $ids = $albums->keys()->all();
-
-        $main = $ids === [] ? collect() : collect(DB::select(
-            'select album_id, lat, lng from (
-                select am.album_id, avg(mm.latitude) as lat, avg(mm.longitude) as lng,
-                       row_number() over (partition by am.album_id order by count(*) desc) as rn
-                from album_media am
-                join media m on m.id = am.media_id and m.deleted_at is null
-                join media_metadata mm on mm.media_id = m.id
-                where am.album_id in ('.implode(',', array_fill(0, count($ids), '?')).')
-                  and mm.latitude is not null and mm.longitude is not null
-                group by am.album_id, round(mm.latitude::numeric, 1), round(mm.longitude::numeric, 1)
-            ) t where rn = 1',
-            $ids
-        ));
-
-        $geocoder = app(\App\Services\GeocodeService::class);
-        $missing = [];
-        $places = $main->map(function ($row) use ($albums, $geocoder, &$missing) {
-            $album = $albums[$row->album_id];
-            $lat = (float) $row->lat;
-            $lng = (float) $row->lng;
-            $name = $geocoder->cachedPlaceName($lat, $lng);
-            if (! $name && ! $geocoder->isPlaceNameResolved($lat, $lng)) {
-                $missing[] = [round($lat, 4), round($lng, 4)];
-            }
+        $places = app(\App\Services\AlbumPlaces::class)->main($albums->keys()->all())->map(function ($place, $id) use ($albums) {
+            $album = $albums[$id];
             $card = $this->albumCard($album);
 
             return [
                 'id' => $album->id,
                 'name' => $album->name,
-                'place' => $name,
+                'place' => $place['place'],
                 'meta' => $card['meta'],
-                'lat' => $lat,
-                'lng' => $lng,
+                'lat' => $place['lat'],
+                'lng' => $place['lng'],
                 'previews' => $card['previews'],
                 'sort' => $album->last_at ?? '0000',
             ];
         })->sortByDesc('sort')->map(fn ($p) => array_diff_key($p, ['sort' => true]))->values();
-        \App\Jobs\ResolvePlaceNames::dispatchOnce($missing);
 
         return Inertia::render('Tv/Map', [
             ...$this->frame($request, 'map'),

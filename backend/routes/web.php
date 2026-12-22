@@ -325,7 +325,6 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::post('/media/{media}/geolocation', [MapController::class, 'updateGeolocation'])->name('updateGeolocation');
         Route::delete('/media/{media}/geolocation', [MapController::class, 'removeGeolocation'])->name('removeGeolocation');
         Route::get('/search', [MapController::class, 'searchLocation'])->name('searchLocation');
-        Route::get('/nearby', [MapController::class, 'getNearbyMedia'])->name('nearby');
         Route::get('/heatmap', [MapController::class, 'heatmap'])->name('heatmap');
         Route::get('/heatmap/timeline', [MapController::class, 'heatmapTimeline'])->name('heatmapTimeline');
         Route::get('/origins', [MapController::class, 'origins'])->name('origins');
