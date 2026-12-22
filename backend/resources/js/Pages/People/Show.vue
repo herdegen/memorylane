@@ -7,7 +7,7 @@
       <Link
         href="/people"
         class="sm:hidden absolute top-3 left-4 z-20 inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/90 backdrop-blur text-surface-900 shadow-warm-md"
-        :aria-label="isFriends ? $t('Retour aux amis') : $t('Retour aux personnes')"
+        :aria-label="isFriends ? $t('Retour aux amis') : $t('Retour aux proches')"
       >
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19l-7-7 7-7" /></svg>
       </Link>
@@ -101,8 +101,8 @@
         <Link
           href="/people"
           class="hidden sm:inline-flex items-center justify-center w-11 h-11 rounded-full bg-white border border-surface-200 text-surface-600 shadow-warm-sm hover:bg-surface-50 transition shrink-0"
-          :title="isFriends ? $t('Retour aux amis') : $t('Retour aux personnes')"
-          :aria-label="isFriends ? $t('Retour aux amis') : $t('Retour aux personnes')"
+          :title="isFriends ? $t('Retour aux amis') : $t('Retour aux proches')"
+          :aria-label="isFriends ? $t('Retour aux amis') : $t('Retour aux proches')"
         >
           <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
