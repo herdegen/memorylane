@@ -3911,6 +3911,7 @@
     "Afficher la suite (:count)": "Mostrar más (:count)",
     "Quel diaporama ?": "¿Qué presentación?",
     "Les plus belles": "Las más bonitas",
-    ":count photos dans l’ordre, environ 3 minutes": ":count fotos en orden, unos 3 minutos",
-    "environ :minutes minutes": "unos :minutes minutos"
+    "environ :minutes minutes": "unos :minutes minutos",
+    "Les favorites (★) et les meilleurs moments, environ :minutes minutes": "Las favoritas (★) y los mejores momentos, unos :minutes minutos",
+    "Les meilleurs moments dans l’ordre, environ :minutes minutes": "Los mejores momentos en orden, unos :minutes minutos"
 }

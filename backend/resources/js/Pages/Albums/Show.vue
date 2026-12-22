@@ -368,7 +368,7 @@
         <h2 class="font-display text-xl font-bold text-surface-900">{{ $t('Quel diaporama ?') }}</h2>
         <button type="button" class="w-full rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-left px-4 py-3.5 transition" @click="playSlideshow(true)">
           <span class="block text-base font-bold">{{ $t('Les plus belles') }}</span>
-          <span class="block text-sm text-white/90">{{ $t(':count photos dans l’ordre, environ 3 minutes', { count: BEST_COUNT }) }}</span>
+          <span class="block text-sm text-white/90">{{ pinnedCount ? $t('Les favorites (★) et les meilleurs moments, environ :minutes minutes', { minutes: bestMinutes }) : $t('Les meilleurs moments dans l’ordre, environ :minutes minutes', { minutes: bestMinutes }) }}</span>
         </button>
         <button type="button" class="w-full rounded-2xl border border-surface-300 bg-white hover:bg-surface-50 text-surface-900 text-left px-4 py-3.5 transition" @click="playSlideshow(false)">
           <span class="block text-base font-bold">{{ $t('Tout l’album') }}</span>
@@ -790,6 +790,8 @@ const bestOnly = ref(false);
 const bestIds = ref([]);
 const playable = computed(() => (props.album.media || []).filter((m) => m.type === 'photo' || m.type === 'video'));
 const allMinutes = computed(() => Math.max(1, Math.round(playable.value.reduce((s, m) => s + (m.type === 'video' ? Number(m.duration) || 20 : 5), 0) / 60)));
+const pinnedCount = computed(() => playable.value.filter((m) => m.type === 'photo' && isPinned(m)).length);
+const bestMinutes = computed(() => Math.round((Math.max(BEST_COUNT, pinnedCount.value) * 5) / 60));
 const startSlideshow = () => {
   const photos = playable.value.filter((m) => m.type === 'photo').length;
   if (photos > ASK_FROM) askSlideshow.value = true;

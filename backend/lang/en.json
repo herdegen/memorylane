@@ -3907,6 +3907,7 @@
     "Afficher la suite (:count)": "Show more (:count)",
     "Quel diaporama ?": "Which slideshow?",
     "Les plus belles": "The best ones",
-    ":count photos dans l’ordre, environ 3 minutes": ":count photos in order, about 3 minutes",
-    "environ :minutes minutes": "about :minutes minutes"
+    "environ :minutes minutes": "about :minutes minutes",
+    "Les favorites (★) et les meilleurs moments, environ :minutes minutes": "Favourites (★) and the best moments, about :minutes minutes",
+    "Les meilleurs moments dans l’ordre, environ :minutes minutes": "The best moments in order, about :minutes minutes"
 }
