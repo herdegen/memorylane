@@ -129,7 +129,9 @@
         <!-- ============ Fêtes & anniversaires ============ -->
         <div v-if="celebrations.length > 0" class="space-y-4">
           <h2 class="text-sm font-semibold uppercase tracking-wider text-surface-400">{{ $t('Fêtes, anniversaires & souvenirs') }}</h2>
-          <div class="flex flex-nowrap sm:flex-wrap gap-3 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 sm:overflow-visible">
+          <div class="flex flex-nowrap gap-3 overflow-x-auto [scrollbar-width:none] -mx-4 px-4 sm:-mx-1 sm:px-1 py-1"
+            :class="{ 'sm:flex-wrap': allCelebrations || celebrationsShown > LINE }"
+          >
             <Link
               v-for="(c, i) in shownCelebrations"
               :key="i"
@@ -153,7 +155,7 @@
               </div>
             </Link>
             <button
-              v-if="celebrations.length > CELEBRATIONS_SHOWN"
+              v-if="celebrations.length > celebrationsShown"
               type="button"
               class="shrink-0 min-h-11 px-4 rounded-full text-sm font-semibold text-brand-700 dark:text-brand-300 hover:bg-surface-100 whitespace-nowrap"
               :aria-expanded="allCelebrations"
@@ -356,10 +358,12 @@ const props = defineProps({
   },
 });
 
-// Peu d'événements à la fois (proches d'abord, classés par le serveur).
-const CELEBRATIONS_SHOWN = 5;
+// Une seule ligne (proches d'abord, classés par le serveur), sauf si plus de
+// proches que ça sont à fêter le même jour : aucun n'est caché.
+const LINE = 4;
+const celebrationsShown = computed(() => Math.max(LINE, props.celebrations.filter((c) => c.close && c.days_until === 0).length));
 const allCelebrations = ref(false);
-const shownCelebrations = computed(() => (allCelebrations.value ? props.celebrations : props.celebrations.slice(0, CELEBRATIONS_SHOWN)));
+const shownCelebrations = computed(() => (allCelebrations.value ? props.celebrations : props.celebrations.slice(0, celebrationsShown.value)));
 
 const formattedToday = computed(() =>
   new Date().toLocaleDateString(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })

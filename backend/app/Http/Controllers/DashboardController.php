@@ -13,6 +13,9 @@ use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
+    /** Personnes éloignées : annoncées seulement ce nombre de jours avant. */
+    private const DISTANT_WINDOW_DAYS = 3;
+
     /** Fenêtre (en jours) des fêtes & anniversaires à venir affichés. */
     private const CELEBRATIONS_WINDOW_DAYS = 15;
 
@@ -325,8 +328,12 @@ class DashboardController extends Controller
             ]);
         }
 
+        // Les autres : seulement les tout derniers jours avant la date (à 8 jours,
+        // l'anniversaire d'une cousine éloignée n'intéresse pas encore).
         return $entries
-            ->sortBy(fn ($e) => [$isClose($e['person_id']) ? 0 : 1, $e['days_until']])
+            ->map(fn ($e) => $e + ['close' => $isClose($e['person_id'])])
+            ->filter(fn ($e) => $e['close'] || $e['days_until'] <= self::DISTANT_WINDOW_DAYS)
+            ->sortBy(fn ($e) => [$e['close'] ? 0 : 1, $e['days_until']])
             ->values()->take(12);
     }
 

@@ -225,6 +225,8 @@ class DashboardOnThisDayTest extends TestCase
         $mother = Person::factory()->create(['user_id' => $this->user->id, 'name' => 'Mère Vingt', 'birth_date' => $day(97, 3), 'death_date' => $day(20, 6)]);
         $me = Person::factory()->create(['user_id' => $this->user->id, 'name' => 'Moi', 'birth_date' => $day(60, 9), 'father_id' => $father->id, 'mother_id' => $mother->id]);
         Person::factory()->create(['user_id' => $this->user->id, 'name' => 'Lointain', 'birth_date' => $day(40, 0)]);
+        // Éloigné à plus de 3 jours : pas encore annoncé.
+        Person::factory()->create(['user_id' => $this->user->id, 'name' => 'Lointain Plus Tard', 'birth_date' => $day(50, 8)]);
         $this->user->update(['person_id' => $me->id]);
 
         $props = $this->actingAs($this->user->fresh())->get('/dashboard')->viewData('page')['props']['celebrations'];

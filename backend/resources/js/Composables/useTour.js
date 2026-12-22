@@ -77,8 +77,8 @@ function welcomeSteps(page) {
       element: '[data-tour="tabbar"]',
       title: t('Tout est en bas'),
       text: circle.mode === 'friends'
-        ? t('Accueil, Souvenirs, Albums et Amis : les onglets restent sous votre pouce, sur toutes les pages.')
-        : t('Accueil, Souvenirs, Albums et Proches : les onglets restent sous votre pouce, sur toutes les pages.'),
+        ? t('Accueil, Carte, Albums et Amis : les onglets restent sous votre pouce, sur toutes les pages.')
+        : t('Accueil, Histoires, Albums et Proches : les onglets restent sous votre pouce, sur toutes les pages.'),
     }] : []),
     {
       title: toTree ? t('Et maintenant, votre famille') : t('C\'est parti !'),

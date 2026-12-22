@@ -421,8 +421,8 @@
     "Accès refusé : cette clé n'a pas les droits de lecture et d'écriture sur le bucket.": "Zugriff verweigert: Dieser Schlüssel hat keine Lese- und Schreibrechte für den Bucket.",
     "Accès révoqué.": "Zugriff widerrufen.",
     "Accueil": "Startseite",
-    "Accueil, Souvenirs, Albums et Amis : les onglets restent sous votre pouce, sur toutes les pages.": "Startseite, Erinnerungen, Alben und Freunde: Die Tabs bleiben unter deinem Daumen, auf jeder Seite.",
-    "Accueil, Souvenirs, Albums et Proches : les onglets restent sous votre pouce, sur toutes les pages.": "Startseite, Erinnerungen, Alben und Familie: Die Tabs bleiben unter deinem Daumen, auf jeder Seite.",
+    "Accueil, Carte, Albums et Amis : les onglets restent sous votre pouce, sur toutes les pages.": "Startseite, Karte, Alben und Freunde: Die Tabs bleiben unter deinem Daumen, auf jeder Seite.",
+    "Accueil, Histoires, Albums et Proches : les onglets restent sous votre pouce, sur toutes les pages.": "Startseite, Geschichten, Alben und Familie: Die Tabs bleiben unter deinem Daumen, auf jeder Seite.",
     "Acte de naissance, livret de famille, lien…": "Geburtsurkunde, Familienstammbuch, Link …",
     "Actions": "Aktionen",
     "Actions de masse": "Massenaktionen",
@@ -3864,6 +3864,5 @@
     "Aurait :count ans aujourd'hui": "Wäre heute :count geworden",
     "Aurait :count ans demain": "Wäre morgen :count geworden",
     "Aurait :age ans dans :count jour|Aurait :age ans dans :count jours": "Würde in :count Tag :age|Würde in :count Tagen :age",
-    "Souvenirs": "Erinnerungen",
     "Un prénom, un nom, un nom de naissance…": "Vorname, Nachname oder Geburtsname …"
 }

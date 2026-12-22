@@ -39,7 +39,6 @@
             <div class="hidden ml-5 xl:flex space-x-1">
               <NavLink href="/dashboard" :active="isActive('home')">{{ $t('Accueil') }}</NavLink>
               <NavLink href="/albums" :active="$page.component.startsWith('Albums/')">{{ $t('Albums') }}</NavLink>
-              <NavLink href="/recaps" :active="$page.component.startsWith('Recaps/')">{{ $t('Récaps') }}</NavLink>
               <NavLink v-if="!isFriends" href="/stories" :active="$page.component.startsWith('Stories/')">{{ $t('Histoires') }}</NavLink>
               <NavLink href="/people" :active="$page.component.startsWith('People/')">{{ peopleLabel }}</NavLink>
               <NavLink v-if="isFriends" href="/network" :active="$page.component.startsWith('Network/')">{{ $t('Réseau') }}</NavLink>
@@ -51,7 +50,8 @@
                  histoires sont dans les segments sous la barre. -->
             <div v-if="user" class="hidden sm:flex xl:hidden shrink-0 ml-3 md:ml-5 space-x-2 md:space-x-4">
               <NavLink href="/dashboard" :active="isActive('home')">{{ $t('Accueil') }}</NavLink>
-              <NavLink href="/recaps" :active="isActive('memories')">{{ $t('Souvenirs') }}</NavLink>
+              <NavLink v-if="isFriends" href="/map" :active="isActive('map')">{{ $t('Carte') }}</NavLink>
+              <NavLink v-else href="/stories" :active="isActive('stories')">{{ $t('Histoires') }}</NavLink>
               <NavLink href="/albums" :active="isActive('albums')">{{ $t('Albums') }}</NavLink>
               <NavLink href="/people" :active="isActive('people')">{{ peopleLabel }}</NavLink>
             </div>

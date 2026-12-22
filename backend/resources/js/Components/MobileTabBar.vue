@@ -1,5 +1,5 @@
 <template>
-  <!-- Barre d'onglets (téléphone) : Accueil · Souvenirs · ⊕ · Albums · Proches.
+  <!-- Barre d'onglets (téléphone) : Accueil · Histoires · ⊕ · Albums · Proches.
        Arbre, Réseau et Carte vivent dans « Proches » (segmenté) ; en mode
        amis l'onglet s'appelle « Amis ». -->
   <nav
@@ -12,9 +12,14 @@
       <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z" /></svg>
       <span>{{ $t('Accueil') }}</span>
     </Link>
-    <Link href="/recaps" :class="tabClass('memories')" :aria-current="isActive('memories') ? 'page' : undefined">
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 108.5-8.5A9 9 0 005 6.5M3.5 3v4h4M12 7.5V12l3 2" /></svg>
-      <span>{{ $t('Souvenirs') }}</span>
+    <!-- Famille : les histoires ; amis (pas d'histoires) : la carte. -->
+    <Link v-if="isFriends" href="/map" :class="tabClass('map')" :aria-current="isActive('map') ? 'page' : undefined">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.3 7-11.5a7 7 0 10-14 0C5 14.7 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+      <span>{{ $t('Carte') }}</span>
+    </Link>
+    <Link v-else href="/stories" :class="tabClass('stories')" :aria-current="isActive('stories') ? 'page' : undefined">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.5 5 8 4.5 3.5 4.5v13c4.5 0 7 .5 8.5 2 1.5-1.5 4-2 8.5-2v-13c-4.5 0-7 .5-8.5 2zM12 6.5v13" /></svg>
+      <span>{{ $t('Histoires') }}</span>
     </Link>
     <button type="button" class="flex items-center justify-center" :aria-label="$t('Ajouter des photos')" data-tour="add" @click="$emit('add')">
       <span class="w-14 h-14 -mt-6 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-[0_10px_24px_-8px_rgba(217,119,6,.7)] dark:shadow-none">
