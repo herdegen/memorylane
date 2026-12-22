@@ -131,7 +131,7 @@
           <h2 class="text-sm font-semibold uppercase tracking-wider text-surface-400">{{ $t('Fêtes, anniversaires & souvenirs') }}</h2>
           <div class="flex flex-nowrap sm:flex-wrap gap-3 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 sm:overflow-visible">
             <Link
-              v-for="(c, i) in celebrations"
+              v-for="(c, i) in shownCelebrations"
               :key="i"
               :href="`/people/${c.person_id}`"
               class="flex items-center gap-3 py-2.5 pl-3 pr-5 bg-white rounded-full shadow-warm-sm transition hover:shadow-warm-md shrink-0 whitespace-nowrap"
@@ -152,6 +152,13 @@
                 <div class="text-xs text-surface-500">{{ c.sub }}</div>
               </div>
             </Link>
+            <button
+              v-if="celebrations.length > CELEBRATIONS_SHOWN"
+              type="button"
+              class="shrink-0 min-h-11 px-4 rounded-full text-sm font-semibold text-brand-700 dark:text-brand-300 hover:bg-surface-100 whitespace-nowrap"
+              :aria-expanded="allCelebrations"
+              @click="allCelebrations = !allCelebrations"
+            >{{ allCelebrations ? $t('Réduire') : $t('Voir plus') }}</button>
           </div>
         </div>
 
@@ -348,6 +355,11 @@ const props = defineProps({
     default: () => [],
   },
 });
+
+// Peu d'événements à la fois (proches d'abord, classés par le serveur).
+const CELEBRATIONS_SHOWN = 5;
+const allCelebrations = ref(false);
+const shownCelebrations = computed(() => (allCelebrations.value ? props.celebrations : props.celebrations.slice(0, CELEBRATIONS_SHOWN)));
 
 const formattedToday = computed(() =>
   new Date().toLocaleDateString(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })

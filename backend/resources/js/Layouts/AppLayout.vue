@@ -38,8 +38,8 @@
                  tiennent pas (carte, recherche et compte sortaient de l'écran). -->
             <div class="hidden ml-5 xl:flex space-x-1">
               <NavLink href="/dashboard" :active="isActive('home')">{{ $t('Accueil') }}</NavLink>
-              <NavLink href="/media" :active="isActive('photos') && $page.component !== 'Media/Upload'">{{ $t('Mes photos') }}</NavLink>
               <NavLink href="/albums" :active="$page.component.startsWith('Albums/')">{{ $t('Albums') }}</NavLink>
+              <NavLink href="/recaps" :active="$page.component.startsWith('Recaps/')">{{ $t('Récaps') }}</NavLink>
               <NavLink v-if="!isFriends" href="/stories" :active="$page.component.startsWith('Stories/')">{{ $t('Histoires') }}</NavLink>
               <NavLink href="/people" :active="$page.component.startsWith('People/')">{{ peopleLabel }}</NavLink>
               <NavLink v-if="isFriends" href="/network" :active="$page.component.startsWith('Network/')">{{ $t('Réseau') }}</NavLink>
@@ -51,7 +51,7 @@
                  histoires sont dans les segments sous la barre. -->
             <div v-if="user" class="hidden sm:flex xl:hidden shrink-0 ml-3 md:ml-5 space-x-2 md:space-x-4">
               <NavLink href="/dashboard" :active="isActive('home')">{{ $t('Accueil') }}</NavLink>
-              <NavLink href="/media" :active="isActive('photos')">{{ $t('Photos') }}</NavLink>
+              <NavLink href="/recaps" :active="isActive('memories')">{{ $t('Souvenirs') }}</NavLink>
               <NavLink href="/albums" :active="isActive('albums')">{{ $t('Albums') }}</NavLink>
               <NavLink href="/people" :active="isActive('people')">{{ peopleLabel }}</NavLink>
             </div>
@@ -108,13 +108,13 @@
                     <p class="text-sm font-semibold text-surface-900 truncate">{{ user.email }}</p>
                   </div>
                   <Link v-if="user.person_id" :href="`/people/${user.person_id}`" class="dropdown-item" @click="showDropdown = false">{{ $t('Ma fiche') }}</Link>
+                  <Link href="/media" class="dropdown-item" @click="showDropdown = false">{{ $t('Mes photos') }}</Link>
                   <Link href="/profile" class="dropdown-item" @click="showDropdown = false">{{ $t('Mon profil') }}</Link>
                   <Link href="/households" class="dropdown-item" @click="showDropdown = false">{{ $t('Cercles') }}</Link>
                   <Link v-if="sharedVisible" href="/shared-people" class="dropdown-item flex items-center" @click="showDropdown = false">
                     {{ $t('Fiches communes') }}
                     <span v-if="sharedBadge" class="ml-auto inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-brand-600 text-white text-[11px] font-bold">{{ sharedBadge }}</span>
                   </Link>
-                  <Link href="/recaps" class="dropdown-item" @click="showDropdown = false">{{ $t('Récaps') }}</Link>
                   <Link href="/tags" class="dropdown-item" @click="showDropdown = false">{{ $t('Tags') }}</Link>
                   <Link href="/guide" class="dropdown-item" @click="showDropdown = false">{{ $t("Guide d'utilisation") }}</Link>
                   <Link href="/tv" class="dropdown-item" @click="showDropdown = false">{{ $t('Relier une télévision') }}</Link>

@@ -1,7 +1,7 @@
 <template>
   <Head :title="$t('Histoires')" />
   <AppLayout>
-    <AlbumSegments />
+    <MemorySegments />
     <div class="max-w-6xl mx-auto py-4 sm:py-9 px-4 sm:px-8 flex flex-col gap-6">
       <!-- En-tête -->
       <div class="flex items-end justify-between gap-4">
@@ -158,7 +158,7 @@
 import { computed, ref, h } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
-import AlbumSegments from '@/Components/AlbumSegments.vue';
+import MemorySegments from '@/Components/MemorySegments.vue';
 import { storyKindLabel as kindLabel } from '@/utils/stories';
 import { t, tc } from '@/i18n';
 

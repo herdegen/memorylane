@@ -1,6 +1,6 @@
 <template>
-  <!-- Téléphone et tablette (< 1280 px) : segmenté en tête de l'onglet « Albums » — Albums · Histoires
-       (les histoires partent souvent d'un album). Pas d'histoires en mode amis. -->
+  <!-- Téléphone et tablette (< 1280 px) : segmenté en tête de l'onglet « Souvenirs » — Récaps · Histoires.
+       Pas d'histoires en mode amis : un seul contenu, pas de segments. -->
   <div v-if="!isFriends" class="xl:hidden h-13 px-4 py-2 bg-page">
     <div class="grid grid-cols-2 h-9 p-0.5 rounded-full bg-surface-200/80 sm:max-w-md sm:mx-auto" role="tablist">
       <Link
@@ -28,7 +28,7 @@ const page = usePage();
 const { isFriends } = useCircle();
 
 const segments = computed(() => [
-  { href: '/albums', label: t('Albums'), active: page.component.startsWith('Albums/') },
+  { href: '/recaps', label: t('Récaps'), active: page.component.startsWith('Recaps/') },
   { href: '/stories', label: t('Histoires'), active: page.component.startsWith('Stories/') },
 ]);
 </script>

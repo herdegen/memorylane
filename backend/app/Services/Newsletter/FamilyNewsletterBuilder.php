@@ -346,7 +346,7 @@ class FamilyNewsletterBuilder
             if ($wanted === []) {
                 continue;
             }
-            foreach ($circle()->whereNull('death_date')->get() as $p) {
+            foreach (CelebrationService::presumedLiving($circle())->get() as $p) {
                 $first = strtok((string) ($p->first_name ?: $p->name), ' ');
                 if ($first && in_array(NameDayService::normalize($first), $wanted, true)) {
                     $items[] = ['kind' => 'nameday', 'days' => $d, 'name' => $this->shortName($p),

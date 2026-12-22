@@ -32,6 +32,14 @@
           </button>
         </div>
 
+        <!-- Recherche : un arbre peut compter des milliers de fiches -->
+        <label v-if="people.length > 12" class="flex items-center gap-2.5 h-11 px-4 mb-3 sm:mb-4 sm:max-w-md rounded-full bg-white border border-surface-300 text-surface-500 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M21 21l-5-5m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+          <span class="sr-only">{{ $t('Chercher une personne') }}</span>
+          <input v-model="query" type="search" :placeholder="$t('Un prénom, un nom, un nom de naissance…')" class="w-full border-0 bg-transparent p-0 text-base sm:text-sm text-surface-900 outline-none focus:outline-none focus:ring-0" />
+        </label>
+        <p v-if="query.trim() && !sortedPeople.length" class="py-8 text-center text-surface-600">{{ $t('Aucun résultat pour « :query »', { query: query.trim() }) }}</p>
+
         <!-- Tri (téléphone : puces sur une ligne qui défile + sens) -->
         <div v-if="people.length > 0" class="flex flex-nowrap sm:flex-wrap items-center gap-2 sm:gap-3 mb-3 sm:mb-6 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 sm:overflow-visible [&>*]:shrink-0">
           <label class="text-sm font-medium text-surface-600 hidden sm:block">{{ $t('Trier par') }}</label>
@@ -70,7 +78,7 @@
         <!-- Téléphone : liste de lignes (avatar, nom, parenté · photos) -->
         <div v-if="people.length > 0" class="sm:hidden -mx-4 bg-white border-y border-surface-200 divide-y divide-surface-100">
           <button
-            v-for="person in sortedPeople"
+            v-for="person in shownPeople"
             :key="person.id"
             type="button"
             class="w-full flex items-center gap-3 px-4 h-[68px] text-left active:bg-surface-50"
@@ -91,7 +99,7 @@
           class="hidden sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
         >
           <div
-            v-for="person in sortedPeople"
+            v-for="person in shownPeople"
             :key="person.id"
             class="bg-white rounded-card border border-surface-200 shadow-warm-sm overflow-hidden cursor-pointer hover:shadow-warm-md hover:border-brand-200 hover:scale-[1.01] transition-all duration-200"
             @click="goToPerson(person)"
@@ -154,6 +162,11 @@
           </button>
         </div>
 
+        <!-- Suite chargée en approchant du bas de la liste -->
+        <div v-if="shownPeople.length < sortedPeople.length" ref="more" class="py-6 text-center">
+          <button type="button" class="btn-secondary" @click="shown += PAGE">{{ $t('Voir plus') }}</button>
+        </div>
+
         <!-- Create Modal -->
         <PersonFormModal
           v-if="showCreateModal"
@@ -166,7 +179,8 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import { searchPeople } from '@/utils/personSearch';
 import { Head, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PersonFormModal from '@/Components/PersonFormModal.vue';
@@ -221,7 +235,10 @@ const toggleDir = () => {
   sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc';
 };
 
+const query = ref('');
 const sortedPeople = computed(() => {
+  // Recherche : le meilleur résultat d'abord, quel que soit le tri choisi.
+  if (query.value.trim()) return searchPeople(query.value, props.people);
   const list = [...props.people];
   const dir = sortDir.value === 'desc' ? -1 : 1;
 
@@ -250,6 +267,22 @@ const sortedPeople = computed(() => {
 
   return list.sort((a, b) => primary(a, b) || byName(a, b));
 });
+
+// Affichage progressif : 1 000 fiches d'un coup faisaient 90 écrans à dessiner.
+const PAGE = 60;
+const shown = ref(PAGE);
+const shownPeople = computed(() => sortedPeople.value.slice(0, shown.value));
+const more = ref(null);
+let observer = null;
+onMounted(() => {
+  if (!window.IntersectionObserver) return;
+  observer = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) shown.value += PAGE; }, { rootMargin: '800px' });
+  watch(more, (el) => { observer.disconnect(); if (el) observer.observe(el); }, { immediate: true, flush: 'post' });
+  // Encore visible après un ajout (grand écran) : on observe de nouveau.
+  watch(shown, () => { if (more.value) { observer.unobserve(more.value); observer.observe(more.value); } }, { flush: 'post' });
+});
+onBeforeUnmount(() => observer?.disconnect());
+watch([query, sortBy, sortDir], () => { shown.value = PAGE; });
 
 // Sous-titre d'une ligne (téléphone) : « Moi » / parenté, années, photos.
 const capitalize = (t) => t.charAt(0).toUpperCase() + t.slice(1);

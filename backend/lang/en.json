@@ -421,8 +421,8 @@
     "Accès refusé : cette clé n'a pas les droits de lecture et d'écriture sur le bucket.": "Access denied: this key cannot read and write in the bucket.",
     "Accès révoqué.": "Access revoked.",
     "Accueil": "Home",
-    "Accueil, Photos, Albums et Amis : les onglets restent sous votre pouce, sur toutes les pages.": "Home, Photos, Albums and Friends: the tabs stay under your thumb, on every page.",
-    "Accueil, Photos, Albums et Proches : les onglets restent sous votre pouce, sur toutes les pages.": "Home, Photos, Albums and Family: the tabs stay under your thumb, on every page.",
+    "Accueil, Souvenirs, Albums et Amis : les onglets restent sous votre pouce, sur toutes les pages.": "Home, Memories, Albums and Friends: the tabs stay under your thumb, on every page.",
+    "Accueil, Souvenirs, Albums et Proches : les onglets restent sous votre pouce, sur toutes les pages.": "Home, Memories, Albums and Family: the tabs stay under your thumb, on every page.",
     "Acte de naissance, livret de famille, lien…": "Birth certificate, family record book, link…",
     "Actions": "Actions",
     "Actions de masse": "Bulk actions",
@@ -3856,5 +3856,10 @@
     "Tous au même endroit : choisissez un album.": "All in the same spot: pick an album.",
     "Fermer et revenir à « Remonter le fil »": "Close and go back to “Follow the thread”",
     "Ouvrir l’arbre (:count)": "Open the tree (:count)",
-    "Nom de naissance : :name": "Birth name: :name"
+    "Nom de naissance : :name": "Birth name: :name",
+    "Aurait :count ans aujourd'hui": "Would be :count today",
+    "Aurait :count ans demain": "Would be :count tomorrow",
+    "Aurait :age ans dans :count jour|Aurait :age ans dans :count jours": "Would be :age in :count day|Would be :age in :count days",
+    "Souvenirs": "Memories",
+    "Un prénom, un nom, un nom de naissance…": "A first name, last name or birth name…"
 }

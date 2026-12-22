@@ -112,7 +112,7 @@ class MemorialTest extends TestCase
     {
         $mother = Person::factory()->create([
             'user_id' => $this->user->id, 'name' => 'Maman',
-            'birth_date' => null, 'death_date' => $this->diedYearsAgo(3, 2),
+            'birth_date' => null, 'death_date' => $this->diedYearsAgo(10, 2),
         ]);
         $this->me->update(['mother_id' => $mother->id]);
 
@@ -120,6 +120,6 @@ class MemorialTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->where('celebrations.0.kind', 'memorial')
                 ->where('celebrations.0.title', 'Maman')
-                ->where('celebrations.0.sub', 'En mémoire · 3 ans dans 2 jours'));
+                ->where('celebrations.0.sub', 'En mémoire · 10 ans dans 2 jours'));
     }
 }

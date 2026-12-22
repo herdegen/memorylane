@@ -421,8 +421,8 @@
     "Accès refusé : cette clé n'a pas les droits de lecture et d'écriture sur le bucket.": "Acceso denegado: esta clave no tiene permisos de lectura y escritura en el bucket.",
     "Accès révoqué.": "Acceso revocado.",
     "Accueil": "Inicio",
-    "Accueil, Photos, Albums et Amis : les onglets restent sous votre pouce, sur toutes les pages.": "Inicio, Fotos, Álbumes y Amigos: las pestañas quedan al alcance de tu pulgar, en todas las páginas.",
-    "Accueil, Photos, Albums et Proches : les onglets restent sous votre pouce, sur toutes les pages.": "Inicio, Fotos, Álbumes y Familia: las pestañas quedan al alcance de tu pulgar, en todas las páginas.",
+    "Accueil, Souvenirs, Albums et Amis : les onglets restent sous votre pouce, sur toutes les pages.": "Inicio, Recuerdos, Álbumes y Amigos: las pestañas quedan al alcance de tu pulgar, en todas las páginas.",
+    "Accueil, Souvenirs, Albums et Proches : les onglets restent sous votre pouce, sur toutes les pages.": "Inicio, Recuerdos, Álbumes y Familia: las pestañas quedan al alcance de tu pulgar, en todas las páginas.",
     "Acte de naissance, livret de famille, lien…": "Partida de nacimiento, libro de familia, enlace…",
     "Actions": "Acciones",
     "Actions de masse": "Acciones masivas",
@@ -3860,5 +3860,10 @@
     "Tous au même endroit : choisissez un album.": "Todos en el mismo sitio: elige un álbum.",
     "Fermer et revenir à « Remonter le fil »": "Cerrar y volver a «Seguir el hilo»",
     "Ouvrir l’arbre (:count)": "Abrir el árbol (:count)",
-    "Nom de naissance : :name": "Apellido de nacimiento: :name"
+    "Nom de naissance : :name": "Apellido de nacimiento: :name",
+    "Aurait :count ans aujourd'hui": "Cumpliría :count años hoy",
+    "Aurait :count ans demain": "Cumpliría :count años mañana",
+    "Aurait :age ans dans :count jour|Aurait :age ans dans :count jours": "Cumpliría :age años en :count día|Cumpliría :age años en :count días",
+    "Souvenirs": "Recuerdos",
+    "Un prénom, un nom, un nom de naissance…": "Un nombre, un apellido, un apellido de nacimiento…"
 }

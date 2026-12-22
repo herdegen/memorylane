@@ -159,6 +159,12 @@ class DashboardController extends Controller
     {
         $today = now()->startOfDay();
         $entries = collect();
+        $user = auth()->user();
+        $friends = $user->mode() === \App\Models\Household::KIND_FRIENDS;
+        // Les proches d'abord ; les autres n'ont que la place qui reste. Entre
+        // amis, pas de parenté : tout le monde est proche.
+        $closeIds = $friends ? null : $this->celebrations->closeCircleQuery($user)->pluck('people.id')->flip();
+        $isClose = fn ($id) => $closeIds === null || isset($closeIds[$id]);
 
         // Anniversaires de naissance (logique partagée avec le push quotidien).
         $birthdays = $this->celebrations->upcomingBirthdays(
@@ -188,8 +194,32 @@ class DashboardController extends Controller
             ]);
         }
 
-        // Anniversaires de décès : uniquement le cercle proche du visiteur
-        // (un proche disparu, pas un ancêtre lointain), ton sobre. Famille
+        // Proches disparus : leur naissance, aux dizaines seulement.
+        $births = $friends ? collect() : $this->celebrations->upcomingBirthMemorials(
+            $today,
+            self::CELEBRATIONS_WINDOW_DAYS,
+            $this->celebrations->closeCircleQuery($user),
+        );
+        $this->loadAvatars($births->pluck('person'));
+        foreach ($births as ['person' => $person, 'age' => $age, 'days_until' => $days]) {
+            $entries->push([
+                'kind' => 'memorial',
+                'emoji' => '🕯️',
+                'title' => $person->name,
+                'sub' => $this->whenLabel(
+                    $days,
+                    __('Aurait :count ans aujourd\'hui', ['count' => $age]),
+                    __('Aurait :count ans demain', ['count' => $age]),
+                    trans_choice('Aurait :age ans dans :count jour|Aurait :age ans dans :count jours', $days, ['age' => $age]),
+                ),
+                'days_until' => $days,
+                'avatar_url' => $this->avatarUrl($person),
+                'person_id' => $person->id,
+            ]);
+        }
+
+        // Anniversaires de décès (dizaines) : uniquement le cercle proche du
+        // visiteur, ton sobre. Famille
         // seulement : pas d'« en mémoire » dans l'accueil d'un cercle d'amis.
         $memorials = auth()->user()->mode() === \App\Models\Household::KIND_FRIENDS
             ? collect()
@@ -222,7 +252,11 @@ class DashboardController extends Controller
         // correspond (accents/casse ignorés).
         $names = app(\App\Services\NameDayService::class)->namesFor($today);
         if ($names !== []) {
-            $celebrated = Person::inContext(auth()->user())->whereNull('death_date')
+            // Proches présumés vivants ; entre amis, toutes les fiches du cercle
+            // (leur date de naissance est rarement connue).
+            $celebrated = ($friends
+                ? Person::inContext($user)->whereNull('death_date')
+                : CelebrationService::presumedLiving(Person::inContext($user))->whereIn('people.id', $closeIds->keys()))
                 ->get(['people.id', 'people.name', 'people.first_name', 'people.avatar_media_id'])
                 ->filter(function (Person $person) use ($names) {
                     $first = $person->first_name ?: strtok($person->name, ' ');
@@ -254,6 +288,11 @@ class DashboardController extends Controller
             ->whereNull('r.end_date')
             ->whereNull('p1.death_date')
             ->whereNull('p2.death_date')
+            // Décès jamais saisi (ancêtres) : ni conjoint de plus de 100 ans, ni
+            // noces au-delà du platine.
+            ->where('r.start_date', '>=', $today->copy()->subYears(75)->toDateString())
+            ->where(fn ($q) => $q->whereNull('p1.birth_date')->orWhere('p1.birth_date', '>=', $today->copy()->subYears(CelebrationService::MAX_PLAUSIBLE_AGE)->toDateString()))
+            ->where(fn ($q) => $q->whereNull('p2.birth_date')->orWhere('p2.birth_date', '>=', $today->copy()->subYears(CelebrationService::MAX_PLAUSIBLE_AGE)->toDateString()))
             ->get(['r.start_date', 'r.type', 'p1.id as p1_id', 'p1.name as p1_name', 'p2.name as p2_name']);
 
         foreach ($unions as $union) {
@@ -286,7 +325,9 @@ class DashboardController extends Controller
             ]);
         }
 
-        return $entries->sortBy('days_until')->values()->take(8);
+        return $entries
+            ->sortBy(fn ($e) => [$isClose($e['person_id']) ? 0 : 1, $e['days_until']])
+            ->values()->take(12);
     }
 
     /**

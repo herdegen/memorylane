@@ -1,6 +1,7 @@
 <template>
   <Head :title="$t('Récaps')" />
   <AppLayout>
+    <MemorySegments />
     <div class="py-4 sm:py-9 px-4 sm:px-8 max-w-6xl mx-auto">
       <h1 class="font-display text-[26px] sm:text-4xl font-bold text-surface-900">{{ $t('Récaps') }}</h1>
       <p class="mt-1.5 text-sm text-surface-500 max-w-2xl">
@@ -69,6 +70,7 @@
 import { ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import MemorySegments from '@/Components/MemorySegments.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import RecapPlayer from '@/Components/RecapPlayer.vue';
 import RecapStrip from '@/Components/RecapStrip.vue';

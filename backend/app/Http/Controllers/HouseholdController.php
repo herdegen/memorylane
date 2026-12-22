@@ -21,6 +21,9 @@ use Inertia\Inertia;
  */
 class HouseholdController extends Controller
 {
+    /** Photos du cercle affichées d'abord, puis ajoutées à chaque « Voir plus ». */
+    private const GALLERY_PAGE = 60;
+
     public function __construct(protected MediaService $mediaService)
     {
     }
@@ -122,10 +125,16 @@ class HouseholdController extends Controller
         // Galerie du foyer : les médias partagés par les membres, plus
         // récents d'abord. Les URLs passent par les routes protégées
         // (MediaPolicy::view couvre la branche foyer de accessibleBy).
+        // Par paquets : toute la galerie d'un coup (2 000 photos) mettait 8 s et
+        // rendait la page interminable.
+        $mediaTotal = $household->media()->count();
+        $mediaShown = min(max((int) $request->query('photos', self::GALLERY_PAGE), self::GALLERY_PAGE), 1200);
         $media = $household->media()
             ->with(['conversions', 'user:id,name'])
             ->orderByRaw('taken_at DESC NULLS LAST')
             ->orderByDesc('uploaded_at')
+            ->orderBy('media.id')
+            ->limit($mediaShown)
             ->get();
 
         $this->mediaService->hydrateSignedUrls($media);
@@ -162,6 +171,7 @@ class HouseholdController extends Controller
                         'can_cancel' => $canManage || $i->invited_by === $request->user()->id])
                 : [],
             'media' => $media,
+            'mediaTotal' => $mediaTotal,
             // Cercle d'amis : ses fiches (visibles de ses membres).
             'people' => $household->isFriends()
                 ? $household->people()->orderBy('name')->get(['people.id', 'people.name'])

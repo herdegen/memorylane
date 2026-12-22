@@ -198,16 +198,37 @@ class DashboardOnThisDayTest extends TestCase
             now()->addDay(),
         );
 
-        Person::factory()->create([
-            'user_id' => $this->user->id,
-            'name' => 'Jeremie Dupont',
-            'first_name' => 'Jeremie',
-            'last_name' => 'Dupont',
-        ]);
+        $make = fn (string $last, array $extra = []) => Person::factory()->create(['user_id' => $this->user->id, 'name' => "Jeremie $last", 'first_name' => 'Jeremie', 'last_name' => $last, 'death_date' => null] + $extra);
+        $father = $make('Proche', ['birth_date' => now()->subYears(60)->toDateString()]);
+        $grandfather = $make('Ancien', ['birth_date' => now()->subYears(130)->toDateString()]);
+        $undated = $make('Sansdate', ['birth_date' => null]);
+        $father->update(['father_id' => $grandfather->id, 'mother_id' => $undated->id]);
+        $make('Lointain', ['birth_date' => now()->subYears(40)->toDateString()]);
+        $me = Person::factory()->create(['user_id' => $this->user->id, 'first_name' => 'Moi', 'birth_date' => now()->subYears(30)->addMonths(3)->toDateString(), 'father_id' => $father->id]);
+        $this->user->update(['person_id' => $me->id]);
 
-        $response = $this->actingAs($this->user)->get('/dashboard');
+        $response = $this->actingAs($this->user->fresh())->get('/dashboard');
 
-        $celebrations = collect($response->viewData('page')['props']['celebrations']);
-        $this->assertTrue($celebrations->contains(fn ($c) => $c['kind'] === 'nameday' && $c['title'] === 'Jeremie Dupont'));
+        $names = collect($response->viewData('page')['props']['celebrations'])->where('kind', 'nameday')->pluck('title')->all();
+        // Ni l'ancêtre de 130 ans, ni la fiche sans date, ni le parent éloigné.
+        $this->assertSame(['Jeremie Proche'], $names);
+    }
+
+    /** Proches disparus : naissance et décès aux dizaines seulement ; les proches passent devant. */
+    public function test_proches_disparus_aux_dizaines_et_proches_d_abord(): void
+    {
+        $day = fn (int $years, int $in) => now()->addDays($in)->subYears($years)->toDateString();
+        if (now()->addDays(9)->year !== now()->year) {
+            $this->travelTo(now()->startOfYear()->addMonths(4));
+        }
+        $father = Person::factory()->create(['user_id' => $this->user->id, 'name' => 'Père Cent', 'birth_date' => $day(100, 4), 'death_date' => $day(13, 5)]);
+        $mother = Person::factory()->create(['user_id' => $this->user->id, 'name' => 'Mère Vingt', 'birth_date' => $day(97, 3), 'death_date' => $day(20, 6)]);
+        $me = Person::factory()->create(['user_id' => $this->user->id, 'name' => 'Moi', 'birth_date' => $day(60, 9), 'father_id' => $father->id, 'mother_id' => $mother->id]);
+        Person::factory()->create(['user_id' => $this->user->id, 'name' => 'Lointain', 'birth_date' => $day(40, 0)]);
+        $this->user->update(['person_id' => $me->id]);
+
+        $props = $this->actingAs($this->user->fresh())->get('/dashboard')->viewData('page')['props']['celebrations'];
+        $this->assertSame(['Père Cent', 'Mère Vingt', 'Moi', 'Lointain'], collect($props)->pluck('title')->all());
+        $this->assertSame('Aurait 100 ans dans 4 jours', collect($props)[0]['sub']);
     }
 }

@@ -53,6 +53,9 @@
           <Link v-if="user?.person_id" :href="`/people/${user.person_id}`" :class="ROW" @click="$emit('close')">
             <svg class="w-5 h-5 text-surface-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0116 0" /></svg>{{ $t('Ma fiche') }}<span class="ml-auto text-surface-400">›</span>
           </Link>
+          <Link href="/media" :class="ROW" @click="$emit('close')">
+            <svg class="w-5 h-5 text-surface-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M3 16l5-5 4 4 3-3 6 6" /></svg>{{ $t('Mes photos') }}<span class="ml-auto text-surface-400">›</span>
+          </Link>
           <Link href="/profile" :class="ROW" @click="$emit('close')">
             <svg class="w-5 h-5 text-surface-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z" /></svg>{{ $t('Mon profil et notifications') }}<span class="ml-auto text-surface-400">›</span>
           </Link>
@@ -63,9 +66,6 @@
             <CircleKindIcon kind="family" class="w-5 h-5 text-surface-500" />{{ $t('Fiches communes') }}
             <span v-if="sharedBadge" class="ml-auto inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-brand-600 text-white text-xs font-bold">{{ sharedBadge }}</span>
             <span v-else class="ml-auto text-surface-400">›</span>
-          </Link>
-          <Link href="/recaps" :class="ROW" @click="$emit('close')">
-            <svg class="w-5 h-5 text-surface-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M10 8.5l5 3.5-5 3.5z" /></svg>{{ $t('Récaps') }}<span class="ml-auto text-surface-400">›</span>
           </Link>
           <Link href="/tags" :class="ROW" @click="$emit('close')">
             <svg class="w-5 h-5 text-surface-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l9 9 9-9-9-9H5a2 2 0 00-2 2z" /><circle cx="8" cy="8" r="1.5" /></svg>{{ $t('Tags') }}<span class="ml-auto text-surface-400">›</span>

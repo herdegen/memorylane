@@ -17,10 +17,10 @@ use Illuminate\Support\Collection;
 class CelebrationService
 {
     /**
-     * Fiches généalogiques anciennes sans date de décès : au-delà d'un âge
-     * plausible, on ne souhaite pas l'anniversaire.
+     * Fiches généalogiques sans date de décès : au-delà de cet âge, la personne
+     * est présumée décédée (ni fête ni anniversaire souhaités).
      */
-    public const MAX_PLAUSIBLE_AGE = 105;
+    public const MAX_PLAUSIBLE_AGE = 100;
 
     /**
      * Distance de parenté maximale du cercle « proche » notifié par push
@@ -34,6 +34,9 @@ class CelebrationService
      * (des proches dont on se souvient), pas les ancêtres de la généalogie.
      */
     public const MEMORIAL_MAX_YEARS = 50;
+
+    /** Au-delà, un ancêtre plutôt qu'un proche dont on se souvient. */
+    public const BIRTH_MEMORIAL_MAX_AGE = 120;
 
     public function __construct(
         protected GenealogyService $genealogy,
@@ -71,8 +74,8 @@ class CelebrationService
 
     /**
      * Anniversaires de décès (disparitions de moins de MEMORIAL_MAX_YEARS
-     * ans) dans les $windowDays prochains jours. Le jour même du décès
-     * (0 an) n'est pas un anniversaire.
+     * ans) dans les $windowDays prochains jours, aux dizaines seulement (10,
+     * 20 ans…) : chaque année, il y en avait trop (choix 22/12/2026).
      *
      * @return Collection<int, array{person: Person, years: int, days_until: int}>
      */
@@ -96,12 +99,55 @@ class CelebrationService
                 }
                 $years = $today->copy()->addDays($days)->year - $person->death_date->year;
 
-                return $years < 1 || $years > self::MEMORIAL_MAX_YEARS
+                return $years < 1 || $years > self::MEMORIAL_MAX_YEARS || $years % 10 !== 0
                     ? null
                     : ['person' => $person, 'years' => $years, 'days_until' => $days];
             })
             ->filter()
             ->values();
+    }
+
+    /**
+     * Naissance de proches disparus, aux dizaines seulement (« aurait 100
+     * ans ») : à donner avec le cercle proche.
+     *
+     * @return Collection<int, array{person: Person, age: int, days_until: int}>
+     */
+    public function upcomingBirthMemorials(CarbonInterface $today, int $windowDays, Builder $people): Collection
+    {
+        $today = Carbon::instance($today)->startOfDay();
+
+        return $people->whereNotNull('birth_date')->whereNotNull('death_date')->get()
+            ->map(function (Person $person) use ($today, $windowDays) {
+                // Naissance connue à l'année seulement (1er janvier) : pas de faux jour.
+                if ($person->birth_date->format('m-d') === '01-01') {
+                    return null;
+                }
+                $days = self::daysUntilAnniversary($person->birth_date, $today, $windowDays);
+                if ($days === null) {
+                    return null;
+                }
+                $age = $today->copy()->addDays($days)->year - $person->birth_date->year;
+
+                return $age % 10 === 0 && $age > 0 && $age <= self::BIRTH_MEMORIAL_MAX_AGE
+                    ? ['person' => $person, 'age' => $age, 'days_until' => $days]
+                    : null;
+            })
+            ->filter()
+            ->values();
+    }
+
+    /**
+     * Personnes que l'on peut croire vivantes : pas de date de décès, et une
+     * naissance de moins de MAX_PLAUSIBLE_AGE ans ou un compte. Un arbre est
+     * plein d'ancêtres dont le décès n'a jamais été saisi.
+     */
+    public static function presumedLiving(Builder $people): Builder
+    {
+        return $people->whereNull('people.death_date')
+            ->where(fn ($q) => $q
+                ->where('people.birth_date', '>=', now()->subYears(self::MAX_PLAUSIBLE_AGE)->startOfYear())
+                ->orWhereExists(fn ($u) => $u->selectRaw('1')->from('users')->whereColumn('users.person_id', 'people.id')));
     }
 
     /** Anniversaires de décès du jour $day uniquement. */
