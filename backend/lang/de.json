@@ -3867,5 +3867,7 @@
     "Un prénom, un nom, un nom de naissance…": "Vorname, Nachname oder Geburtsname …",
     "et :count autre personne|et :count autres personnes": "und :count weitere Person|und :count weitere Personen",
     "Reprendre : :chapter": "Weiterlesen: :chapter",
-    "Une autre histoire": "Eine andere Geschichte"
+    "Une autre histoire": "Eine andere Geschichte",
+    "Voir l’autre photo|Voir les :count autres photos": "Das andere Foto ansehen|Die anderen :count Fotos ansehen",
+    "Voir l’autre album ou année|Voir les :count autres albums et années": "Das andere Album oder Jahr ansehen|Die anderen :count Alben und Jahre ansehen"
 }

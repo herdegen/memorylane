@@ -300,25 +300,26 @@
         <span class="text-sm text-surface-400">{{ $tc(':count média visible|:count médias visibles', media.length) }}</span>
       </div>
 
-      <!-- Une section par album -->
-      <div
-        v-for="album in mediaGroups.albums"
-        :key="'album-' + album.id"
-        class="pt-5"
-      >
-        <div class="flex items-baseline gap-2.5 px-4 sm:px-8 mb-3">
-          <svg class="w-4.5 h-4.5 text-brand-600 shrink-0 self-center" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h4l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2V6z" />
-          </svg>
-          <span class="text-base font-semibold text-surface-900">{{ album.name }}</span>
-          <span class="text-sm text-surface-400">{{ album.media_ids.length }}</span>
-          <Link :href="`/albums/${album.id}`" class="ml-auto text-sm font-medium text-brand-700 dark:text-brand-400 hover:underline shrink-0">
+      <!-- Une section par album, puis les photos hors album par année : deux
+           rangées de chacune, le reste sur demande (une fiche très photographiée
+           faisait 40 écrans de haut sur téléphone). -->
+      <div v-for="g in shownPhotoSections" :key="g.key" class="pt-5">
+        <div class="flex items-center gap-2.5 px-4 sm:px-8 mb-3">
+          <template v-if="g.album">
+            <svg class="w-4.5 h-4.5 text-brand-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h4l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2V6z" />
+            </svg>
+            <h3 class="min-w-0 truncate text-base font-semibold text-surface-900">{{ g.album.name }}</h3>
+          </template>
+          <h3 v-else class="text-sm font-semibold uppercase tracking-wider text-surface-500">{{ g.year ?? $t('Sans date') }}</h3>
+          <span class="text-sm text-surface-500">{{ g.ids.length }}</span>
+          <Link v-if="g.album" :href="`/albums/${g.album.id}`" class="ml-auto min-h-9 inline-flex items-center text-sm font-medium text-brand-700 dark:text-brand-400 hover:underline shrink-0">
             {{ $t("Voir l'album →") }}
           </Link>
         </div>
         <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-1 px-1">
           <MediaCard
-            v-for="id in album.media_ids"
+            v-for="id in g.shown"
             :key="id"
             :media="mediaById[id]"
             fill
@@ -326,29 +327,15 @@
             @click="goToMedia(mediaById[id])"
           />
         </div>
-        <div class="border-t border-surface-200/70 mx-4 sm:mx-8 mt-6"></div>
+        <button v-if="g.ids.length > g.shown.length" type="button" class="mx-3 sm:mx-7 mt-1 min-h-11 px-1 text-sm font-semibold text-brand-700 dark:text-brand-300 hover:underline" @click="openSections.add(g.key)">
+          {{ $tc('Voir l’autre photo|Voir les :count autres photos', g.ids.length - g.shown.length) }}
+        </button>
       </div>
 
-      <!-- Hors album, regroupé par année -->
-      <div
-        v-for="group in mediaGroups.by_year"
-        :key="'year-' + (group.year ?? 'none')"
-        class="pt-5"
-      >
-        <div class="flex items-baseline gap-2.5 px-4 sm:px-8 mb-3">
-          <span class="text-sm font-semibold uppercase tracking-wider text-surface-500">{{ group.year ?? $t('Sans date') }}</span>
-          <span class="text-sm text-surface-400">{{ group.media_ids.length }}</span>
-        </div>
-        <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-1 px-1">
-          <MediaCard
-            v-for="id in group.media_ids"
-            :key="id"
-            :media="mediaById[id]"
-            fill
-            class="aspect-square"
-            @click="goToMedia(mediaById[id])"
-          />
-        </div>
+      <div v-if="photoSections.length > shownPhotoSections.length" class="px-4 pt-8 text-center">
+        <button type="button" class="btn-secondary" @click="allSections = true">
+          {{ $tc('Voir l’autre album ou année|Voir les :count autres albums et années', photoSections.length - shownPhotoSections.length) }}
+        </button>
       </div>
     </div>
 
@@ -459,7 +446,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue';
 import ResearchQuestions from '@/Components/ResearchQuestions.vue';
 import TranslateButton from '@/Components/TranslateButton.vue';
 import { useContentTranslation } from '@/Composables/useContentTranslation';
@@ -750,6 +737,20 @@ const { open: openLightbox } = usePhotoSwipe(() => props.media, {
   watchSource: () => props.media,
   detailLink: true,
 });
+
+// Photos par album puis par année, deux rangées d'abord (3, 5 ou 8 colonnes
+// selon la largeur) ; quelques images de plus que la limite : tout montrer.
+const PREVIEW = window.innerWidth >= 1024 ? 16 : window.innerWidth >= 640 ? 10 : 6;
+const FIRST_SECTIONS = 10;
+const openSections = reactive(new Set());
+const allSections = ref(false);
+const photoSections = computed(() => [
+  ...props.mediaGroups.albums.map((a) => ({ key: `album-${a.id}`, album: a, ids: a.media_ids })),
+  ...props.mediaGroups.by_year.map((g) => ({ key: `year-${g.year ?? 'none'}`, year: g.year, ids: g.media_ids })),
+].map((g) => ({ ...g, shown: openSections.has(g.key) || g.ids.length <= PREVIEW + 3 ? g.ids : g.ids.slice(0, PREVIEW) })));
+const shownPhotoSections = computed(() => (allSections.value || photoSections.value.length <= FIRST_SECTIONS + 2
+  ? photoSections.value
+  : photoSections.value.slice(0, FIRST_SECTIONS)));
 
 const goToMedia = (media) => {
   if (!openLightbox(media)) {

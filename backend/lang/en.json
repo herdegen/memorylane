@@ -3863,5 +3863,7 @@
     "Un prénom, un nom, un nom de naissance…": "A first name, last name or birth name…",
     "et :count autre personne|et :count autres personnes": "and :count other person|and :count other people",
     "Reprendre : :chapter": "Resume: :chapter",
-    "Une autre histoire": "Another story"
+    "Une autre histoire": "Another story",
+    "Voir l’autre photo|Voir les :count autres photos": "See the other photo|See the :count other photos",
+    "Voir l’autre album ou année|Voir les :count autres albums et années": "See the other album or year|See the :count other albums and years"
 }
