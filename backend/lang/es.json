@@ -3902,5 +3902,11 @@
     "dernier envoi le :date": "último envío el :date",
     "Le dernier envoi a échoué. Retirez cet appareil puis activez-le à nouveau.": "El último envío ha fallado. Quite este dispositivo y vuelva a activarlo.",
     "Aucun téléphone dans cette liste : les notifications n’arrivent que sur cet ordinateur, quand le navigateur est ouvert. Pour les recevoir sur votre téléphone, ouvrez cette page depuis le téléphone et touchez « Activer sur cet appareil ».": "No hay ningún teléfono en esta lista: las notificaciones solo llegan al ordenador, con el navegador abierto. Para recibirlas en su teléfono, abra esta página desde el teléfono y toque «Activar en este dispositivo».",
-    "Ce que la famille refait, d’année en année. Chaque nouvelle photo y prend place toute seule.": "Lo que la familia repite, año tras año. Cada foto nueva encuentra su sitio sola."
+    "Ce que la famille refait, d’année en année. Chaque nouvelle photo y prend place toute seule.": "Lo que la familia repite, año tras año. Cada foto nueva encuentra su sitio sola.",
+    "Ranger dans un album ?": "¿Guardarlas en un álbum?",
+    "L’album sera visible par « :name », comme les photos.": "«:name» verá el álbum, igual que las fotos.",
+    "L’album restera privé, comme les photos.": "El álbum seguirá siendo privado, igual que las fotos.",
+    "Album créé, mais il est resté privé : partagez-le depuis sa page.": "Álbum creado, pero sigue siendo privado: compártalo desde su página.",
+    "Cet album est privé : « :name » verra les photos, mais pas l’album.": "Este álbum es privado: «:name» verá las fotos, pero no el álbum.",
+    "Afficher la suite (:count)": "Mostrar más (:count)"
 }

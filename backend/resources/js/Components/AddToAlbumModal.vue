@@ -56,26 +56,7 @@
         <p v-else-if="ownedAlbums.length === 0" class="text-center py-8 text-sm text-surface-500">
           {{ $t('Vous n\'avez pas encore d\'album. Créez-en un nouveau.') }}
         </p>
-        <ul v-else class="space-y-1.5 max-h-72 overflow-y-auto">
-          <li v-for="album in ownedAlbums" :key="album.id">
-            <button
-              type="button"
-              class="w-full flex items-center justify-between px-3 py-2 rounded-lg border text-left transition"
-              :class="selectedAlbumId === album.id
-                ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500'
-                : 'border-surface-200 hover:border-surface-300 hover:bg-surface-50'"
-              @click="selectedAlbumId = album.id"
-            >
-              <span class="min-w-0">
-                <span class="block font-medium text-surface-800 truncate">{{ album.name }}</span>
-                <span v-if="albumOwnerFirstName(album)" class="block text-xs text-surface-500 truncate">{{ $t('album de :name', { name: albumOwnerFirstName(album) }) }}</span>
-              </span>
-              <span class="ml-2 shrink-0 text-xs text-surface-400">
-                {{ $tc(':count média|:count médias', album.media_count) }}
-              </span>
-            </button>
-          </li>
-        </ul>
+        <AlbumPicker v-else v-model="selectedAlbumId" :albums="ownedAlbums" />
       </div>
 
       <p v-if="error" class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
@@ -105,7 +86,8 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import BaseModal from '@/Components/BaseModal.vue';
-import { fetchTargetAlbums, albumOwnerFirstName, createAlbumWithMedia, addMediaToAlbum } from '@/utils/albums';
+import AlbumPicker from '@/Components/AlbumPicker.vue';
+import { fetchTargetAlbums, createAlbumWithMedia, addMediaToAlbum } from '@/utils/albums';
 import { t } from '@/i18n';
 
 const props = defineProps({

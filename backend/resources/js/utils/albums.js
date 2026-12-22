@@ -28,6 +28,11 @@ export async function createAlbumWithMedia(name, mediaIds) {
   return data.album;
 }
 
+// Rend l'album visible à tout un cercle (comme « Partager avec ce cercle »).
+export async function shareAlbumWithCircle(albumId, circleId) {
+  await axios.post(`/albums/${albumId}/circles`, { household_id: circleId }, JSON_HEADERS);
+}
+
 // Ajoute des médias à un album existant.
 export async function addMediaToAlbum(albumId, mediaIds) {
   await axios.post(`/albums/${albumId}/media`, { media_ids: mediaIds }, JSON_HEADERS);

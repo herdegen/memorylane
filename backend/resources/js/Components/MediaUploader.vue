@@ -137,40 +137,26 @@
           </span>
         </label>
 
-        <!-- Album (facultatif) -->
-        <div v-if="!targetAlbumId">
-          <button
-            v-if="!showAlbumOptions"
-            type="button"
-            class="text-sm font-medium text-brand-700 dark:text-brand-300"
-            @click="showAlbumOptions = true"
-          >
-            {{ $t('+ Ranger dans un album (facultatif)') }}
-          </button>
-          <div v-else class="rounded-xl border border-surface-200 px-4 py-3">
-            <p class="text-sm font-medium text-surface-700 mb-2">{{ $t('Ranger dans un album') }}</p>
+        <!-- Album : toujours visible, c'est par lui que la famille retrouve les photos -->
+        <div v-if="!targetAlbumId" class="rounded-xl border border-surface-200 px-4 py-3">
+            <p class="font-medium text-surface-900 mb-2">{{ $t('Ranger dans un album ?') }}</p>
             <div class="flex rounded-lg bg-surface-100 p-1 text-sm font-medium">
               <button
                 v-for="opt in albumModeOptions"
                 :key="opt.value"
                 type="button"
-                class="flex-1 rounded-md px-3 py-1.5 transition"
-                :class="albumMode === opt.value ? 'bg-white text-surface-900 shadow-xs' : 'text-surface-500 hover:text-surface-700'"
+                class="flex-1 min-h-10 rounded-md px-2 py-1.5 transition"
+                :class="albumMode === opt.value ? 'bg-white text-surface-900 shadow-xs' : 'text-surface-600 hover:text-surface-800'"
+                :aria-pressed="albumMode === opt.value"
                 @click="albumMode = opt.value"
               >
                 {{ opt.label }}
               </button>
             </div>
-            <select
-              v-if="albumMode === 'existing'"
-              v-model="selectedAlbumId"
-              class="form-input mt-2 w-full"
-            >
-              <option :value="null" disabled>{{ $t('Choisir un album…') }}</option>
-              <option v-for="album in ownedAlbums" :key="album.id" :value="album.id">
-                {{ album.name }} ({{ album.media_count }})<template v-if="albumOwnerFirstName(album)"> · {{ $t('album de :name', { name: albumOwnerFirstName(album) }) }}</template>
-              </option>
-            </select>
+            <AlbumPicker v-if="albumMode === 'existing' && ownedAlbums.length" v-model="selectedAlbumId" :albums="ownedAlbums" class="mt-3" />
+            <p v-if="privateAlbumChosen" class="mt-2 text-sm text-surface-500">
+              {{ $t('Cet album est privé : « :name » verra les photos, mais pas l’album.', { name: shareCircle.name }) }}
+            </p>
             <p v-if="albumMode === 'existing' && !loadingAlbums && ownedAlbums.length === 0" class="mt-2 text-xs text-surface-500">
               {{ $t("Aucun album pour l'instant : choisissez « Nouvel album ».") }}
             </p>
@@ -179,9 +165,11 @@
               v-model="newAlbumName"
               type="text"
               :placeholder="$t('Nom du nouvel album (ex. Noël 2025)')"
-              class="form-input mt-2 w-full"
+              class="form-input mt-3 w-full"
             />
-          </div>
+            <p v-if="albumMode === 'new' && shareCircle" class="mt-2 text-sm text-surface-500">
+              {{ shareWithCircle ? $t('L’album sera visible par « :name », comme les photos.', { name: shareCircle.name }) : $t('L’album restera privé, comme les photos.') }}
+            </p>
         </div>
 
         <div class="flex flex-col-reverse sm:flex-row gap-3 pt-1">
@@ -226,7 +214,8 @@
       </div>
 
       <div class="mt-6 flex flex-col sm:flex-row justify-center gap-3">
-        <Link v-if="doneItems.length && !targetAlbumId" href="/media" class="btn-primary">{{ $t('Voir mes photos') }}</Link>
+        <Link v-if="summary.albumId" :href="`/albums/${summary.albumId}`" class="btn-primary">{{ $t('Voir l’album') }}</Link>
+        <Link v-else-if="doneItems.length && !targetAlbumId" href="/media" class="btn-primary">{{ $t('Voir mes photos') }}</Link>
         <button v-if="doneItems.length && !targetAlbumId && !summary.albumName" type="button" class="btn-secondary" @click="emit('organize', doneItems.map((i) => i.media.id))">
           {{ $t('Ranger dans un album') }}
         </button>
@@ -245,7 +234,8 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import axios from 'axios';
-import { fetchTargetAlbums, albumOwnerFirstName, createAlbumWithMedia, addMediaToAlbum } from '@/utils/albums';
+import AlbumPicker from '@/Components/AlbumPicker.vue';
+import { fetchTargetAlbums, shareAlbumWithCircle, createAlbumWithMedia, addMediaToAlbum } from '@/utils/albums';
 import { useCircle } from '@/Composables/useCircle';
 import { useConfirm } from '@/Composables/useConfirm';
 import { apiError } from '@/utils/apiError';
@@ -282,12 +272,16 @@ const albumModeOptions = [
   { value: 'existing', label: t('Album existant') },
   { value: 'new', label: t('Nouvel album') },
 ];
-const showAlbumOptions = ref(false);
 const albumMode = ref('none');
 const selectedAlbumId = ref(null);
 const newAlbumName = ref('');
 const ownedAlbums = ref([]);
 const loadingAlbums = ref(false);
+const privateAlbumChosen = computed(() => {
+  if (albumMode.value !== 'existing' || !shareCircle.value || !shareWithCircle.value) return false;
+  const album = ownedAlbums.value.find((a) => a.id === selectedAlbumId.value);
+  return !!album && Array.isArray(album.household_ids) && album.household_ids.length === 0;
+});
 
 onMounted(async () => {
   // Fichiers choisis depuis la feuille « Ajouter » (barre d'onglets) :
@@ -303,7 +297,6 @@ onMounted(async () => {
     if (shared.length) {
       addFiles(shared);
       if (shared.length > 1) {
-        showAlbumOptions.value = true;
         albumMode.value = 'new';
       }
     }
@@ -457,7 +450,6 @@ const clearAll = () => {
   summary.value = {};
   phase.value = 'select';
   albumMode.value = 'none';
-  showAlbumOptions.value = false;
   selectedAlbumId.value = null;
   newAlbumName.value = '';
   if (fileInput.value) fileInput.value.value = '';
@@ -639,11 +631,22 @@ const attachToChosenAlbum = async (mediaIds, result) => {
       selectedAlbumId.value = album.id;
       ownedAlbums.value.push({ id: album.id, name: album.name, media_count: mediaIds.length });
       result.albumName = album.name;
+      result.albumId = album.id;
+      // Photos partagées dans un album resté privé : personne ne le trouverait.
+      if (shareCircle.value && shareWithCircle.value) {
+        try {
+          await shareAlbumWithCircle(album.id, shareCircle.value.id);
+        } catch (e) {
+          console.error("Partage de l'album impossible :", e);
+          result.warning = t('Album créé, mais il est resté privé : partagez-le depuis sa page.');
+        }
+      }
       emit('album-attached', { albumId: album.id, albumName: album.name, count: mediaIds.length, isNew: true });
     } else if (albumMode.value === 'existing' && selectedAlbumId.value) {
       const album = ownedAlbums.value.find((a) => a.id === selectedAlbumId.value);
       await addMediaToAlbum(selectedAlbumId.value, mediaIds);
       result.albumName = album?.name ?? t('choisi');
+      result.albumId = selectedAlbumId.value;
       emit('album-attached', { albumId: selectedAlbumId.value, albumName: album?.name ?? '', count: mediaIds.length, isNew: false });
     }
   } catch (e) {
