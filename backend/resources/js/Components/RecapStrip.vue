@@ -3,8 +3,8 @@
        ambré tant que le récap n'a pas été regardé. -->
   <section>
     <div class="flex items-baseline justify-between gap-3 mb-3">
-      <h2 class="font-display text-xl sm:text-2xl font-semibold text-surface-900">{{ $t('Récaps') }}</h2>
-      <Link href="/recaps" class="text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline">{{ $t('Tous les récaps') }}</Link>
+      <h2 class="font-display text-xl sm:text-2xl font-semibold text-surface-900">{{ onPage ? $t('À la une') : $t('Récaps') }}</h2>
+      <Link v-if="!onPage" href="/recaps" class="text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline">{{ $t('Tous les récaps') }}</Link>
     </div>
     <div class="flex gap-4 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 [scrollbar-width:none]">
       <button
@@ -38,6 +38,8 @@ import RecapPlayer from '@/Components/RecapPlayer.vue';
 
 const props = defineProps({
   recaps: { type: Array, default: () => [] },
+  // Sur la page Récaps elle-même : ni titre répété, ni lien vers cette page.
+  onPage: { type: Boolean, default: false },
 });
 const player = ref(null);
 const list = ref(props.recaps.map((r) => ({ ...r })));

@@ -10,7 +10,7 @@
 
       <!-- À la une : anniversaires des derniers jours -->
       <div v-if="featured.length" class="mt-6 sm:mt-8">
-        <RecapStrip :recaps="featured" />
+        <RecapStrip :recaps="featured" on-page />
       </div>
 
       <!-- Les années : ce qui est entré dans l'archive -->

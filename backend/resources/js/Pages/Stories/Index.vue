@@ -16,10 +16,10 @@
         <!-- Recherche, rangement, filtres -->
         <div class="flex flex-col gap-3">
           <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
-            <label class="flex-1 flex items-center gap-2.5 h-11 px-4 rounded-full bg-white border border-surface-300 text-surface-500 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100">
+            <label class="sm:flex-1 flex items-center gap-2.5 h-11 shrink-0 px-4 rounded-full bg-white border border-surface-300 text-surface-500 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M21 21l-5-5m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
               <span class="sr-only">{{ $t('Chercher une histoire') }}</span>
-              <input v-model="query" type="search" :placeholder="$t('Une personne, un lieu, un mot…')" class="w-full border-0 bg-transparent p-0 text-sm text-surface-900 focus:ring-0" />
+              <input v-model="query" type="search" :placeholder="$t('Une personne, un lieu, un mot…')" class="w-full border-0 bg-transparent p-0 text-base sm:text-sm text-surface-900 focus:ring-0" />
             </label>
             <div class="grid grid-cols-2 p-1 rounded-full bg-surface-100 gap-1 shrink-0" role="group" :aria-label="$t('Rangement')">
               <button
