@@ -3860,5 +3860,8 @@
     "Aurait :count ans aujourd'hui": "Would be :count today",
     "Aurait :count ans demain": "Would be :count tomorrow",
     "Aurait :age ans dans :count jour|Aurait :age ans dans :count jours": "Would be :age in :count day|Would be :age in :count days",
-    "Un prénom, un nom, un nom de naissance…": "A first name, last name or birth name…"
+    "Un prénom, un nom, un nom de naissance…": "A first name, last name or birth name…",
+    "et :count autre personne|et :count autres personnes": "and :count other person|and :count other people",
+    "Reprendre : :chapter": "Resume: :chapter",
+    "Une autre histoire": "Another story"
 }

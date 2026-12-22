@@ -3,7 +3,7 @@
        amis) — Personnes · Arbre (Réseau) · Carte. Les pages Arbre, Réseau et
        Carte sont pleine hauteur : voir `.app-viewport` dans app.css. -->
   <div class="xl:hidden h-13 px-4 py-2 bg-page">
-    <div class="grid grid-cols-3 h-9 p-0.5 rounded-full bg-surface-200/80 sm:max-w-md sm:mx-auto" role="tablist">
+    <div class="grid h-9 p-0.5 rounded-full bg-surface-200/80 sm:max-w-md sm:mx-auto" role="tablist" :class="segments.length > 2 ? 'grid-cols-3' : 'grid-cols-2'">
       <Link
         v-for="s in segments"
         :key="s.href"
@@ -35,7 +35,8 @@ const segments = computed(() => {
     isFriends.value
       ? { href: '/network', label: t('Réseau'), active: c.startsWith('Network/') }
       : { href: '/family-tree', label: t('Arbre'), active: c.startsWith('FamilyTree/') || c.startsWith('Network/') },
-    { href: '/map', label: t('Carte'), active: c.startsWith('Map/') },
+    // Amis : la carte a son propre onglet.
+    ...(isFriends.value ? [] : [{ href: '/map', label: t('Carte'), active: c.startsWith('Map/') }]),
   ];
 });
 </script>

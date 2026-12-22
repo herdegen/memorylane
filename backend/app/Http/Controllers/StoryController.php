@@ -107,6 +107,7 @@ class StoryController extends Controller
                 'album' => $story->album && Album::accessibleBy($user)->whereKey($story->album_id)->exists()
                     ? ['id' => $story->album->id, 'name' => $story->album->name] : null,
             ],
+            'next' => $this->nextStory($story, $user),
             'canEdit' => $story->canEdit($user),
             'canDelete' => $story->canDelete($user),
         ]);
@@ -493,6 +494,32 @@ class StoryController extends Controller
     }
 
     // ------------------------------------------------------------------ affichage
+
+    /** Proposée en fin de lecture : la plus proche de moi que je n'ai pas lue, sinon une autre. */
+    private function nextStory(Story $current, User $user): ?array
+    {
+        $closeness = $this->genealogy->closeness($user->person_id);
+        $read = DB::table('story_reads')->where('user_id', $user->id)->pluck('story_id')->flip();
+        $next = Story::inContext($user)->whereNotNull('published_at')->whereKeyNot($current->id)
+            ->with(['people', 'chapters'])->get()
+            ->sortBy(fn (Story $s) => [isset($read[$s->id]) ? 1 : 0, $closeness[$s->mainPerson()?->id] ?? PHP_INT_MAX, -$s->published_at->timestamp])
+            ->first();
+        if (! $next) {
+            return null;
+        }
+        // Une vraie image de préférence à une page de texte (transcrite).
+        $media = collect($this->accessibleMedia($user, $next->mediaIds()))->sortBy(fn ($m) => array_search($m['id'], $next->mediaIds(), true));
+        $cover = $media->first(fn ($m) => $m['preview'] && blank($m['transcription'])) ?? $media->first(fn ($m) => $m['preview']);
+
+        return [
+            'id' => $next->id,
+            'title' => $next->title,
+            'period' => $this->period($next),
+            'minutes' => $this->readingMinutes($next),
+            'read' => isset($read[$next->id]),
+            'cover' => $cover['url'] ?? null,
+        ];
+    }
 
     private function basePayload(Story $story): array
     {

@@ -96,4 +96,18 @@ class StoryShelfTest extends TestCase
         $stranger = User::factory()->create();
         $this->actingAs($stranger)->postJson("/stories/{$a->id}/read")->assertNotFound();
     }
+
+    /** En fin de lecture : la plus proche de moi que je n'ai pas lue ; jamais celle que je viens de lire. */
+    public function test_histoire_suivante_en_fin_de_lecture(): void
+    {
+        $current = $this->story('Celle-ci', $this->p['father'], '1958');
+        $far = $this->story('Lointaine', $this->p['eisele'], '1893');
+        $near = $this->story('Proche', $this->p['mother'], '1958');
+
+        $next = fn () => $this->actingAs($this->me)->get("/stories/{$current->id}")->viewData('page')['props']['next'];
+        $this->assertSame($near->id, $next()['id']);
+        \Illuminate\Support\Facades\DB::table('story_reads')->insert(['user_id' => $this->me->id, 'story_id' => $near->id, 'read_at' => now()]);
+        $this->assertSame($far->id, $next()['id']);
+        $this->assertFalse($next()['read']);
+    }
 }

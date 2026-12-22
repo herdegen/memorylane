@@ -3864,5 +3864,8 @@
     "Aurait :count ans aujourd'hui": "Cumpliría :count años hoy",
     "Aurait :count ans demain": "Cumpliría :count años mañana",
     "Aurait :age ans dans :count jour|Aurait :age ans dans :count jours": "Cumpliría :age años en :count día|Cumpliría :age años en :count días",
-    "Un prénom, un nom, un nom de naissance…": "Un nombre, un apellido, un apellido de nacimiento…"
+    "Un prénom, un nom, un nom de naissance…": "Un nombre, un apellido, un apellido de nacimiento…",
+    "et :count autre personne|et :count autres personnes": "y :count persona más|y :count personas más",
+    "Reprendre : :chapter": "Reanudar: :chapter",
+    "Une autre histoire": "Otra historia"
 }

@@ -3864,5 +3864,8 @@
     "Aurait :count ans aujourd'hui": "Wäre heute :count geworden",
     "Aurait :count ans demain": "Wäre morgen :count geworden",
     "Aurait :age ans dans :count jour|Aurait :age ans dans :count jours": "Würde in :count Tag :age|Würde in :count Tagen :age",
-    "Un prénom, un nom, un nom de naissance…": "Vorname, Nachname oder Geburtsname …"
+    "Un prénom, un nom, un nom de naissance…": "Vorname, Nachname oder Geburtsname …",
+    "et :count autre personne|et :count autres personnes": "und :count weitere Person|und :count weitere Personen",
+    "Reprendre : :chapter": "Weiterlesen: :chapter",
+    "Une autre histoire": "Eine andere Geschichte"
 }
