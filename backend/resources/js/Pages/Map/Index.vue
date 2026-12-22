@@ -304,6 +304,9 @@ function hideHomes() {
 /* Le crédit OpenStreetMap (obligatoire) reste au-dessus de la bande du bas. */
 .ml-map .leaflet-bottom { margin-bottom: var(--ml-map-bottom, 0px); }
 @media (max-width: 639px) { .ml-map .leaflet-bottom { margin-bottom: var(--ml-map-bottom, 1.75rem); } }
+/* Zoom fractionnaire : tuiles un rien plus larges, sinon des filets blancs
+   apparaissent entre elles. */
+.ml-map .leaflet-tile-pane img.leaflet-tile { width: 256.6px !important; height: 256.6px !important; }
 .ml-map .leaflet-top.leaflet-right { margin: 8px 8px 0 0; }
 .ml-map .leaflet-control-zoom a { width: 40px; height: 40px; line-height: 40px; font-size: 20px; }
 </style>

@@ -18,6 +18,8 @@ class MapControllerTest extends TestCase
         parent::setUp();
 
         $this->user = User::factory()->create();
+        // Noms des lieux : résolus en tâche de fond par Nominatim, jamais ici.
+        \Illuminate\Support\Facades\Bus::fake([\App\Jobs\ResolvePlaceNames::class]);
     }
 
     /**
@@ -235,14 +237,13 @@ class MapControllerTest extends TestCase
             $m->metadata()->create(['latitude' => $lat, 'longitude' => $lng]);
             $album->media()->attach($m->id, ['order' => $i]);
         }
-        \Illuminate\Support\Facades\Queue::fake();
 
         $json = $this->actingAs($this->user)->getJson('/map/media')->assertOk()->json('albums.0');
         $this->assertEqualsWithDelta(49.12, $json['latitude'], 0.01);
         $this->assertSame('2011-08-01', $json['first_at']);
         $this->assertSame('2011-08-20', $json['last_at']);
         $this->assertSame(3, $json['media_count']);
-        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\ResolvePlaceNames::class);
+        \Illuminate\Support\Facades\Bus::assertDispatched(\App\Jobs\ResolvePlaceNames::class);
     }
 
     /** Un album partagé sans lieu n'est proposé « à placer » qu'à qui peut le placer. */

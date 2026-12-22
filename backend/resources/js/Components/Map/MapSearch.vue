@@ -10,7 +10,7 @@
         v-model="query"
         type="search"
         :placeholder="$t('Un lieu ou un album…')"
-        class="w-full border-0 bg-transparent p-0 text-base lg:text-sm text-surface-900 focus:ring-0"
+        class="w-full border-0 bg-transparent p-0 text-base lg:text-sm text-surface-900 outline-none focus:outline-none focus:ring-0"
         @keydown.enter.prevent="pickFirst"
       />
     </label>

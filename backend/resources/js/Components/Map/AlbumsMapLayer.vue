@@ -104,7 +104,22 @@ const MAX_ZOOM = 15; // au-delà, des albums encore groupés sont au même endro
 
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const items = computed(() => props.albums.map((a) => ({ ...a, shortPlace: shortPlace(a.place) })));
-const zones = computed(() => splitCore(items.value));
+// Cadrage d'ouverture : la zone principale. Sur téléphone, on resserre encore
+// (les quelques albums les plus excentrés sortent de l'écran, sinon tout le
+// reste ne forme qu'un seul rond) ; ils sont comptés dans « ailleurs ».
+const TRIM = 0.07;
+const homeItems = computed(() => {
+  const { core } = splitCore(items.value);
+  if (props.docked || core.length < 12) return core;
+  const range = (values) => {
+    const v = [...values].sort((a, b) => a - b);
+    return [v[Math.floor((v.length - 1) * TRIM)], v[Math.ceil((v.length - 1) * (1 - TRIM))]];
+  };
+  const [s, n] = range(core.map((a) => a.lat));
+  const [w, e] = range(core.map((a) => a.lng));
+  return core.filter((a) => a.lat >= s && a.lat <= n && a.lng >= w && a.lng <= e);
+});
+const elsewhere = computed(() => items.value.filter((a) => !visibleIds.value.has(a.id)));
 
 const groups = ref([]);           // regroupements au zoom du moment (toute la carte)
 const visibleIds = ref(new Set()); // albums dans la partie visible
@@ -143,7 +158,7 @@ const sections = computed(() => {
 const action = computed(() => {
   if (!items.value.length) return null;
   if (!atHome.value || scope.value) return { label: t('Recentrer'), run: goHome };
-  const far = zones.value.far.length;
+  const far = elsewhere.value.length;
   return far ? { label: t('+ :count ailleurs', { count: far }), run: goFar } : null;
 });
 const unplacedText = computed(() => tc(':count album sans lieu|:count albums sans lieu', props.unplacedCount));
@@ -153,6 +168,7 @@ const emptyText = computed(() => (props.loaded ? t('Aucun album n’a encore de 
 
 const panel = ref(null);
 const strip = ref(null);
+let stripLocked = 0; // défilement dû à la page : ne change pas la fiche choisie
 const panelHeight = () => (props.docked ? 0 : panel.value?.offsetHeight ?? 0);
 const padding = () => (props.docked
   ? { paddingTopLeft: [70, 70], paddingBottomRight: [70, 70] }
@@ -178,19 +194,28 @@ function frame(list, { animate = true, maxZoom = 11 } = {}) {
 }
 function goHome(options) {
   scope.value = null;
-  frame(zones.value.core, options?.animate === false ? { animate: false } : {});
+  selectedId.value = null;
+  frame(homeItems.value, options?.animate === false ? { animate: false } : {});
   atHome.value = true;
+  toStart();
 }
 function goFar() {
-  const { far } = zones.value;
+  const far = [...elsewhere.value];
   frame(far);
   atHome.value = false;
   setScope(t('Ailleurs'), far);
 }
 function setScope(name, list) {
   scope.value = { title: `${name} · ${list.length}`, ids: new Set(list.map((a) => a.id)) };
-  selectedId.value = items.value.find((a) => scope.value.ids.has(a.id))?.id ?? null;
-  nextTick(() => strip.value?.scrollTo({ left: 0 }));
+  selectedId.value = props.docked ? null : (items.value.find((a) => scope.value.ids.has(a.id))?.id ?? null);
+  toStart();
+}
+
+// Bande remise au début. Le navigateur garde sinon calée la fiche affichée
+// avant que la liste change (« scroll snap »).
+function toStart() {
+  stripLocked = Date.now() + 700;
+  nextTick(() => strip.value?.scrollTo({ left: 0, behavior: 'instant' }));
 }
 
 function openGroup(group) {
@@ -207,7 +232,7 @@ function openGroup(group) {
     // Toujours se rapprocher franchement : un toucher doit séparer les albums.
     const zoom = Math.min(MAX_ZOOM, Math.max(fit, props.map.getZoom() + 1.5));
     flyTo(bounds.getCenter(), zoom);
-    selectedId.value = list[0].id;
+    selectedId.value = props.docked ? null : list[0].id;
   } else {
     setScope(groupTitle(list), list);
     if (samePlace && props.map.getZoom() < 9) flyTo(bounds.getCenter(), 11);
@@ -307,7 +332,6 @@ function onMoveEnd() {
 
 // ---------------------------------------------------------- liste ↔ carte
 
-let stripLocked = 0;
 function scrollToCard(id, behavior = 'smooth') {
   const root = props.docked ? document.getElementById('map-panel') : strip.value;
   const el = root?.querySelector(`[data-album="${CSS.escape(String(id))}"]`);
@@ -373,7 +397,7 @@ watch(items, async () => {
   }
   draw();
   refreshVisible();
-  if (!props.docked && !listed.value.some((a) => a.id === selectedId.value)) selectedId.value = listed.value[0]?.id ?? null;
+  if (!props.docked && !listed.value.some((a) => a.id === selectedId.value)) { selectedId.value = listed.value[0]?.id ?? null; toStart(); }
 });
 
 onMounted(async () => {
@@ -392,7 +416,7 @@ onMounted(async () => {
     goHome({ animate: false });
     draw();
     refreshVisible();
-    if (!props.docked) selectedId.value = listed.value[0]?.id ?? null;
+    if (!props.docked) { selectedId.value = listed.value[0]?.id ?? null; toStart(); }
   }
 });
 
