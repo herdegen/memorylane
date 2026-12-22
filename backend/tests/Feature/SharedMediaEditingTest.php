@@ -31,6 +31,8 @@ class SharedMediaEditingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        \Illuminate\Support\Facades\Http::fake(['nominatim.openstreetmap.org/*' => \Illuminate\Support\Facades\Http::response([])]);
+        \Illuminate\Support\Facades\Bus::fake([\App\Jobs\ResolvePlaceNames::class]);
         $this->owner = User::factory()->create();
         $this->member = User::factory()->create();
         $this->otherMember = User::factory()->create();

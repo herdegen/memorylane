@@ -327,6 +327,8 @@ class MapController extends Controller
 
         return response()->json([
             'message' => 'Geolocation updated successfully',
+            // Tout de suite : la personne attend de lire où elle a placé la photo.
+            'place' => app(GeocodeService::class)->placeNameFor((float) $validated['latitude'], (float) $validated['longitude']),
             'metadata' => $media->fresh()->metadata,
         ]);
     }

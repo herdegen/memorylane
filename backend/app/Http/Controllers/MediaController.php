@@ -321,6 +321,7 @@ class MediaController extends Controller
 
         return Inertia::render('Media/Show', [
             'media' => $media,
+            'place' => $this->placeName($media),
             // Ouvert depuis un album (?album=…) : précédent / suivant dans cet album.
             'albumNav' => $this->albumNavigation($request->query('album'), $media, $viewer),
             'voiceNotes' => $voiceNotes,
@@ -765,5 +766,22 @@ class MediaController extends Controller
                 'message' => $e->getMessage()
             ], 500);
         }
+    }
+
+    /** Commune où le média a été pris (« Sampigny ») ; cherchée en tâche de fond si inconnue. */
+    private function placeName(Media $media): ?string
+    {
+        $lat = $media->metadata?->latitude;
+        $lng = $media->metadata?->longitude;
+        if ($lat === null || $lng === null) {
+            return null;
+        }
+        $geocoder = app(\App\Services\GeocodeService::class);
+        $name = $geocoder->cachedPlaceName((float) $lat, (float) $lng);
+        if (! $name && ! $geocoder->isPlaceNameResolved((float) $lat, (float) $lng)) {
+            \App\Jobs\ResolvePlaceNames::dispatchOnce([[round((float) $lat, 4), round((float) $lng, 4)]]);
+        }
+
+        return $name;
     }
 }

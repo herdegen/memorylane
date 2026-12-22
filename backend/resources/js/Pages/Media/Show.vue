@@ -89,8 +89,29 @@
         </template>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Quand, où, dans quel album : la première chose qu'on cherche. -->
+          <div v-if="!reader" class="order-2 lg:order-none lg:col-span-3 -mt-2 lg:mt-0 lg:-mb-2">
+            <h1 v-if="media.title" class="font-display text-2xl sm:text-3xl font-bold text-surface-900 text-balance mb-1">{{ media.title }}</h1>
+            <h1 v-else class="sr-only">{{ media.original_name }}</h1>
+            <p v-if="media.description" class="mb-2 text-[15px] text-surface-700 whitespace-pre-line">{{ media.description }}</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <component :is="canEditFaces ? 'button' : 'span'" :type="canEditFaces ? 'button' : undefined" class="ml-fact" :class="{ 'is-missing': !whenText }" :title="canEditFaces ? $t('Corriger la date') : undefined" @click="canEditFaces && editInfo()">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path stroke-linecap="round" d="M3 10h18M8 3v4M16 3v4" /></svg>
+                {{ whenText || (canEditFaces ? $t('Dater cette photo') : $t('Date inconnue')) }}
+              </component>
+              <component :is="where || canEditFaces ? 'button' : 'span'" v-if="where || canEditFaces" type="button" class="ml-fact" :class="{ 'is-missing': !where }" @click="where ? router.visit(whereHref) : geo?.edit()">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-6.3 7-11.5a7 7 0 10-14 0C5 14.7 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+                {{ where || $t('Placer sur la carte') }}
+              </component>
+              <Link v-for="a in albums.slice(0, 2)" :key="a.id" :href="`/albums/${a.id}`" class="ml-fact">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2" /><path stroke-linecap="round" d="M7 3h10" /></svg>
+                <span class="truncate">{{ a.name }}</span>
+              </Link>
+            </div>
+          </div>
+
           <!-- Media preview (left side - 2 columns) -->
-          <div v-if="!reader" class="lg:col-span-2">
+          <div v-if="!reader" class="order-1 lg:order-none lg:col-span-2 min-w-0">
             <div class="bg-white rounded-lg shadow-xs overflow-hidden">
               <!-- Image with face detection overlay -->
               <div v-if="media.type === 'photo'" class="relative bg-black" data-tour="faces">
@@ -112,19 +133,19 @@
               <!-- Sous la photo : original en grand (tous), ajout manuel d'un
                    visage (admin et propriétaire). Toujours affichée pour une
                    photo : la chaîne v-else-if vidéo/document en dépend. -->
-              <div v-if="media.type === 'photo'" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 border-t border-surface-100">
+              <div v-if="media.type === 'photo'" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1 border-t border-surface-100">
                 <button
                   type="button"
-                  class="text-sm font-medium text-brand-600 hover:text-brand-800"
+                  class="min-h-11 text-sm font-semibold text-brand-700 dark:text-brand-300 hover:underline"
                   @click="viewingOriginal = true"
                 >
-                  🔍 {{ $t('Voir l’original') }}
+                  {{ $t('Voir l’original') }}
                   <span v-if="media.width && media.height" class="font-normal text-surface-500">({{ media.width }} × {{ media.height }})</span>
                 </button>
                 <button
                   v-if="media.retouched"
                   type="button"
-                  class="text-sm font-medium text-brand-600 hover:text-brand-800"
+                  class="min-h-11 text-sm font-semibold text-brand-700 dark:text-brand-300 hover:underline"
                   :aria-pressed="showScan"
                   @click="showScan = !showScan"
                 >
@@ -134,7 +155,7 @@
                   <button
                     type="button"
                     :disabled="savingFace"
-                    class="text-sm font-medium text-brand-600 hover:text-brand-800 disabled:opacity-50"
+                    class="min-h-11 text-sm font-semibold text-brand-700 dark:text-brand-300 hover:underline disabled:opacity-50"
                     @click="addingFace = !addingFace"
                   >
                     {{ addingFace ? $t('Annuler') : $t('＋ Ajouter un visage') }}
@@ -317,14 +338,20 @@
           </div>
 
           <!-- Media info (right side - 1 column).
-               Téléphone : Personnes, souvenirs racontés, tags, géolocalisation,
-               puis Informations (repliées) et le reste — via `order-*`. -->
-          <div class="flex flex-col gap-4 sm:gap-6" :class="{ 'lg:col-span-3 lg:block lg:columns-2 lg:gap-6 lg:*:mb-6 lg:*:break-inside-avoid': reader }">
+               Personnes, moments, souvenirs racontés d'abord, partout
+               (`order-*`) ; sur téléphone, le reste (`ml-more`) derrière un bouton. -->
+          <div class="order-3 lg:order-none flex flex-col gap-4 sm:gap-6 min-w-0" :class="{ 'ml-more-open': showMore, 'lg:col-span-3 lg:block lg:columns-2 lg:gap-6 lg:*:mb-6 lg:*:break-inside-avoid': reader }">
+            <!-- Téléphone : le courant d'abord ; le reste derrière ce bouton. -->
+            <button type="button" class="order-4 sm:hidden min-h-12 rounded-xl border border-surface-300 bg-white px-4 flex items-center justify-between text-[15px] font-semibold text-surface-900" :aria-expanded="showMore" @click="showMore = !showMore">
+              {{ showMore ? $t('Moins d’options') : $t('Informations, lieu, tags, télécharger…') }}
+              <svg class="w-5 h-5 text-surface-500 transition-transform" :class="{ 'rotate-180': showMore }" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" /></svg>
+            </button>
+
             <!-- Basic info with editor -->
-            <MediaInfoEditor data-tour="info" class="order-6 sm:order-none" :media="media" :can-edit="canEditFaces" :edit-on-open="editOnOpen" @updated="handleMediaUpdated" />
+            <MediaInfoEditor ref="info" data-tour="info" class="order-6 ml-more" :media="media" :can-edit="canEditFaces" :edit-on-open="editOnOpen" @updated="handleMediaUpdated" />
 
             <!-- Albums où se trouve ce média -->
-            <div class="order-6 sm:order-none bg-white rounded-xl border border-surface-200 shadow-xs p-4">
+            <div class="order-6 bg-white rounded-xl border border-surface-200 shadow-xs p-4 ml-more">
               <p class="text-sm font-semibold text-surface-900 mb-2">{{ $t('Dans les albums') }}</p>
               <ul v-if="albums.length" class="flex flex-wrap gap-2">
                 <li v-for="a in albums" :key="a.id">
@@ -335,7 +362,7 @@
             </div>
 
             <!-- Partagé avec une branche de l'arbre (propriétaire) -->
-            <div v-if="branchList.length" class="order-6 sm:order-none bg-white rounded-xl border border-surface-200 shadow-xs p-4">
+            <div v-if="branchList.length" class="order-6 bg-white rounded-xl border border-surface-200 shadow-xs p-4 ml-more">
               <p class="text-sm font-semibold text-surface-900 mb-2">{{ $t('Partagé avec') }}</p>
               <div class="flex flex-wrap gap-2">
                 <span
@@ -352,14 +379,14 @@
             <!-- Mémos vocaux : la famille raconte la photo -->
             <VoiceNotesPanel
               data-tour="voice"
-              class="order-3 sm:order-none"
+              class="order-3"
               v-if="media.type === 'photo'"
               :media-id="media.id"
               :initial-notes="voiceNotes"
             />
 
             <!-- Tags -->
-            <div class="order-4 sm:order-none bg-white rounded-lg shadow-xs p-4 sm:p-6">
+            <div class="order-4 bg-white rounded-lg shadow-xs p-4 sm:p-6 ml-more">
               <h2 class="text-lg font-semibold text-surface-900 mb-4">{{ $t('Tags') }}</h2>
               <TagInput :media-id="media.id" :initial-tags="media.tags || []" />
             </div>
@@ -367,7 +394,7 @@
             <!-- Détection de visages (100% navigateur, face-api.js) -->
             <div
               v-if="supportsFaces && canEditFaces && (detecting || detectError || notScanned)"
-              class="order-7 sm:order-none bg-white rounded-lg shadow-xs p-4"
+              class="order-7 bg-white rounded-lg shadow-xs p-4 ml-more"
             >
               <div v-if="detecting" class="flex items-center gap-3">
                 <svg class="animate-spin h-5 w-5 text-brand-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -402,7 +429,7 @@
 
             <!-- Vision AI Status -->
             <VisionStatusBadge
-              class="order-7 sm:order-none"
+              class="order-7 ml-more"
               v-if="supportsFaces && !detecting && !detectError && !notScanned"
               :media-id="media.id"
               :initial-status="media.metadata?.vision_status"
@@ -416,7 +443,7 @@
             <button
               v-if="unidentifiedCount > 0 && !detecting"
               type="button"
-              class="order-2 sm:order-none w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-surface-300 text-sm font-medium text-surface-700 hover:bg-surface-50"
+              class="order-2 w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-surface-300 text-sm font-medium text-surface-700 hover:bg-surface-50"
               :disabled="markingStrangers"
               @click="markNoKnownFaces"
             >
@@ -429,7 +456,7 @@
             <button
               v-if="supportsFaces && serverFaces && isAdmin && !detecting"
               type="button"
-              class="order-8 sm:order-none w-full text-xs font-medium text-surface-500 hover:text-brand-700 underline underline-offset-2"
+              class="order-8 w-full text-xs font-medium text-surface-500 hover:text-brand-700 underline underline-offset-2 ml-more"
               @click="forceDetection"
             >
               {{ $t('Tout recommencer sur cette photo (admin)') }}
@@ -451,7 +478,7 @@
 
             <!-- Vision AI Labels -->
             <VisionLabels
-              class="order-7 sm:order-none"
+              class="order-7 ml-more"
               v-if="media.type === 'photo' && media.metadata?.vision_labels"
               :labels="media.metadata.vision_labels"
             />
@@ -459,7 +486,7 @@
             <!-- People -->
             <PersonInput
               data-tour="people"
-              class="order-1 sm:order-none"
+              class="order-1"
               :media-id="media.id"
               :initial-people="media.people || []"
               :album-people="albumPeople"
@@ -470,7 +497,7 @@
                  « En faire un moment » (pour qui, puis formulaire pré-rempli). -->
             <div
               v-if="(media.type === 'photo' || media.type === 'document') && (moments.length || canMakeMoment || canAddToMoment)"
-              class="order-2 sm:order-none bg-white rounded-xl border border-surface-200 shadow-xs p-4 sm:p-6"
+              class="order-2 bg-white rounded-xl border border-surface-200 shadow-xs p-4 sm:p-6"
             >
               <div class="flex items-center justify-between gap-3" :class="moments.length ? 'mb-3' : ''">
                 <h2 class="text-lg font-semibold text-surface-900">{{ $t('Moments') }}</h2>
@@ -511,7 +538,7 @@
 
             <!-- « Ajouter à la fiche » : propriétaire du média ou admin -->
             <FichePanel
-              class="order-7 sm:order-none"
+              class="order-7 ml-more"
               v-if="isOwner || isAdmin"
               :key="mediaPeople.map((p) => p.id).join()"
               :media-id="media.id"
@@ -520,19 +547,21 @@
 
             <!-- Geolocation -->
             <GeolocationEditor
-              class="order-5 sm:order-none"
+              ref="geo"
+              class="order-5 ml-more"
               :can-edit="canEditFaces"
               :media-id="media.id"
-              :initial-latitude="media.metadata?.latitude"
-              :initial-longitude="media.metadata?.longitude"
-              :initial-altitude="media.metadata?.altitude"
+              :latitude="media.metadata?.latitude"
+              :longitude="media.metadata?.longitude"
+              :place="place"
+              @changed="onPlaceChanged"
             />
 
             <!-- Historique des corrections (date, lieu, visages) -->
-            <MediaHistory v-if="history.length" class="order-8 sm:order-none" :changes="history" />
+            <MediaHistory v-if="history.length" class="order-8 ml-more" :changes="history" />
 
             <!-- Actions -->
-            <div class="order-9 sm:order-none bg-white rounded-lg shadow-xs p-4 sm:p-6">
+            <div class="order-9 bg-white rounded-lg shadow-xs p-4 sm:p-6 ml-more">
               <h2 class="text-lg font-semibold text-surface-900 mb-4">{{ $t('Actions') }}</h2>
               <div class="space-y-2">
                 <a
@@ -647,7 +676,7 @@ import { useFaceDetection } from '@/Composables/useFaceDetection';
 import { useToast } from '@/Composables/useToast';
 import { useConfirm } from '@/Composables/useConfirm';
 import { apiError } from '@/utils/apiError';
-import { formatFileSize, formatDuration, formatDate } from '@/utils/format';
+import { formatFileSize, formatDuration, formatDate, formatMediaDate } from '@/utils/format';
 import { backTarget, previousUrl } from '@/utils/navigation';
 import { conversionUrl, displayUrl, webVideoUrl, thumbnailUrl as smallThumbUrl } from '@/utils/media';
 import axios from 'axios';
@@ -673,6 +702,11 @@ const props = defineProps({
   // total, prev, next } — prev/next : { id, type, title, thumbnail_url } ou null.
   albumNav: {
     type: Object,
+    default: null,
+  },
+  // Commune où le média a été pris (« Sampigny »), si on la connaît.
+  place: {
+    type: String,
     default: null,
   },
   // Partages avec une branche de l'arbre : [{ id, person: { id, name }, include_spouses }]
@@ -934,6 +968,26 @@ const pdfPages = computed(() => (props.media.conversions || [])
 const docPages = computed(() => (pdfPages.value.length
   ? pdfPages.value.map((c, i) => ({ n: i + 1, url: c.url }))
   : (props.media.type === 'photo' && photoUrl.value ? [{ n: 1, url: photoUrl.value }] : [])));
+// ---- Quand et où, sous le titre ------------------------------------------------
+const info = ref(null);
+const geo = ref(null);
+const showMore = ref(editOnOpen);
+const editInfo = async () => {
+  showMore.value = true;
+  await nextTick();
+  info.value?.edit();
+  document.querySelector('[data-tour="info"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+const located = ref({
+  point: props.media.metadata?.latitude != null && props.media.metadata?.longitude != null
+    ? { lat: Number(props.media.metadata.latitude), lng: Number(props.media.metadata.longitude) } : null,
+  place: props.place,
+});
+const onPlaceChanged = (value) => { located.value = value; };
+const whenText = computed(() => formatMediaDate(props.media));
+const where = computed(() => (located.value.point ? located.value.place || t('Voir sur la carte') : null));
+const whereHref = computed(() => `/map?point=${located.value.point.lat.toFixed(5)},${located.value.point.lng.toFixed(5)}`);
+
 const scrollToDetails = () => document.getElementById('doc-details')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 // Photo retouchée : afficher le scan d'origine plutôt que la retouche.
 const showScan = ref(false);
@@ -1122,3 +1176,15 @@ const deleteMedia = async () => {
   }
 };
 </script>
+
+<style>
+.ml-fact {
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; max-width: 100%;
+  padding: 0 .85rem; border-radius: 999px; border: 1px solid var(--color-surface-200);
+  background: var(--color-white); color: var(--color-surface-800); font-size: 14px; font-weight: 600;
+}
+a.ml-fact:hover, button.ml-fact:hover { border-color: var(--color-brand-500); }
+.ml-fact.is-missing { border-style: dashed; border-color: var(--color-surface-400); color: var(--color-brand-800); }
+[data-theme='dark'] .ml-fact.is-missing { color: var(--color-brand-300); }
+@media (max-width: 639px) { :not(.ml-more-open) > .ml-more { display: none !important; } }
+</style>

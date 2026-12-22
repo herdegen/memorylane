@@ -35,8 +35,8 @@
 
       <div ref="mapEl" class="h-[min(20rem,40dvh)] min-h-48 rounded-lg overflow-hidden border border-surface-200 z-0"></div>
 
-      <p class="mt-3 text-sm" :class="coords ? 'text-surface-700' : 'text-surface-400'">
-        <template v-if="coords">{{ $t('Position choisie : :lat, :lng', { lat: coords.lat.toFixed(5), lng: coords.lng.toFixed(5) }) }}</template>
+      <p class="mt-3 text-sm" :class="coords ? 'text-surface-700' : 'text-surface-500'">
+        <template v-if="coords">{{ $t('Position choisie. Touchez ailleurs pour la déplacer.') }}</template>
         <template v-else>{{ $t('Aucune position choisie.') }}</template>
       </p>
 
@@ -69,12 +69,14 @@ import axios from 'axios';
 import BaseModal from '@/Components/BaseModal.vue';
 import { t } from '@/i18n';
 
-defineProps({
+const props = defineProps({
   title: { type: String, required: true },
   description: { type: String, default: '' },
   applyLabel: { type: String, default: () => t('Appliquer') },
   saving: { type: Boolean, default: false },
   errorMessage: { type: String, default: null },
+  // Position actuelle { lat, lng } : la carte s'ouvre dessus.
+  initial: { type: Object, default: null },
 });
 defineEmits(['close', 'apply']);
 
@@ -134,6 +136,11 @@ onMounted(async () => {
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
+
+  if (props.initial) {
+    map.setView([props.initial.lat, props.initial.lng], 13);
+    placeMarker(props.initial.lat, props.initial.lng);
+  }
 
   map.on('click', (e) => {
     placeMarker(e.latlng.lat, e.latlng.lng);

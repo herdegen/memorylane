@@ -264,6 +264,8 @@ const form = reactive({
 // Recrée le champ date à chaque ouverture (il lit sa valeur au montage).
 const editKey = ref(0);
 
+defineExpose({ edit: () => startEditing() });
+
 const startEditing = () => {
   form.title = props.media.title || '';
   form.description = props.media.description || '';

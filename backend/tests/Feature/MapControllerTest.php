@@ -20,6 +20,7 @@ class MapControllerTest extends TestCase
         $this->user = User::factory()->create();
         // Noms des lieux : résolus en tâche de fond par Nominatim, jamais ici.
         \Illuminate\Support\Facades\Bus::fake([\App\Jobs\ResolvePlaceNames::class]);
+        \Illuminate\Support\Facades\Http::fake(['nominatim.openstreetmap.org/reverse*' => \Illuminate\Support\Facades\Http::response(['address' => ['village' => 'Sampigny', 'country_code' => 'fr', 'country' => 'France']])]);
     }
 
     /**
@@ -282,5 +283,16 @@ class MapControllerTest extends TestCase
 
         // Should return 200 if Nominatim is accessible, or 500 if network issue
         $this->assertContains($response->status(), [200, 500]);
+    }
+
+    /** La page de la photo dit OÙ (une commune), pas une latitude ; placer la photo rend le nom tout de suite. */
+    public function test_le_lieu_d_une_photo_est_un_nom(): void
+    {
+        $media = Media::factory()->photo()->create(['user_id' => $this->user->id]);
+        $this->actingAs($this->user)->get("/media/{$media->id}")->assertInertia(fn ($page) => $page->where('place', null));
+
+        $this->actingAs($this->user)->postJson("/map/media/{$media->id}/geolocation", ['latitude' => 48.83, 'longitude' => 5.51])
+            ->assertOk()->assertJsonPath('place', 'Sampigny');
+        $this->actingAs($this->user)->get("/media/{$media->id}")->assertInertia(fn ($page) => $page->where('place', 'Sampigny'));
     }
 }

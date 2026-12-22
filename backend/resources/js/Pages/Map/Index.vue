@@ -83,7 +83,7 @@
 </template>
 
 <script setup>
-import { ref, shallowRef, markRaw, computed, onMounted, onUnmounted } from 'vue';
+import { ref, shallowRef, markRaw, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PeopleSegments from '@/Components/PeopleSegments.vue';
@@ -151,7 +151,7 @@ function show(next) {
 // Copiée, l'adresse rouvre la même vue.
 function syncUrl() {
   const url = new URL(window.location.href);
-  for (const key of ['lieu', 'vue', 'temps', 'proches', 'voyages', 'origines', 'branche', 'cote']) url.searchParams.delete(key);
+  for (const key of ['lieu', 'point', 'vue', 'temps', 'proches', 'voyages', 'origines', 'branche', 'cote']) url.searchParams.delete(key);
   const q = url.searchParams;
   if (view.value === 'home') q.set('vue', 'habiter');
   if (view.value === 'time') {
@@ -190,6 +190,12 @@ onMounted(async () => {
   leafletMap.value = markRaw(map);
   if (view.value === 'home') showHomes();
   await loadAlbums();
+  // Depuis une photo : son lieu exact.
+  const [lat, lng] = (params.get('point') || '').split(',').map(Number);
+  if (map && params.get('point') && Number.isFinite(lat) && Number.isFinite(lng)) {
+    await nextTick();
+    onSearchPlace({ lat, lng, label: t('La photo') });
+  }
 });
 
 onUnmounted(() => {
