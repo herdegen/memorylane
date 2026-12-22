@@ -252,4 +252,30 @@ class ThemeRecapsTest extends TestCase
         $this->assertSame(['theme:mariages:2026:plus', 6], [$recap['key'], $recap['new']]);
         $this->assertSame(['Les mariages de la famille', '6 nouvelles photos depuis la dernière fois.'], (new \App\Notifications\Push\MonthlyRecapReady($recap))->text());
     }
+
+    /** Un lieu où l'on revient compte sans album ; un album de voyage lui donne son nom. */
+    public function test_lieu_ou_l_on_revient_par_la_position(): void
+    {
+        $this->partialMock(GeocodeService::class, function ($mock) {
+            $mock->shouldReceive('cachedRegion')->andReturn('');
+            $mock->shouldReceive('isPlaceNameResolved')->andReturn(true);
+            $mock->shouldReceive('cachedPlaceName')->andReturnUsing(fn ($lat) => $lat > 49 ? 'Montigny-lès-Metz' : 'Coupvray');
+        });
+        foreach ([1954 => '03', 1978 => '07', 1995 => '11'] as $y => $month) {
+            $this->photos("$y-$month-08", 4, null, [], [49.107, 6.164]);
+        }
+        $this->photos('2003-05-08', 12, null, [], [49.5, 6.9]); // une seule année
+        $this->assertSame(['lieu-montigny-les-metz'], $this->keys($this->me));
+        $this->assertSame('Montigny-lès-Metz, d’année en année', app(ThemeRecaps::class)->available($this->me)[0]['title']);
+
+        // Un seul album « Disney » situé, un autre sans position, et des photos hors album.
+        $this->photos('2007-07-14', 4, $this->album('Disney Juillet 2007', 'voyage'), [], [48.870, 2.774]);
+        $this->photos('2008-12-06', 4, $this->album('Disney Decembre 2008', 'voyage'));
+        $this->assertNotContains('serie-disney', $this->keys($this->me));
+        $this->photos('2010-05-14', 4, null, [], [48.872, 2.780]);
+        $this->assertContains('serie-disney', $this->keys($this->me));
+        $disney = collect(app(ThemeRecaps::class)->available($this->me))->firstWhere('key', 'serie-disney');
+        $this->assertSame(['Disney, d’année en année', 2007, 2010, 12], [$disney['title'], $disney['from'], $disney['to'], count($disney['ids'])]);
+        $this->actingAs($this->me)->getJson('/recaps/theme/lieu-montigny-les-metz')->assertOk();
+    }
 }
