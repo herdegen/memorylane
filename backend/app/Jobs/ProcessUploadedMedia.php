@@ -166,17 +166,19 @@ class ProcessUploadedMedia implements ShouldQueue
 
             // Save metadata to database. La géoloc n'écrase jamais une valeur
             // existante avec du vide : certaines sources (import Takeout) la
-            // fournissent hors EXIF, avant ou après ce job.
+            // fournissent hors EXIF, avant ou après ce job. De même pour le
+            // reste : un TIFF converti a déjà livré ses données d'origine.
             $existing = MediaMetadata::where('media_id', $this->media->id)->first();
+            $hasExif = isset($exifData['exif_data']['EXIF']) || isset($exifData['exif_data']['IFD0']);
 
             $values = [
-                'exif_data' => $exifData['exif_data'],
-                'camera_make' => $exifData['camera_make'],
-                'camera_model' => $exifData['camera_model'],
-                'iso' => $exifData['iso'],
-                'aperture' => $exifData['aperture'],
-                'shutter_speed' => $exifData['shutter_speed'],
-                'focal_length' => $exifData['focal_length'],
+                'exif_data' => $hasExif ? $exifData['exif_data'] : ($existing?->exif_data ?? $exifData['exif_data']),
+                'camera_make' => $exifData['camera_make'] ?? $existing?->camera_make,
+                'camera_model' => $exifData['camera_model'] ?? $existing?->camera_model,
+                'iso' => $exifData['iso'] ?? $existing?->iso,
+                'aperture' => $exifData['aperture'] ?? $existing?->aperture,
+                'shutter_speed' => $exifData['shutter_speed'] ?? $existing?->shutter_speed,
+                'focal_length' => $exifData['focal_length'] ?? $existing?->focal_length,
                 'latitude' => $exifData['latitude'] ?? $existing?->latitude,
                 'longitude' => $exifData['longitude'] ?? $existing?->longitude,
                 'altitude' => $exifData['altitude'] ?? $existing?->altitude,

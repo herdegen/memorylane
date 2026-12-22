@@ -955,7 +955,7 @@ class PersonController extends Controller
     public function uploadAvatar(Request $request, Person $person)
     {
         $this->authorizeManage($person);
-        $request->validate(['photo' => 'required|file|max:51200|mimes:jpg,jpeg,png,webp,heic,heif']);
+        $request->validate(['photo' => 'required|file|max:51200|mimes:jpg,jpeg,png,webp,heic,heif,tif,tiff']);
 
         $media = $this->mediaService->uploadMedia($request->file('photo'), $request->user()->id);
         app(\App\Services\FichePublisher::class)->publish($media, $person, $request->user());

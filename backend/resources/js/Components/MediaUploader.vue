@@ -329,7 +329,7 @@ const phase = ref('select'); // select | uploading | done
 const summary = ref({});
 let idCounter = 0;
 
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif'];
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/tiff'];
 const VIDEO_TYPES = [
   'video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/x-matroska', 'video/webm',
   // Vieux formats (caméscope, DVD, vieux téléphones) : convertis en MP4 optimisé après l'envoi.
@@ -347,7 +347,7 @@ const EXT_MIME = {
   mpg: 'video/mpeg', mpeg: 'video/mpeg', mpe: 'video/mpeg', m2v: 'video/mpeg', vob: 'video/mpeg',
   mts: 'video/mp2t', m2ts: 'video/mp2t', ts: 'video/mp2t', '3gp': 'video/3gpp', '3g2': 'video/3gpp',
   wmv: 'video/x-ms-wmv', flv: 'video/x-flv', dv: 'video/dv',
-  heic: 'image/heic', heif: 'image/heif',
+  heic: 'image/heic', heif: 'image/heif', tif: 'image/tiff', tiff: 'image/tiff',
 };
 
 const KNOWN_TYPES = new Set([...IMAGE_TYPES, ...VIDEO_TYPES, ...DOC_TYPES]);
@@ -401,7 +401,9 @@ const DIRECT_UPLOAD_THRESHOLD = 100 * 1024 * 1024; // 100 Mo
 const MAX_VIDEO_SIZE = 20 * 1024 * 1024 * 1024; // 20 Go
 const MAX_DEFAULT_SIZE = 2097152000; // 2 Go
 
-const needsDirectUpload = (file) => isVideo(resolveMime(file)) || file.size > DIRECT_UPLOAD_THRESHOLD;
+// (un TIFF passe toujours par le serveur, qui le convertit en JPEG)
+const needsDirectUpload = (file) => isVideo(resolveMime(file))
+  || (file.size > DIRECT_UPLOAD_THRESHOLD && resolveMime(file) !== 'image/tiff');
 
 const handleDrop = (e) => {
   isDragging.value = false;

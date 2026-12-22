@@ -3902,5 +3902,7 @@
     "dernier envoi le :date": "último envío el :date",
     "Le dernier envoi a échoué. Retirez cet appareil puis activez-le à nouveau.": "El último envío ha fallado. Quite este dispositivo y vuelva a activarlo.",
     "Aucun téléphone dans cette liste : les notifications n’arrivent que sur cet ordinateur, quand le navigateur est ouvert. Pour les recevoir sur votre téléphone, ouvrez cette page depuis le téléphone et touchez « Activer sur cet appareil ».": "No hay ningún teléfono en esta lista: las notificaciones solo llegan al ordenador, con el navegador abierto. Para recibirlas en su teléfono, abra esta página desde el teléfono y toque «Activar en este dispositivo».",
-    "Ce que la famille refait, d’année en année. Chaque nouvelle photo y prend place toute seule.": "Lo que la familia repite, año tras año. Cada foto nueva encuentra su sitio sola."
+    "Ce que la famille refait, d’année en année. Chaque nouvelle photo y prend place toute seule.": "Lo que la familia repite, año tras año. Cada foto nueva encuentra su sitio sola.",
+    "Les fichiers bruts d’appareil photo (RAW) ne sont pas pris en charge : exportez la photo en JPEG.": "Los archivos RAW de cámara no son compatibles: exporte la foto en JPEG.",
+    "Ce TIFF contient plusieurs pages : enregistrez-le en PDF, ou une page par fichier.": "Este TIFF tiene varias páginas: guárdelo en PDF, o una página por archivo."
 }

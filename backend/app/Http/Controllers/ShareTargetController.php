@@ -23,7 +23,7 @@ class ShareTargetController extends Controller
 
         $request->validate([
             'media'   => ['required', 'array', 'min:1'],
-            'media.*' => ['file', 'mimetypes:image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif,video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm', 'max:512000'],
+            'media.*' => ['file', 'mimetypes:image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif,image/tiff,video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm', 'max:512000'],
         ], [
             'media.required' => __('Aucun fichier reçu.'),
             'media.*.mimetypes' => __('Seules les photos et vidéos sont acceptées.'),
