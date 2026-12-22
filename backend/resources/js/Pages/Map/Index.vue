@@ -16,7 +16,7 @@
           </template>
           <template v-else-if="docked && view === 'time'">
             <h1 class="text-display text-[22px] leading-7 text-surface-900">{{ $t('La famille dans le temps') }}</h1>
-            <p class="mt-2 text-sm text-surface-600">{{ $t('Naissances, mariages, maisons successives et voyages : lancez la lecture et regardez la famille se déplacer, année après année.') }}</p>
+            <p class="mt-2 text-sm text-surface-600">{{ $t('Naissances, mariages, maisons successives et voyages. Lancez la lecture et regardez la famille se déplacer, année après année.') }}</p>
           </template>
           <!-- Les vues « Albums » et « Origines » y posent leur contenu. -->
           <div id="map-panel"></div>
@@ -304,9 +304,10 @@ function hideHomes() {
 /* Le crédit OpenStreetMap (obligatoire) reste au-dessus de la bande du bas. */
 .ml-map .leaflet-bottom { margin-bottom: var(--ml-map-bottom, 0px); }
 @media (max-width: 639px) { .ml-map .leaflet-bottom { margin-bottom: var(--ml-map-bottom, 1.75rem); } }
-/* Zoom fractionnaire : tuiles un rien plus larges, sinon des filets blancs
-   apparaissent entre elles. */
-.ml-map .leaflet-tile-pane img.leaflet-tile { width: 256.6px !important; height: 256.6px !important; }
+/* Zoom fractionnaire : tuiles un rien plus larges, sinon des filets
+   apparaissent entre elles ; sans le mélange de Leaflet, qui éclaircirait
+   leur recouvrement. */
+.ml-map .leaflet-tile-pane img.leaflet-tile { width: 256.6px !important; height: 256.6px !important; mix-blend-mode: normal !important; }
 .ml-map .leaflet-top.leaflet-right { margin: 8px 8px 0 0; }
 .ml-map .leaflet-control-zoom a { width: 40px; height: 40px; line-height: 40px; font-size: 20px; }
 </style>

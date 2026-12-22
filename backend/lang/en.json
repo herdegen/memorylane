@@ -3837,7 +3837,7 @@
     "+ :count ailleurs": "+ :count elsewhere",
     "Aucun album n’a encore de lieu.": "No album has a place yet.",
     "Chargement des albums…": "Loading albums…",
-    "Naissances, mariages, maisons successives et voyages : lancez la lecture et regardez la famille se déplacer, année après année.": "Births, weddings, homes and trips: press play and watch the family move, year after year.",
+    "Naissances, mariages, maisons successives et voyages. Lancez la lecture et regardez la famille se déplacer, année après année.": "Births, weddings, homes and trips: press play and watch the family move, year after year.",
     "Chercher sur la carte": "Search the map",
     "Impossible de charger les albums de la carte. Réessayez dans un instant.": "Could not load the albums on the map. Please try again in a moment.",
     "Aucune adresse connue pour l’instant.": "No known address yet.",
@@ -3851,5 +3851,6 @@
     "Voyages, week-ends, soirées : les albums du cercle sur une carte. Touche un endroit pour revoir tout ce qui s’y est passé.": "Trips, weekends, parties: the circle’s albums on a map. Tap a place to look back on everything that happened there.",
     ":count album ici|:count albums ici": ":count album here|:count albums here",
     "Voir l’autre|Voir les :count autres": "See the other one|See the :count others",
-    ":count album sans lieu|:count albums sans lieu": ":count album without a place|:count albums without a place"
+    ":count album sans lieu|:count albums sans lieu": ":count album without a place|:count albums without a place",
+    "Voir l’autre nom|Voir les :count autres noms": "See the other name|See the :count other names"
 }

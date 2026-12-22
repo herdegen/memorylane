@@ -172,7 +172,7 @@ let stripLocked = 0; // défilement dû à la page : ne change pas la fiche choi
 const panelHeight = () => (props.docked ? 0 : panel.value?.offsetHeight ?? 0);
 const padding = () => (props.docked
   ? { paddingTopLeft: [70, 70], paddingBottomRight: [70, 70] }
-  : { paddingTopLeft: [40, 100], paddingBottomRight: [40, panelHeight() + 36] });
+  : { paddingTopLeft: [58, 100], paddingBottomRight: [58, panelHeight() + 40] });
 
 // Mouvement demandé par la page (et non par le doigt) : la sélection et la
 // liste en cours survivent au déplacement.

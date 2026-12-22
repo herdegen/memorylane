@@ -3841,7 +3841,7 @@
     "+ :count ailleurs": "+ :count en otros lugares",
     "Aucun album n’a encore de lieu.": "Ningún álbum tiene lugar todavía.",
     "Chargement des albums…": "Cargando álbumes…",
-    "Naissances, mariages, maisons successives et voyages : lancez la lecture et regardez la famille se déplacer, année après année.": "Nacimientos, bodas, casas y viajes: dale a reproducir y mira cómo se mueve la familia, año tras año.",
+    "Naissances, mariages, maisons successives et voyages. Lancez la lecture et regardez la famille se déplacer, année après année.": "Nacimientos, bodas, casas y viajes: dale a reproducir y mira cómo se mueve la familia, año tras año.",
     "Chercher sur la carte": "Buscar en el mapa",
     "Impossible de charger les albums de la carte. Réessayez dans un instant.": "No se han podido cargar los álbumes del mapa. Inténtalo de nuevo en un momento.",
     "Aucune adresse connue pour l’instant.": "Aún no hay ninguna dirección conocida.",
@@ -3855,5 +3855,6 @@
     "Voyages, week-ends, soirées : les albums du cercle sur une carte. Touche un endroit pour revoir tout ce qui s’y est passé.": "Viajes, fines de semana, fiestas: los álbumes del círculo en un mapa. Toca un lugar para revivir todo lo que pasó allí.",
     ":count album ici|:count albums ici": ":count álbum aquí|:count álbumes aquí",
     "Voir l’autre|Voir les :count autres": "Ver el otro|Ver los otros :count",
-    ":count album sans lieu|:count albums sans lieu": ":count álbum sin lugar|:count álbumes sin lugar"
+    ":count album sans lieu|:count albums sans lieu": ":count álbum sin lugar|:count álbumes sin lugar",
+    "Voir l’autre nom|Voir les :count autres noms": "Ver el otro apellido|Ver los otros :count apellidos"
 }

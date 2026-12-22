@@ -175,7 +175,7 @@
           <!-- Légende : une couleur par nom de famille ; un nom = sa lignée -->
           <div class="mt-2 flex flex-wrap gap-1.5" :class="docked ? '' : 'max-h-16 sm:max-h-24 overflow-y-auto'">
             <button
-              v-for="s in legend"
+              v-for="s in shownLegend"
               :key="s.key"
               type="button"
               class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs transition-opacity"
@@ -184,7 +184,10 @@
               @click="surnameFilter = surnameFilter === s.key ? null : s.key"
             >
               <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: s.color }" aria-hidden="true"></span>
-              {{ s.label }} <span class="text-surface-400">{{ s.count }}</span>
+              {{ s.label }} <span class="text-surface-500">{{ s.count }}</span>
+            </button>
+            <button v-if="docked && legend.length > LEGEND_SIZE + 2" type="button" class="px-2 py-0.5 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline" @click="allNames = !allNames">
+              {{ allNames ? $t('Réduire') : $tc('Voir l’autre nom|Voir les :count autres noms', legend.length - LEGEND_SIZE) }}
             </button>
           </div>
 
@@ -278,6 +281,15 @@ const legend = computed(() => {
     counts.set(k, e);
   }
   return [...counts.values()].sort((a, b) => a.gen - b.gen || b.count - a.count).map((e) => ({ ...e, color: colors.value.get(e.key) }));
+});
+
+// Colonne (ordinateur) : les noms les plus proches de moi d'abord, le reste à
+// la demande ; le nom choisi reste toujours visible.
+const LEGEND_SIZE = 12;
+const allNames = ref(false);
+const shownLegend = computed(() => {
+  if (!props.docked || allNames.value || legend.value.length <= LEGEND_SIZE + 2) return legend.value;
+  return legend.value.filter((s, i) => i < LEGEND_SIZE || s.key === surnameFilter.value);
 });
 
 // Ancêtres d'une fiche (elle comprise).
@@ -800,9 +812,9 @@ async function draw({ refit = true, animate = refit } = {}) {
     // Recadrage : le zoom qu'il déclenche ne doit pas relancer un dessin
     // (il effacerait celui-ci et son animation).
     fitting = true;
-    // Téléphone : le cœur de l'ascendance (les 5 % les plus excentrés de
-    // chaque côté écartés du cadrage, toujours visibles en dézoomant).
-    const frame = narrow && pts0.length >= 20 ? coreBox(pts0, 0.05) : pts0;
+    // Le cœur de l'ascendance : les plus excentrés de chaque côté (5 % sur
+    // téléphone, 2 % ailleurs) sortent du cadrage, visibles en dézoomant.
+    const frame = pts0.length >= 20 ? coreBox(pts0, narrow ? 0.05 : 0.02) : pts0;
     if (pts0.length) props.map.fitBounds(L.latLngBounds(frame), { maxZoom: 10, paddingTopLeft: [40, props.docked ? 50 : 96], paddingBottomRight: [props.docked ? 110 : 40, below0], animate: false });
     fitting = false;
   }
@@ -876,13 +888,16 @@ async function draw({ refit = true, animate = refit } = {}) {
       ? L.marker(pos(first), {
           icon: L.divIcon({
             className: `ml-origins-g${Math.min(first.generation, 30)}`,
-            html: badges.get(group) === 'dot'
+            html: badges.get(group) === 'mini'
+              ? `<div style="width:13px;height:13px;margin:7px;border-radius:999px;background:${color};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)"></div>`
+              : badges.get(group) === 'dot'
               ? `<div style="display:grid;place-items:center;width:26px;height:26px;border-radius:999px;background:${color};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);font:700 11px/1 system-ui,sans-serif;color:#fff">${group.length}</div>`
               : `<div style="display:flex;align-items:center;gap:4px;padding:2px 8px 2px 3px;border-radius:999px;background:#fff;border:2px solid ${color};box-shadow:0 2px 6px rgba(0,0,0,.25);font:600 12px/1.2 system-ui,sans-serif;color:#1f2937;white-space:nowrap"><span style="display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:999px;background:${color};color:#fff;font-size:11px">${group.length}</span>${escapeHtml(shortPlace(first.birth_place))}</div>`,
             iconSize: null,
             iconAnchor: [14, 14],
           }),
           riseOnHover: true,
+          zIndexOffset: badges.get(group) === 'mini' ? -1000 : group.length * 20,
         }).addTo(layer)
       : L.circleMarker(pos(first), {
       className: `ml-origins-g${Math.min(first.generation, 30)}`,
@@ -930,7 +945,7 @@ async function draw({ refit = true, animate = refit } = {}) {
 
 // Lieux regroupés : le nom de la ville quand il tient sans rien recouvrir (les
 // plus peuplés d'abord), sinon le nombre seul ; le nom reste au survol et
-// revient en zoomant.
+// revient en zoomant. Collé à un voisin : un simple point.
 function badgeStyles(groups) {
   const styles = new Map();
   const taken = [];
@@ -938,9 +953,10 @@ function badgeStyles(groups) {
   for (const g of [...groups].sort((a, b) => b.length - a.length)) {
     const pt = props.map.latLngToContainerPoint(pos(g[0]));
     const full = [pt.x - 16, pt.y - 16, pt.x + 26 + shortPlace(g[0].birth_place).length * 7.2, pt.y + 16];
-    const named = !hits(full);
-    styles.set(g, named ? 'named' : 'dot');
-    taken.push(named ? full : [pt.x - 15, pt.y - 15, pt.x + 15, pt.y + 15]);
+    const small = [pt.x - 13, pt.y - 13, pt.x + 13, pt.y + 13];
+    const style = !hits(full) ? 'named' : !hits(small) ? 'dot' : 'mini';
+    styles.set(g, style);
+    if (style !== 'mini') taken.push(style === 'named' ? full : small);
   }
   return styles;
 }

@@ -348,9 +348,10 @@ async function start(tracks) {
   if (destroyed) return;
 
   // Cadrage sur les lieux de la famille, au-dessus de la frise.
-  // Sur téléphone, la région d'origine (la France pour une famille
-  // française) : les lointains apparaissent en dézoomant.
-  const bounds = (simple && origin?.bounds) || dataBounds(tracks);
+  // La région d'origine (la France pour une famille française), sur tous les
+  // écrans : un seul voyage lointain ne doit pas montrer le monde entier ; les
+  // lointains apparaissent en dézoomant.
+  const bounds = origin?.bounds || dataBounds(tracks);
   if (bounds) {
     const bottom = (dock.value?.offsetHeight ?? 0) + 24;
     map.fitBounds(bounds, simple
