@@ -68,6 +68,14 @@ class TextMatch
         return ($from > 0 ? '…' : '').trim($cut).($to < count($chars) ? '…' : '');
     }
 
+    /** Chaque mot cherché est un mot entier du nom, sans faute tolérée. */
+    public static function hasWords(?string $name, string $query): bool
+    {
+        $tokens = self::words($query);
+
+        return $tokens !== [] && array_diff($tokens, self::words($name)) === [];
+    }
+
     private static function inWords(string $token, array $words): bool
     {
         $n = strlen($token);

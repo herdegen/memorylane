@@ -15,6 +15,8 @@ class TextMatchTest extends TestCase
         $this->assertSame(1, TextMatch::score('Mariage Yvette', 'mariage reine'));
         $this->assertSame(0, TextMatch::score('Alexandre HERDEGEN', 'metz'));
         $this->assertSame(0, TextMatch::score(null, 'metz'));
+        $this->assertTrue(TextMatch::hasWords('Montigny-lès-Metz, France', 'Metz'));
+        $this->assertFalse(TextMatch::hasWords('Saint-Paulien', 'paul'));
     }
 
     public function test_passage_ou_le_mot_apparait(): void

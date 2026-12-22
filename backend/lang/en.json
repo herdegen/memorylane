@@ -3855,5 +3855,6 @@
     "Voir l’album sur la carte|Voir les :count albums sur la carte": "See the album on the map|See the :count albums on the map",
     "Tous au même endroit : choisissez un album.": "All in the same spot: pick an album.",
     "Fermer et revenir à « Remonter le fil »": "Close and go back to “Follow the thread”",
-    "Voir son arbre ici|Voir les :count ancêtres d’ici": "See their tree here|See the :count ancestors from here"
+    "Ouvrir l’arbre (:count)": "Open the tree (:count)",
+    "Nom de naissance : :name": "Birth name: :name"
 }

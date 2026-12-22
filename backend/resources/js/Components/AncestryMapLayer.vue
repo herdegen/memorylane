@@ -64,7 +64,7 @@
             <span class="block text-xs text-surface-600">{{ $t(arrival.person.gender === 'F' ? 'Née à :place' : (arrival.person.gender === 'M' ? 'Né à :place' : 'Né·e à :place'), { place: arrival.place }) }}</span>
           </p>
           <div class="mt-3 flex gap-2">
-            <button v-if="arrival.count > 1" type="button" class="flex-1 h-11 rounded-xl bg-brand-700 px-3 text-sm font-semibold text-snow" @click="openArrival">{{ $tc('Voir son arbre ici|Voir les :count ancêtres d’ici', arrival.count) }}</button>
+            <button v-if="arrival.count > 1" type="button" class="flex-1 h-11 rounded-xl bg-brand-700 px-3 text-sm font-semibold text-snow" @click="openArrival">{{ $t('Ouvrir l’arbre (:count)', { count: arrival.count }) }}</button>
             <button type="button" class="flex-1 h-11 rounded-xl border border-surface-300 px-3 text-sm font-semibold text-surface-700" @click="startWalk">{{ $t('Remonter le fil') }}</button>
           </div>
         </template>
@@ -152,8 +152,8 @@
               role="radio"
               :aria-checked="side === opt.value"
               :disabled="opt.disabled"
-              :class="[side === opt.value ? 'bg-brand-600 text-white' : 'text-surface-700 hover:bg-surface-100', docked ? 'py-1' : 'h-10 font-semibold']"
-              class="rounded-full px-3 transition-colors disabled:opacity-40"
+              :class="[side === opt.value ? 'bg-brand-600 text-white' : 'text-surface-700 hover:bg-surface-100', docked ? 'py-1 px-3' : 'h-10 px-1 text-[13px] font-semibold whitespace-nowrap']"
+              class="rounded-full transition-colors disabled:opacity-40"
               @click="side = opt.value"
             >{{ opt.label }}</button>
           </div>
@@ -714,6 +714,15 @@ function placeAnchor() {
 }
 // Suivre le fil : la grille se ferme, la carte va jusqu'au lieu ; un lieu
 // regroupé y ouvre sa grille, un ancêtre seul sa petite fiche.
+// Long vol d'un lieu à l'autre : seulement le fond de carte. Les fils et les
+// points, agrandis par le zoom jusqu'à être redessinés, traverseraient l'écran.
+function glide(latlng, zoom, duration) {
+  const el = props.map.getContainer();
+  el.classList.add('ml-origins-glide');
+  props.map.once('moveend', () => setTimeout(() => el.classList.remove('ml-origins-glide'), 120));
+  props.map.flyTo(latlng, zoom, { duration });
+}
+
 // Téléphone et tablette : le temps du voyage, seulement la carte ; à
 // l'arrivée, une petite fiche (les arbres du lieu, sur demande).
 const travelling = ref(false);
@@ -735,7 +744,7 @@ function travelTo(target, latlng) {
   };
   nextTick(() => {
     props.map.once('moveend', () => setTimeout(arrive, 250));
-    props.map.flyTo(latlng, 12, { duration: 1.4 });
+    glide(latlng, 12, 1.4);
   });
 }
 function openArrival() {
@@ -751,7 +760,7 @@ function followTo(target) {
   if (!props.docked) { travelTo(target, latlng); return; }
   placeView.value = null;
   props.map.once('moveend', () => setTimeout(() => openAt(latlng, target.id), 120));
-  props.map.flyTo(latlng, Math.min(props.map.getMaxZoom() || 18, PLACE_ZOOM), { duration: 1.2 });
+  glide(latlng, Math.min(props.map.getMaxZoom() || 18, PLACE_ZOOM), 1.2);
 }
 function openAt(latlng, personId) {
   const group = [...shown.value].map((id) => byId.value.get(id))
@@ -965,7 +974,7 @@ async function draw({ refit = true, animate = refit } = {}) {
         if (!props.docked) { arrival.value = null; placeView.value = view; return; }
         // Ordinateur : zoom au plus près de la ville, puis la grille s'y pose.
         props.map.once('moveend', () => { placeView.value = view; });
-        props.map.flyTo(latlng, Math.min(props.map.getMaxZoom() || 18, PLACE_ZOOM), { duration: 0.8 });
+        glide(latlng, Math.min(props.map.getMaxZoom() || 18, PLACE_ZOOM), 0.8);
       });
       marker.bindTooltip(escapeHtml(`${shortPlace(first.birth_place)} : ${tc(':count ancêtre|:count ancêtres', group.length)}`), { direction: 'top', offset: [0, -6] });
       continue;
@@ -1205,7 +1214,7 @@ onBeforeUnmount(() => {
   props.map.off('moveend zoomend', onMapSettle);
   props.map.off('click', onMapClick);
   window.removeEventListener('keydown', onEsc);
-  props.map.getContainer().classList.remove('ml-origins-dim');
+  props.map.getContainer().classList.remove('ml-origins-dim', 'ml-origins-glide');
   growTimers.forEach(clearTimeout);
   softenTiles(false);
   halo?.remove();
@@ -1229,6 +1238,8 @@ onBeforeUnmount(() => {
 .leaflet-interactive.ml-origins-flow { stroke-dasharray: 10 8; animation: ml-origins-flow 1.6s linear infinite; }
 @keyframes ml-origins-flow { to { stroke-dashoffset: 18; } }
 @media (prefers-reduced-motion: reduce) { .leaflet-interactive.ml-origins-flow { animation: none; stroke-dasharray: none; } }
+/* Pendant un vol : le fond de carte seul. */
+.ml-origins-glide .leaflet-overlay-pane, .ml-origins-glide .leaflet-marker-pane, .ml-origins-glide .leaflet-tooltip-pane, .ml-origins-glide .leaflet-popup-pane { opacity: 0; }
 /* Lieu où l'on vient d'arriver en suivant un fil. */
 .ml-origins-halo { background: none; border: 0; }
 .ml-origins-halo i { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; border-radius: 50%; border: 4px solid #f59e0b; animation: ml-origins-halo 1.5s ease-out infinite; }

@@ -3859,5 +3859,6 @@
     "Voir l’album sur la carte|Voir les :count albums sur la carte": "Ver el álbum en el mapa|Ver los :count álbumes en el mapa",
     "Tous au même endroit : choisissez un album.": "Todos en el mismo sitio: elige un álbum.",
     "Fermer et revenir à « Remonter le fil »": "Cerrar y volver a «Seguir el hilo»",
-    "Voir son arbre ici|Voir les :count ancêtres d’ici": "Ver su árbol aquí|Ver los :count antepasados de aquí"
+    "Ouvrir l’arbre (:count)": "Abrir el árbol (:count)",
+    "Nom de naissance : :name": "Apellido de nacimiento: :name"
 }

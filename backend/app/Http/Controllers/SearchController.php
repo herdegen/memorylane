@@ -60,7 +60,8 @@ class SearchController extends Controller
             ? collect()
             : $this->searchWithin(Story::class, $query, fn () => Story::inContext($user)->pluck('stories.id'), 12, ['chapters']);
 
-        $here = $places->filter(fn ($place) => TextMatch::score($place, $query) === 2);
+        // Mots entiers seulement : « paul » ne propose pas Saint-Paulien.
+        $here = $places->filter(fn ($place) => TextMatch::hasWords($place, $query));
         $albums = $this->named($foundAlbums, fn ($a) => $a->name, $query);
         // Albums pris dans un lieu qui porte ce nom, même si leur titre n'en dit rien.
         $albums = $albums->concat(
@@ -199,6 +200,8 @@ class SearchController extends Controller
                 'name'       => $p->name,
                 // Années de vie : distingue les homonymes.
                 'years'      => $this->lifeYears($p),
+                // Trouvée par son nom de naissance : le dire.
+                'born_as'    => TextMatch::score($p->name, $query) < 2 && TextMatch::score($p->maiden_name, $query) > 0 ? $p->maiden_name : null,
                 'avatar_url' => $this->personAvatarUrl($p),
             ])->values()];
     }

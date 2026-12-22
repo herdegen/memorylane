@@ -13,7 +13,7 @@
       <p v-if="!items.length" class="text-sm text-surface-600">{{ emptyText }}</p>
 
       <section v-for="g in sections" :key="g.key" class="flex flex-col gap-2">
-        <h2>
+        <h2 v-if="!scope?.hint">
           <button type="button" class="text-[13px] font-semibold text-surface-600 hover:text-surface-900 hover:underline" @click="openGroup(g)">{{ g.title }} · {{ g.items.length }}</button>
         </h2>
         <Link
@@ -150,7 +150,7 @@ const sections = computed(() => {
   const inList = new Set(listed.value.map((a) => a.id));
   return groups.value.map((g) => {
     const list = items.value.filter((a) => inList.has(a.id) && g.ids.has(a.id));
-    const open = expanded.has(g.key) || list.length <= SECTION_SIZE + 1;
+    const open = scope.value?.hint || expanded.has(g.key) || list.length <= SECTION_SIZE + 1;
     let shown = open ? list : list.slice(0, SECTION_SIZE);
     // L'album choisi sur la carte est toujours visible dans la liste.
     const chosen = list.find((a) => a.id === selectedId.value);

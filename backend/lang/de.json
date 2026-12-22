@@ -3859,5 +3859,6 @@
     "Voir l’album sur la carte|Voir les :count albums sur la carte": "Album auf der Karte ansehen|:count Alben auf der Karte ansehen",
     "Tous au même endroit : choisissez un album.": "Alle am selben Ort: Wähle ein Album.",
     "Fermer et revenir à « Remonter le fil »": "Schließen und zurück zu „Dem Faden folgen“",
-    "Voir son arbre ici|Voir les :count ancêtres d’ici": "Den Baum hier ansehen|Die :count Vorfahren von hier ansehen"
+    "Ouvrir l’arbre (:count)": "Baum öffnen (:count)",
+    "Nom de naissance : :name": "Geburtsname: :name"
 }

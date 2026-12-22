@@ -31,23 +31,6 @@
       <div v-if="loading" class="px-4 py-3 text-sm text-surface-400">{{ $t('Recherche…') }}</div>
 
       <template v-else-if="hasResults">
-        <!-- Personnes -->
-        <div v-if="results.people.length > 0">
-          <p class="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-surface-400">{{ $t('Personnes') }}</p>
-          <button
-            v-for="person in results.people"
-            :key="`person-${person.id}`"
-            @click="go(`/people/${person.id}`)"
-            class="w-full px-4 py-2 text-left hover:bg-surface-50 transition flex items-center gap-3"
-          >
-            <PersonAvatar :person="person" :size="7" />
-            <span class="min-w-0">
-              <span class="text-sm text-surface-900 block truncate">{{ person.name }}</span>
-              <span v-if="person.years" class="text-xs text-surface-500 block">{{ person.years }}</span>
-            </span>
-          </button>
-        </div>
-
         <!-- Lieu : tous ses albums, sur la carte -->
         <button
           v-for="place in results.places"
@@ -63,6 +46,23 @@
             <span class="text-xs text-surface-500 block">{{ $tc('Voir l’album sur la carte|Voir les :count albums sur la carte', place.count) }}</span>
           </span>
         </button>
+
+        <!-- Personnes -->
+        <div v-if="results.people.length > 0">
+          <p class="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-surface-400">{{ $t('Personnes') }}</p>
+          <button
+            v-for="person in results.people"
+            :key="`person-${person.id}`"
+            @click="go(`/people/${person.id}`)"
+            class="w-full px-4 py-2 text-left hover:bg-surface-50 transition flex items-center gap-3"
+          >
+            <PersonAvatar :person="person" :size="7" />
+            <span class="min-w-0">
+              <span class="text-sm text-surface-900 block truncate">{{ person.name }}</span>
+              <span v-if="person.born_as || person.years" class="text-xs text-surface-500 block truncate">{{ [person.born_as && $t('Nom de naissance : :name', { name: person.born_as }), person.years].filter(Boolean).join(' · ') }}</span>
+            </span>
+          </button>
+        </div>
 
         <!-- Albums -->
         <div v-if="results.albums.length > 0">
@@ -252,8 +252,8 @@ const openFirstResult = () => {
   openWhenReady = false;
   const r = results.value;
   const first =
-    (r.people[0] && `/people/${r.people[0].id}`)
-    || (r.places[0] && `/map?lieu=${encodeURIComponent(r.places[0].query)}`)
+    (r.places[0] && `/map?lieu=${encodeURIComponent(r.places[0].query)}`)
+    || (r.people[0] && `/people/${r.people[0].id}`)
     || (r.albums[0] && `/albums/${r.albums[0].id}`)
     || (r.stories[0] && `/stories/${r.stories[0].id}`)
     || (r.tags[0] && `/media?tags[]=${r.tags[0].id}`)
