@@ -3913,5 +3913,7 @@
     "Les plus belles": "Die schönsten",
     "environ :minutes minutes": "etwa :minutes Minuten",
     "Les favorites (★) et les meilleurs moments, environ :minutes minutes": "Favoriten (★) und die schönsten Momente, etwa :minutes Minuten",
-    "Les meilleurs moments dans l’ordre, environ :minutes minutes": "Die schönsten Momente der Reihe nach, etwa :minutes Minuten"
+    "Les meilleurs moments dans l’ordre, environ :minutes minutes": "Die schönsten Momente der Reihe nach, etwa :minutes Minuten",
+    "Les fichiers bruts d’appareil photo (RAW) ne sont pas pris en charge : exportez la photo en JPEG.": "RAW-Dateien von Kameras werden nicht unterstützt: Exportieren Sie das Foto als JPEG.",
+    "Ce TIFF contient plusieurs pages : enregistrez-le en PDF, ou une page par fichier.": "Dieses TIFF hat mehrere Seiten: Speichern Sie es als PDF oder eine Seite pro Datei."
 }

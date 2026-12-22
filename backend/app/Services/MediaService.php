@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class MediaService
 {
@@ -288,7 +289,7 @@ class MediaService
      */
     public const EXTENSIONS = [
         'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/webp' => 'webp',
-        'image/heic' => 'heic', 'image/heif' => 'heif',
+        'image/heic' => 'heic', 'image/heif' => 'heif', 'image/tiff' => 'tif',
         'video/mp4' => 'mp4', 'video/quicktime' => 'mov', 'video/x-msvideo' => 'avi', 'video/avi' => 'avi',
         'video/x-matroska' => 'mkv', 'video/webm' => 'webm',
         // Formats de caméscope, DVD, vieux téléphones (import Drive : optimisés en MP4).
@@ -325,10 +326,15 @@ class MediaService
         $isHeic = in_array($extension, ['heic', 'heif'])
             || in_array($mimeType, ['image/heic', 'image/heif']);
 
-        if ($isHeic) {
-            // Photos iPhone : on convertit en JPEG (affichable partout) avant
-            // stockage. L'original HEIC n'est pas conservé.
-            [$jpegPath, $width, $height] = $this->convertHeicToJpeg($file);
+        $isTiff = $mimeType === 'image/tiff';
+        // Appareil, réglages, position : lus avant la conversion, qui les perd.
+        $exif = $isTiff ? app(ExifExtractor::class)->extract($file->getRealPath()) : null;
+
+        if ($isHeic || $isTiff) {
+            // Photos iPhone, scans TIFF : on convertit en JPEG (affichable
+            // partout) avant stockage. L'original n'est pas conservé.
+            [$jpegPath, $width, $height] = $isTiff ? $this->convertTiffToJpeg($file) : $this->convertHeicToJpeg($file);
+            $originalName = $isTiff ? preg_replace('/\.tiff?$/i', '', $originalName).'.jpg' : $originalName;
             try {
                 $type = 'photo';
                 $mimeType = 'image/jpeg';
@@ -361,7 +367,13 @@ class MediaService
             'width' => $dimensions['width'] ?? null,
             'height' => $dimensions['height'] ?? null,
             'uploaded_at' => now(),
+            // La vraie date de prise de vue seulement : la date générale d'un
+            // TIFF est le plus souvent celle de la numérisation.
+            'taken_at' => empty($exif['exif_data']['EXIF']['DateTimeOriginal']) ? null : $exif['taken_at'],
         ]);
+        if ($exif) {
+            $media->metadata()->create(collect($exif)->except('taken_at')->all());
+        }
 
         $this->dispatchProcessingJobs($media);
 
@@ -586,6 +598,56 @@ class MediaService
         $image->clear();
 
         return [$tmp, $width, $height];
+    }
+
+    /** Fichiers bruts d'appareil photo, reconnus à tort comme des TIFF (on n'en lirait que la vignette). */
+    private const RAW_EXTENSIONS = ['nef', 'nrw', 'dng', 'cr2', 'arw', 'pef', 'orf', 'srw', 'rw2'];
+
+    /**
+     * Convertit un scan TIFF en JPEG de haute qualité (95) dans un fichier
+     * temporaire. Renvoie [chemin_jpeg, largeur, hauteur]. Une vignette jointe
+     * est ignorée ; plusieurs vraies pages sont refusées plutôt que perdues.
+     *
+     * @throws ValidationException fichier non convertible, message à montrer
+     */
+    protected function convertTiffToJpeg(UploadedFile $file): array
+    {
+        if (in_array(strtolower($file->getClientOriginalExtension()), self::RAW_EXTENSIONS, true)) {
+            throw ValidationException::withMessages(['file' => __('Les fichiers bruts d’appareil photo (RAW) ne sont pas pris en charge : exportez la photo en JPEG.')]);
+        }
+        // Format imposé, comme pour le HEIC. Tailles d'abord, sans décoder.
+        $source = 'tiff:'.$file->getRealPath();
+        $ping = new \Imagick;
+        $ping->pingImage($source);
+        $areas = [];
+        foreach ($ping as $i => $page) {
+            $areas[$i] = $page->getImageWidth() * $page->getImageHeight();
+        }
+        $ping->clear();
+        $main = array_search(max($areas), $areas, true);
+        if (count(array_filter($areas, fn ($a) => $a >= $areas[$main] / 4)) > 1) {
+            throw ValidationException::withMessages(['file' => __('Ce TIFF contient plusieurs pages : enregistrez-le en PDF, ou une page par fichier.')]);
+        }
+
+        $image = new \Imagick;
+        $image->readImage("{$source}[{$main}]");
+        // Transparence sur fond blanc (le JPEG n'en a pas), quadrichromie en RVB.
+        $image->setImageBackgroundColor('white');
+        $image->setImageAlphaChannel(\Imagick::ALPHACHANNEL_REMOVE);
+        if ($image->getImageColorspace() === \Imagick::COLORSPACE_CMYK) {
+            $image->transformImageColorspace(\Imagick::COLORSPACE_SRGB);
+        }
+        $image->setImageDepth(8);
+        $image->setImageFormat('jpeg');
+        $image->setImageCompression(\Imagick::COMPRESSION_JPEG);
+        $image->setImageCompressionQuality(95);
+        $image->autoOrient();
+        $size = [$image->getImageWidth(), $image->getImageHeight()];
+        $tmp = tempnam(sys_get_temp_dir(), 'tiff_');
+        $image->writeImage('jpeg:'.$tmp);
+        $image->clear();
+
+        return [$tmp, ...$size];
     }
 
     protected function getImageDimensions(UploadedFile $file, string $mimeType): array

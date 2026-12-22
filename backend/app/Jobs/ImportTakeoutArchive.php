@@ -31,7 +31,7 @@ class ImportTakeoutArchive implements ShouldQueue
     use Queueable, InteractsWithQueue, SerializesModels;
 
     protected const MEDIA_EXTENSIONS = [
-        'jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif',
+        'jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'tif', 'tiff',
         'mp4', 'mov', 'avi', 'mkv', 'webm', '3gp', 'm4v', 'mpg',
     ];
 

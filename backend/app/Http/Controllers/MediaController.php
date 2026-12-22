@@ -248,7 +248,7 @@ class MediaController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'file' => 'required|file|max:2097152|mimes:jpg,jpeg,png,gif,webp,heic,heif,mp4,mov,avi,pdf,doc,docx',
+            'file' => 'required|file|max:2097152|mimes:jpg,jpeg,png,gif,webp,heic,heif,tif,tiff,mp4,mov,avi,pdf,doc,docx',
         ]);
 
         try {
@@ -263,6 +263,8 @@ class MediaController extends Controller
                 'message' => 'Media uploaded successfully',
                 'media' => $media,
             ], 201);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e; // fichier refusé avec une explication (TIFF de plusieurs pages…)
         } catch (\Exception $e) {
             return response()->json([
                 'error' => 'Failed to upload file to storage',

@@ -174,7 +174,7 @@ const props = defineProps({
 // Formats acceptés par MemoryLane (cf. MediaService::EXTENSIONS) ; le dossier
 // est listé pour pouvoir naviguer dans l'arborescence du Drive.
 const MIME_TYPES = [
-  'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif',
+  'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/tiff',
   'video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/avi', 'video/x-matroska', 'video/webm',
   // Caméscopes, DVD, vieux téléphones : optimisés à l'import (VideoOptimizer).
   'video/mpeg', 'video/mp2t', 'video/vnd.dlna.mpeg-tts', 'video/3gpp', 'video/x-m4v', 'video/x-ms-wmv', 'video/x-flv', 'video/dv',

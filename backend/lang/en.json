@@ -3909,5 +3909,7 @@
     "Les plus belles": "The best ones",
     "environ :minutes minutes": "about :minutes minutes",
     "Les favorites (★) et les meilleurs moments, environ :minutes minutes": "Favourites (★) and the best moments, about :minutes minutes",
-    "Les meilleurs moments dans l’ordre, environ :minutes minutes": "The best moments in order, about :minutes minutes"
+    "Les meilleurs moments dans l’ordre, environ :minutes minutes": "The best moments in order, about :minutes minutes",
+    "Les fichiers bruts d’appareil photo (RAW) ne sont pas pris en charge : exportez la photo en JPEG.": "Raw camera files are not supported: export the photo as a JPEG.",
+    "Ce TIFF contient plusieurs pages : enregistrez-le en PDF, ou une page par fichier.": "This TIFF has several pages: save it as a PDF, or one page per file."
 }
