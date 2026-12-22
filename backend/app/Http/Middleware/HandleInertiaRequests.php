@@ -73,7 +73,9 @@ class HandleInertiaRequests extends Middleware
                 'vapid_public_key' => config('webpush.vapid.public_key'),
                 'preferences' => $request->user()->pushPreferences(),
                 'has_subscriptions' => $request->user()->pushSubscriptions()->exists(),
-                'prompt_dismissed' => isset($request->user()->preferences['push']['prompt_dismissed_at']),
+                // « Plus tard » veut dire plus tard : l'invitation revient au bout de deux mois.
+                'prompt_dismissed' => ($at = $request->user()->preferences['push']['prompt_dismissed_at'] ?? null) !== null
+                    && \Carbon\Carbon::parse($at)->gt(now()->subDays(60)),
             ] : null,
             // Cercles : mode courant (famille/amis), cercle courant, liste pour
             // le sélecteur (affiché seulement s'il y en a plusieurs).

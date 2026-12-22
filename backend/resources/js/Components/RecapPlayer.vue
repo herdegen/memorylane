@@ -1,11 +1,19 @@
 <template>
-  <FullscreenSlideshow ref="slideshow" :slides="slides" :photo-duration="4500" ken-burns big-captions :title="title" />
+  <FullscreenSlideshow ref="slideshow" :slides="slides" :photo-duration="4500" ken-burns big-captions :title="title" @close="onClose" />
+  <!-- Un récap vient d'être regardé : le bon moment pour en proposer d'autres. -->
+  <BottomSheet :open="invite" @close="invite = false">
+    <div class="pt-2"><PushPromptCard context="recap" bare @done="invite = false" /></div>
+  </BottomSheet>
+  <!-- Vérifie, sans rien montrer, qu'il y a quelque chose à proposer. -->
+  <div v-if="asking" hidden><PushPromptCard context="recap" @ready="onReady" /></div>
 </template>
 
 <script setup>
 import { ref, nextTick } from 'vue';
 import axios from 'axios';
+import BottomSheet from '@/Components/BottomSheet.vue';
 import FullscreenSlideshow from '@/Components/FullscreenSlideshow.vue';
+import PushPromptCard from '@/Components/PushPromptCard.vue';
 import { slideUrl } from '@/utils/media';
 import { useToast } from '@/Composables/useToast';
 import { t } from '@/i18n';
@@ -33,6 +41,7 @@ const play = async (recap) => {
     title.value = data.title;
     await nextTick();
     slideshow.value?.open(0);
+    startedAt = Date.now();
     if (recap.key && recap.seen === false) {
       axios.post('/recaps/seen', { key: recap.key }).catch(() => {});
       emit('seen', recap.key);
@@ -42,6 +51,21 @@ const play = async (recap) => {
   } finally {
     loading = false;
   }
+};
+
+// Une seule fois par visite, et seulement si le récap a été regardé un peu.
+const invite = ref(false);
+const asking = ref(false);
+let startedAt = 0;
+let asked = false;
+const onClose = () => {
+  if (asked || Date.now() - startedAt < 12000) return;
+  asked = true;
+  asking.value = true;
+};
+const onReady = (ok) => {
+  asking.value = false;
+  invite.value = ok;
 };
 
 defineExpose({ play });

@@ -38,6 +38,10 @@ class MonthlyRecapReady extends PushNotification
                 __(':name au fil des ans', ['name' => $r['name']]),
                 trans_choice('Une photo par année, sur :count année. C’est le mois de son anniversaire !|Une photo par année, sur :count années. C’est le mois de son anniversaire !', $r['count']),
             ],
+            'theme' => [
+                $r['name'],
+                __(':count photos, de :from à :to.', ['count' => $r['count'], 'from' => $r['from'], 'to' => $r['to']]),
+            ],
             default => [
                 __('L’année :year dans la mémoire familiale', ['year' => $r['name']]),
                 __('Les plus belles photos retrouvées cette année, en deux minutes.'),

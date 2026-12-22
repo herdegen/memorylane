@@ -32,6 +32,7 @@ class RecapService
     public function __construct(
         private CelebrationService $celebrations,
         private MediaService $mediaService,
+        private ThemeRecaps $themes,
     ) {}
 
     /**
@@ -82,6 +83,9 @@ class RecapService
         if ($yearCard = $this->featuredYear($user, $today)) {
             $out['year'] = $yearCard;
         }
+        if ($season = $this->themes->seasonal($user, $today)) {
+            $out['theme'] = collect($this->themeCards($user))->firstWhere('key', 'theme:'.$season['key']);
+        }
         $eligible = $this->throughYearsPeople($user)->keyBy(fn ($r) => $r['person']->id);
         if ($eligible->isEmpty()) {
             return array_values($out);
@@ -99,6 +103,12 @@ class RecapService
         }
 
         return array_values($out);
+    }
+
+    /** Récaps par thème (Noël, une région l'été, les mariages…). */
+    public function themeCards(User $user): array
+    {
+        return $this->themes->cards($user, fn (string $key) => $this->seen($user, $key));
     }
 
     /** Résumé d'un récap « au fil des ans » (Accueil, page Récaps). */

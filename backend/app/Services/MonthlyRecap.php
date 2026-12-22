@@ -14,9 +14,10 @@ use Illuminate\Support\Facades\DB;
  *
  * - janvier : l'année qui vient de s'écouler ;
  * - « Il y a 30 ans ce mois-ci » : un album, aux années rondes de préférence ;
- * - « Anne au fil des ans » : un proche dont l'anniversaire tombe ce mois-ci.
+ * - « Anne au fil des ans » : un proche dont l'anniversaire tombe ce mois-ci ;
+ * - un thème : Noël en décembre, la région des étés en été, les mariages…
  *
- * On alterne les deux derniers d'un mois à l'autre, sans jamais répéter.
+ * On alterne d'un mois à l'autre, sans jamais répéter.
  */
 class MonthlyRecap
 {
@@ -31,12 +32,13 @@ class MonthlyRecap
     public function __construct(
         private RecapService $recaps,
         private CelebrationService $celebrations,
+        private ThemeRecaps $themes,
     ) {}
 
     /**
      * Rien que des scalaires : la notification part en file d'attente.
      *
-     * @return array{type: string, key: string, url: string, name: string, count: int, years: int}|null
+     * @return array{type: string, key: string, url: string, name: string, count: int, years: int, from?: int, to?: int}|null
      */
     public function pick(User $user, CarbonInterface $today): ?array
     {
@@ -47,11 +49,23 @@ class MonthlyRecap
             return $year;
         }
 
-        $album = $this->album($user, $today, $history);
-        $person = $this->person($user, $today, $history);
-        $last = explode(':', (string) end($history))[0];
+        // La saison d'abord : Noël en décembre, les étés en été.
+        $seasonal = $this->themes->seasonal($user, $today);
+        if ($seasonal && $fresh($recap = $this->theme($seasonal, $today))) {
+            return $recap;
+        }
 
-        return $last === 'album' ? ($person ?? $album) : ($album ?? $person);
+        // Sinon, le genre de récap reçu il y a le plus longtemps.
+        $lastUse = [];
+        foreach ($history as $i => $key) {
+            $lastUse[explode(':', $key)[0]] = $i;
+        }
+
+        return collect([
+            $this->album($user, $today, $history),
+            $this->person($user, $today, $history),
+            $this->anyTheme($user, $today, $history),
+        ])->filter()->sortBy(fn ($r) => $lastUse[explode(':', $r['key'])[0]] ?? -1)->first();
     }
 
     /** Déjà un récap ce mois-ci ? */
@@ -71,6 +85,23 @@ class MonthlyRecap
         $card = $this->recaps->featuredYear($user, $today);
 
         return $card ? ['type' => 'year', 'key' => $card['key'], 'url' => '/recaps?voir='.urlencode($card['key']), 'name' => (string) $card['year'], 'count' => 0, 'years' => 0] : null;
+    }
+
+    /** Thèmes sans saison, une fois par an chacun au plus. */
+    private function anyTheme(User $user, CarbonInterface $today, array $history): ?array
+    {
+        return collect($this->themes->available($user))
+            ->reject(fn ($r) => $r['key'] === 'noel' || str_starts_with($r['key'], 'ete-'))
+            ->map(fn ($r) => $this->theme($r, $today))
+            ->first(fn ($r) => ! in_array($r['key'], $history, true));
+    }
+
+    private function theme(array $r, CarbonInterface $today): array
+    {
+        return [
+            'type' => 'theme', 'key' => "theme:{$r['key']}:{$today->year}", 'url' => '/recaps?voir='.urlencode("theme:{$r['key']}"),
+            'name' => $r['title'], 'count' => $r['photos'], 'years' => 0, 'from' => $r['from'], 'to' => $r['to'],
+        ];
     }
 
     private function album(User $user, CarbonInterface $today, array $history): ?array

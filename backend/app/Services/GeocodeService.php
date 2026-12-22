@@ -420,6 +420,50 @@ class GeocodeService
     }
 
     /**
+     * Région d'un endroit (« Bretagne »), cache seulement : null si pas encore
+     * cherchée, chaîne vide si inconnue. Précision ≈ 10 km, bien assez ici.
+     */
+    public function cachedRegion(float $lat, float $lng): ?string
+    {
+        $cached = Cache::get($this->regionKey($lat, $lng));
+
+        return $cached === 'miss' ? '' : $cached;
+    }
+
+    /** Région d'un endroit, demandée à Nominatim si besoin. */
+    public function regionFor(float $lat, float $lng): ?string
+    {
+        $known = $this->cachedRegion($lat, $lng);
+        if ($known !== null) {
+            return $known ?: null;
+        }
+        try {
+            $this->throttle();
+            $response = Http::withHeaders(['User-Agent' => ExternalHttp::userAgent(), 'Accept-Language' => 'fr'])
+                ->timeout(6)
+                ->get(self::REVERSE_ENDPOINT, ['lat' => $lat, 'lon' => $lng, 'format' => 'json', 'zoom' => 5, 'addressdetails' => 1]);
+        } catch (\Throwable $e) {
+            Log::warning('GeocodeService: échec Nominatim inverse (région)', ['lat' => $lat, 'lng' => $lng, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+        if (! $response->ok()) {
+            return null;
+        }
+        $a = $response->json('address') ?? [];
+        // À l'étranger, le pays parle plus que la région (« Maroc »).
+        $region = ($a['country_code'] ?? null) === 'fr' ? ($a['state'] ?? null) : ($a['country'] ?? null);
+        Cache::put($this->regionKey($lat, $lng), $region ?: 'miss', now()->addDays($region ? self::HIT_TTL_DAYS : self::MISS_TTL_DAYS));
+
+        return $region ?: null;
+    }
+
+    private function regionKey(float $lat, float $lng): string
+    {
+        return 'geocode:region:'.round($lat, 1).','.round($lng, 1);
+    }
+
+    /**
      * Commune qui contient ce point, d'après Nominatim (géocodage inverse au
      * niveau de la ville) : son identifiant Wikidata et tous ses noms
      * (« Trier », « Trèves »…). Sert à trouver la photo d'une localité dont

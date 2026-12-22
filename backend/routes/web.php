@@ -167,6 +167,7 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
     Route::get('/recaps', [\App\Http\Controllers\RecapController::class, 'index'])->name('recaps.index');
     Route::get('/recaps/years/{person}', [\App\Http\Controllers\RecapController::class, 'years'])->name('recaps.years');
     Route::get('/recaps/year/{year}', [\App\Http\Controllers\RecapController::class, 'year'])->whereNumber('year')->name('recaps.year');
+    Route::get('/recaps/theme/{theme}', [\App\Http\Controllers\RecapController::class, 'theme'])->where('theme', '[a-z0-9-]+')->name('recaps.theme');
     Route::post('/recaps/seen', [\App\Http\Controllers\RecapController::class, 'seen'])->name('recaps.seen');
     // Premiers pas : mini-tuto d'envoi de photos, visite guidée (vus une fois)
     Route::post('/onboarding/{step}', [\App\Http\Controllers\OnboardingController::class, 'store'])

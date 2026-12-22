@@ -19,6 +19,7 @@ class RecapController extends Controller
         return Inertia::render('Recaps/Index', [
             'featured' => $this->recaps->featured($user),
             'years' => $this->recaps->yearCards($user),
+            'themes' => $this->recaps->themeCards($user),
             'people' => $this->recaps->throughYearsPeople($user)
                 ->map(fn ($row) => $this->recaps->card($row, $user))->values(),
         ]);
@@ -46,9 +47,18 @@ class RecapController extends Controller
         return response()->json($recap);
     }
 
+    /** « Noël à travers le temps », « Bretagne, d'été en été »… (JSON). */
+    public function theme(Request $request, \App\Services\ThemeRecaps $themes, string $theme)
+    {
+        $recap = $themes->recap($request->user(), $theme);
+        abort_if($recap === null, 404);
+
+        return response()->json($recap);
+    }
+
     public function seen(Request $request)
     {
-        $validated = $request->validate(['key' => ['required', 'string', 'max:100', 'regex:/^[a-z]+:[0-9a-f-]{36}(:\d{4})?$|^[a-z]+:\d{4}(:[0-9a-f-]{36})?$/']]);
+        $validated = $request->validate(['key' => ['required', 'string', 'max:100', 'regex:/^[a-z]+:[0-9a-f-]{36}(:\d{4})?$|^[a-z]+:\d{4}(:[0-9a-f-]{36})?$|^theme:[a-z0-9-]+$/']]);
         $this->recaps->markSeen($request->user(), $validated['key']);
 
         return response()->json(['ok' => true]);

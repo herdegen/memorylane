@@ -139,6 +139,8 @@
       <!-- Arrivé ici : l'histoire est lue (marqueur sur la page Histoires). -->
       <div ref="endMark" aria-hidden="true" class="h-px"></div>
 
+      <div class="mt-8"><PushPromptCard context="story" /></div>
+
       <!-- Et après ? Une autre histoire, plutôt qu'un cul-de-sac. -->
       <Link v-if="next" :href="`/stories/${next.id}`" class="group mt-10 relative block overflow-hidden rounded-2xl bg-ink min-h-52">
         <img v-if="next.cover" :src="next.cover" alt="" class="absolute inset-0 w-full h-full object-cover object-top opacity-55 transition-transform duration-500 group-hover:scale-105" loading="lazy" />
@@ -185,6 +187,7 @@ import axios from 'axios';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import BottomSheet from '@/Components/BottomSheet.vue';
+import PushPromptCard from '@/Components/PushPromptCard.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import StoryNoteForm from '@/Components/Stories/StoryNoteForm.vue';
 import StoryNoteList from '@/Components/Stories/StoryNoteList.vue';
