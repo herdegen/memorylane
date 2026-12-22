@@ -90,6 +90,14 @@ docker compose restart app horizon scheduler
 # default.conf est monté : un reload applique ses changements éventuels.
 docker exec memorylane_nginx nginx -s reload
 
+# Moteur de recherche : réglages des index, et réindexation si ce qui est
+# indexé a pu changer (en tâche de fond, la recherche reste disponible).
+if changed backend/config/scout.php backend/app/Models; then
+    step "Recherche"
+    artisan scout:sync-index-settings
+    for model in Person Media Album Tag Story; do artisan scout:import "App\\Models\\$model" >/dev/null; done
+fi
+
 step "Fin de maintenance"
 artisan up
 trap - ERR

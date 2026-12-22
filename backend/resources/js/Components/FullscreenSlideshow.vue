@@ -2,6 +2,7 @@
   <Teleport to="body">
     <div
       v-if="isOpen"
+      data-landscape-ok
       ref="rootEl"
       class="fixed inset-0 z-100 bg-black flex items-center justify-center select-none overflow-hidden"
       @mousemove="showControls"

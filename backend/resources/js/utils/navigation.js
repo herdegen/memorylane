@@ -48,10 +48,10 @@ export function previousUrl() {
 // général ; défaut générique si la page n'est pas reconnue.
 const BACK_LABELS = [
   [/^\/people\/\d+/, t('Retour à la fiche')],
-  [/^\/people/, t('Retour aux personnes')],
+  [/^\/people/, t('Retour aux proches')],
   [/^\/albums\/\d+/, t("Retour à l'album")],
   [/^\/albums/, t('Retour aux albums')],
-  [/^\/households\/\d+/, t('Retour au foyer')],
+  [/^\/households\/\d+/, t('Retour au cercle')],
   [/^\/media\/\d+/, t('Retour au média')],
   [/^\/media(\?|$)/, t('Retour à mes photos')],
   [/^\/map/, t('Retour à la carte')],

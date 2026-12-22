@@ -1,9 +1,9 @@
 <template>
-  <!-- Téléphone : segmenté en tête de l'onglet « Proches » (« Amis » en mode
+  <!-- Téléphone et tablette (< 1280 px) : segmenté en tête de l'onglet « Proches » (« Amis » en mode
        amis) — Personnes · Arbre (Réseau) · Carte. Les pages Arbre, Réseau et
        Carte sont pleine hauteur : voir `.app-viewport` dans app.css. -->
-  <div class="sm:hidden h-13 px-4 py-2 bg-page">
-    <div class="grid grid-cols-3 h-9 p-0.5 rounded-full bg-surface-200/80" role="tablist">
+  <div class="xl:hidden h-13 px-4 py-2 bg-page">
+    <div class="grid grid-cols-3 h-9 p-0.5 rounded-full bg-surface-200/80 sm:max-w-md sm:mx-auto" role="tablist">
       <Link
         v-for="s in segments"
         :key="s.href"

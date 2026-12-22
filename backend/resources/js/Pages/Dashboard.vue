@@ -251,7 +251,7 @@
                   </svg>
                 </div>
                 <div>
-                  <h3 class="font-semibold text-surface-900">{{ isFriends ? $t('Amis') : $t('Personnes') }}</h3>
+                  <h3 class="font-semibold text-surface-900">{{ isFriends ? $t('Amis') : $t('Proches') }}</h3>
                   <p class="text-sm text-surface-500 mt-0.5">{{ isFriends ? $t('Les fiches du cercle') : $t('Votre famille') }}</p>
                 </div>
               </div>

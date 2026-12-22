@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 
 /**
  * Cercle courant et mode (famille / amis), partagés par HandleInertiaRequests.
- * Le mode pilote les libellés de navigation (Personnes/Arbre ↔ Amis/Réseau)
+ * Le mode pilote les libellés de navigation (Proches/Arbre ↔ Amis/Réseau)
  * et l'accent (ambre ↔ teal, via data-mode sur <html>).
  */
 export function useCircle() {
@@ -23,7 +23,7 @@ export function useCircle() {
     canSeeFamily: computed(() => circle.value?.family ?? true),
     canManage: computed(() => !!circle.value?.can_manage),
     canCreate: computed(() => !!circle.value?.can_create),
-    peopleLabel: computed(() => (isFriends.value ? t('Amis') : t('Personnes'))),
+    peopleLabel: computed(() => (isFriends.value ? t('Amis') : t('Proches'))),
   };
 }
 

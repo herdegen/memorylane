@@ -275,7 +275,7 @@ finish() {
     # Moteur de recherche : réglages des index (accents, fautes), puis la fiche
     # de l'administrateur créée par l'assistant.
     artisan scout:sync-index-settings >/dev/null 2>&1 || warn "Réglages de la recherche à refaire : docker compose exec app php artisan scout:sync-index-settings"
-    artisan scout:import 'App\Models\Person' >/dev/null 2>&1 || true
+    for model in Person Media Album Tag Story; do artisan scout:import "App\\Models\\$model" >/dev/null 2>&1 || true; done
     dc restart app horizon scheduler >/dev/null 2>&1
     wait_healthy nginx
     rm -f "$INSTALL_DIR/token"
@@ -316,6 +316,7 @@ update() {
     artisan migrate --force
     artisan optimize >/dev/null
     artisan scout:sync-index-settings >/dev/null 2>&1 || true
+    for model in Person Media Album Tag Story; do artisan scout:import "App\\Models\\$model" >/dev/null 2>&1 || true; done
     dc restart app horizon scheduler >/dev/null 2>&1
     # nginx garde l'adresse de l'ancien conteneur app s'il a été recréé.
     dc exec -T nginx nginx -s reload >/dev/null 2>&1 || dc restart nginx >/dev/null 2>&1

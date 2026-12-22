@@ -72,6 +72,6 @@ artisan migrate --force
 artisan optimize:clear >/dev/null
 artisan s3:configure-cors https://dev.memory-lane.fr >/dev/null
 artisan scout:sync-index-settings >/dev/null
-for model in Person Media Album Tag; do artisan scout:import "App\\Models\\$model" >/dev/null; done
+for model in Person Media Album Tag Story; do artisan scout:import "App\\Models\\$model" >/dev/null; done
 
 echo; echo "✅ Dev rafraîchi : https://dev.memory-lane.fr (accès : ~/.memorylane-dev-password)"

@@ -10,8 +10,9 @@
         ref="inputEl"
         v-model="query"
         type="search"
+        :aria-label="$t('Rechercher')"
         :placeholder="$t('Rechercher…')"
-        class="w-full pl-9 pr-3 py-1.5 text-sm border border-surface-200 rounded-full bg-surface-50
+        class="w-full pl-9 pr-3 py-2 xl:py-1.5 text-base xl:text-sm border border-surface-200 rounded-full bg-surface-50
                placeholder-surface-400 text-surface-900
                focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-hidden
                transition-colors"
@@ -35,11 +36,14 @@
           <button
             v-for="person in results.people"
             :key="`person-${person.id}`"
-            @mousedown.prevent="go(`/people/${person.id}`)"
+            @click="go(`/people/${person.id}`)"
             class="w-full px-4 py-2 text-left hover:bg-surface-50 transition flex items-center gap-3"
           >
             <PersonAvatar :person="person" :size="7" />
-            <span class="text-sm text-surface-900 truncate">{{ person.name }}</span>
+            <span class="min-w-0">
+              <span class="text-sm text-surface-900 block truncate">{{ person.name }}</span>
+              <span v-if="person.years" class="text-xs text-surface-500 block">{{ person.years }}</span>
+            </span>
           </button>
         </div>
 
@@ -49,11 +53,25 @@
           <button
             v-for="album in results.albums"
             :key="`album-${album.id}`"
-            @mousedown.prevent="go(`/albums/${album.id}`)"
+            @click="go(`/albums/${album.id}`)"
             class="w-full px-4 py-2 text-left hover:bg-surface-50 transition"
           >
             <span class="text-sm font-display font-semibold text-surface-900 block truncate">{{ album.name }}</span>
             <span v-if="album.description" class="text-xs text-surface-500 block truncate">{{ album.description }}</span>
+          </button>
+        </div>
+
+        <!-- Histoires -->
+        <div v-if="results.stories.length > 0">
+          <p class="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-surface-400">{{ $t('Histoires') }}</p>
+          <button
+            v-for="story in results.stories"
+            :key="`story-${story.id}`"
+            @click="go(`/stories/${story.id}`)"
+            class="w-full px-4 py-2 text-left hover:bg-surface-50 transition"
+          >
+            <span class="text-sm font-display font-semibold text-surface-900 block truncate">{{ story.title }}</span>
+            <span v-if="story.summary" class="text-xs text-surface-500 block truncate">{{ story.summary }}</span>
           </button>
         </div>
 
@@ -63,7 +81,7 @@
           <button
             v-for="tag in results.tags"
             :key="`tag-${tag.id}`"
-            @mousedown.prevent="go(`/media?tags[]=${tag.id}`)"
+            @click="go(`/media?tags[]=${tag.id}`)"
             class="w-full px-4 py-2 text-left hover:bg-surface-50 transition flex items-center gap-2"
           >
             <span class="w-3 h-3 rounded-full shrink-0" :style="{ backgroundColor: tag.color || '#0D9488' }"></span>
@@ -77,7 +95,7 @@
           <button
             v-for="media in results.media"
             :key="`media-${media.id}`"
-            @mousedown.prevent="go(`/media/${media.id}`)"
+            @click="go(`/media/${media.id}`)"
             class="w-full px-4 py-2 text-left hover:bg-surface-50 transition flex items-center gap-3"
           >
             <img
@@ -95,7 +113,11 @@
         </div>
       </template>
 
-      <div v-else class="px-4 py-3 text-sm text-surface-400">
+      <div v-else-if="failed" class="px-4 py-3 text-sm text-red-600 dark:text-red-400" role="alert">
+        {{ $t('La recherche ne répond pas. Réessayez dans un instant.') }}
+      </div>
+
+      <div v-else class="px-4 py-3 text-sm text-surface-500">
         {{ $t('Aucun résultat pour « :query »', { query }) }}
       </div>
     </div>
@@ -121,15 +143,22 @@ const inputEl = ref(null);
 const query = ref('');
 const isOpen = ref(false);
 const loading = ref(false);
-const results = ref({ media: [], people: [], albums: [], tags: [] });
+const emptyResults = () => ({ media: [], people: [], albums: [], stories: [], tags: [] });
+const failed = ref(false);
+const results = ref(emptyResults());
 
 let debounceTimer = null;
 let lastRequestId = 0;
+// Requête à laquelle répondent les résultats affichés : Entrée pressée avant
+// la réponse attend celle-ci (sinon on ouvrait un résultat de la frappe d'avant).
+let resultsFor = '';
+let openWhenReady = false;
 
 const hasResults = computed(() =>
   results.value.media.length > 0
   || results.value.people.length > 0
   || results.value.albums.length > 0
+  || results.value.stories.length > 0
   || results.value.tags.length > 0
 );
 
@@ -150,20 +179,26 @@ const search = async () => {
     const { data } = await axios.get('/search', { params: { q } });
     // Ignore les réponses obsolètes (frappe rapide)
     if (requestId === lastRequestId) {
-      results.value = data;
+      results.value = { ...emptyResults(), ...data };
+      failed.value = false;
+      resultsFor = q;
     }
   } catch (error) {
     if (requestId === lastRequestId) {
-      results.value = { media: [], people: [], albums: [], tags: [] };
+      results.value = emptyResults();
+      failed.value = true;
+      openWhenReady = false;
     }
   } finally {
     if (requestId === lastRequestId) {
       loading.value = false;
+      if (openWhenReady) openFirstResult();
     }
   }
 };
 
 watch(query, () => {
+  openWhenReady = false;
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = setTimeout(search, 250);
 });
@@ -175,10 +210,18 @@ const go = (url) => {
 };
 
 const openFirstResult = () => {
+  const q = query.value.trim();
+  if (q.length < 2) return;
+  if (resultsFor !== q) {
+    if (!openWhenReady) { openWhenReady = true; clearTimeout(debounceTimer); search(); }
+    return;
+  }
+  openWhenReady = false;
   const r = results.value;
   const first =
     (r.people[0] && `/people/${r.people[0].id}`)
     || (r.albums[0] && `/albums/${r.albums[0].id}`)
+    || (r.stories[0] && `/stories/${r.stories[0].id}`)
     || (r.tags[0] && `/media?tags[]=${r.tags[0].id}`)
     || (r.media[0] && `/media/${r.media[0].id}`);
   if (first) go(first);

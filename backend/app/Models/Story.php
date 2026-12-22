@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Laravel\Scout\Searchable;
 
 /**
  * Histoire de famille : un récit en chapitres qui concerne une ou plusieurs
@@ -13,13 +14,29 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Story extends Model
 {
-    use HasUuids, SoftDeletes;
+    use HasUuids, Searchable, SoftDeletes;
 
     public const KINDS = ['documented', 'memory', 'legend'];
 
     protected $fillable = [
         'user_id', 'household_id', 'share_with_families', 'title', 'summary', 'kind', 'credits', 'album_id', 'sensitive', 'uncertain', 'disagreements', 'published_at',
     ];
+
+    public function toSearchableArray(): array
+    {
+        return [
+            'title' => $this->title,
+            'summary' => $this->summary,
+            // Champs calculés : seulement pour Meilisearch (le moteur
+            // « database » des tests cherche dans les colonnes réelles).
+            ...(config('scout.driver') === 'meilisearch' ? [
+                'people' => $this->people()->pluck('people.name')->all(),
+                'text' => $this->chapters()->get()
+                    ->map(fn ($c) => $c->title.' '.collect($c->blocks)->pluck('text')->filter()->implode(' '))
+                    ->implode("\n"),
+            ] : []),
+        ];
+    }
 
     protected function casts(): array
     {

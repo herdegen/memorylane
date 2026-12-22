@@ -1,8 +1,8 @@
 <template>
-  <!-- Téléphone : segmenté en tête de l'onglet « Albums » — Albums · Histoires
+  <!-- Téléphone et tablette (< 1280 px) : segmenté en tête de l'onglet « Albums » — Albums · Histoires
        (les histoires partent souvent d'un album). Pas d'histoires en mode amis. -->
-  <div v-if="!isFriends" class="sm:hidden h-13 px-4 py-2 bg-page">
-    <div class="grid grid-cols-2 h-9 p-0.5 rounded-full bg-surface-200/80" role="tablist">
+  <div v-if="!isFriends" class="xl:hidden h-13 px-4 py-2 bg-page">
+    <div class="grid grid-cols-2 h-9 p-0.5 rounded-full bg-surface-200/80 sm:max-w-md sm:mx-auto" role="tablist">
       <Link
         v-for="s in segments"
         :key="s.href"

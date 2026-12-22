@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div v-if="open" class="fixed inset-0 z-[80] bg-surface-900">
+    <div v-if="open" class="fixed inset-0 z-[80] bg-surface-900" data-landscape-ok>
       <!-- Carte plein écran (le récit voyage de lieu en lieu) -->
       <!-- z-0 : confine les panes internes de Leaflet (z-index 400+) sous les surcouches -->
       <div ref="mapEl" class="absolute inset-0 z-0"></div>

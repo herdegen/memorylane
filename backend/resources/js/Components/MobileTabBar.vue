@@ -33,28 +33,15 @@
 </template>
 
 <script setup>
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { useCircle } from '@/Composables/useCircle';
+import { useNavTab } from '@/Composables/useNavTab';
 
 defineEmits(['add']);
 
-const page = usePage();
+const { isActive } = useNavTab();
 const { isFriends } = useCircle();
 
-// Onglet actif d'après le composant de page : « Proches » couvre aussi
-// l'arbre, le réseau et la carte.
 const TAB = 'flex flex-col items-center justify-center gap-0.5 h-16 text-[11px]';
 const tabClass = (tab) => [TAB, isActive(tab) ? 'text-brand-700 font-bold' : 'text-surface-500 font-semibold'];
-
-const isActive = (tab) => {
-  const c = page.component;
-  switch (tab) {
-    case 'home': return c === 'Dashboard';
-    case 'photos': return c.startsWith('Media/');
-    // Les histoires partent souvent d'un album : elles vivent dans l'onglet Albums.
-    case 'albums': return c.startsWith('Albums/') || c.startsWith('Stories/');
-    case 'people': return c.startsWith('People/') || c.startsWith('FamilyTree/') || c.startsWith('Network/') || c.startsWith('Map/');
-    default: return false;
-  }
-};
 </script>

@@ -187,7 +187,11 @@
   .app-viewport {
     height: calc(100dvh - var(--top-banners, 0px) - 4rem - 3.25rem - 4rem - env(safe-area-inset-bottom, 0px));
   }
+  /* Tablette : pas de barre d'onglets en bas, mais les segments (3.25rem). */
   @media (min-width: 640px) {
+    .app-viewport { height: calc(100dvh - var(--top-banners, 0px) - 4rem - 3.25rem); }
+  }
+  @media (min-width: 80rem) {
     .app-viewport { height: calc(100dvh - var(--top-banners, 0px) - 4rem); }
   }
   /* Téléphone : le bouton central « + » de la barre d'onglets dépasse de

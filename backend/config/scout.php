@@ -157,6 +157,27 @@ return [
                     'minWordSizeForTypos' => ['oneTypo' => 4, 'twoTypos' => 6],
                 ],
             ],
+            // `id` filtrable : la recherche est limitée à ce que le compte a le
+            // droit de voir (SearchController). ⚠️ Après un changement ici :
+            // php artisan scout:sync-index-settings (fait par scripts/deploy.sh).
+            // searchableAttributes : ordre = poids, et l'identifiant n'est
+            // jamais cherché comme un mot.
+            'albums' => [
+                'filterableAttributes' => ['id'],
+                'searchableAttributes' => ['name', 'description'],
+            ],
+            'media' => [
+                'filterableAttributes' => ['id'],
+                'searchableAttributes' => ['title', 'description', 'original_name', 'transcription'],
+            ],
+            'stories' => [
+                'filterableAttributes' => ['id'],
+                'searchableAttributes' => ['title', 'people', 'summary', 'text'],
+            ],
+            'tags' => [
+                'filterableAttributes' => ['id'],
+                'searchableAttributes' => ['name'],
+            ],
         ],
     ],
 

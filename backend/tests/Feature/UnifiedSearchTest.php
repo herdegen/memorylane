@@ -41,6 +41,7 @@ class UnifiedSearchTest extends TestCase
             'name'    => 'Vacances 1998',
         ]);
         $tag = Tag::create(['name' => 'Vacances', 'color' => '#0D9488']);
+        $media->tags()->attach($tag->id);
 
         $response = $this->actingAs($this->user)->getJson('/search?q=Vacances');
 

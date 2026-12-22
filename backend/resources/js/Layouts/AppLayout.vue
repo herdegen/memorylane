@@ -7,9 +7,9 @@
       <!-- Pleine largeur : sur grand écran, le menu ne reste pas serré au
            milieu (cercle tronqué, recherche réduite à quelques lettres). -->
       <div class="px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between gap-4 h-16">
+        <div class="flex justify-between gap-2 sm:gap-4 h-16">
           <!-- Logo + nav links -->
-          <div class="flex">
+          <div class="flex min-w-0">
             <div class="shrink-0 flex items-center">
               <Link href="/dashboard" class="flex items-center gap-2 group" :aria-label="$t('Accueil')">
                 <!-- Logo SVG polaroid -->
@@ -20,40 +20,54 @@
                     <path d="M3 16l4-4 3 3 4-5 4 6"/>
                   </svg>
                 </span>
-                <span class="hidden sm:inline text-display text-lg text-surface-900 group-hover:text-brand-700 transition-colors">
+                <span class="hidden lg:inline text-display text-lg text-surface-900 group-hover:text-brand-700 transition-colors">
                   MemoryLane
                 </span>
               </Link>
             </div>
 
             <div v-if="user" class="flex items-center ml-3 sm:ml-5 min-w-0">
-              <CircleSwitcher class="hidden sm:block" />
-              <CircleSwitcher sheet class="sm:hidden" @open="showAccountSheet = true" />
-              <!-- Un seul cercle (téléphone) : juste son nom, pas de sélecteur -->
-              <span v-if="circles.length <= 1 && current" class="sm:hidden text-sm font-semibold text-surface-700 truncate">{{ current.name }}</span>
+              <CircleSwitcher class="hidden xl:block" />
+              <CircleSwitcher sheet class="xl:hidden min-w-0" @open="showAccountSheet = true" />
+              <!-- Un seul cercle (téléphone, tablette) : juste son nom, pas de sélecteur -->
+              <span v-if="circles.length <= 1 && current" class="xl:hidden text-sm font-semibold text-surface-700 truncate sm:max-w-32 lg:max-w-56">{{ current.name }}</span>
             </div>
 
-            <div class="hidden sm:ml-6 sm:flex sm:space-x-1">
-              <NavLink href="/dashboard" :active="$page.component === 'Dashboard'">{{ $t('Accueil') }}</NavLink>
-              <NavLink href="/media" :active="$page.component.startsWith('Media/') && $page.component !== 'Media/Upload'">{{ $t('Mes photos') }}</NavLink>
-              <NavLink href="/media/upload" :active="$page.component === 'Media/Upload'">{{ $t('Ajouter') }}</NavLink>
+            <!-- Ordinateur (≥ 1280 px) : tous les liens. En dessous ils ne
+                 tiennent pas (carte, recherche et compte sortaient de l'écran). -->
+            <div class="hidden ml-5 xl:flex space-x-1">
+              <NavLink href="/dashboard" :active="isActive('home')">{{ $t('Accueil') }}</NavLink>
+              <NavLink href="/media" :active="isActive('photos') && $page.component !== 'Media/Upload'">{{ $t('Mes photos') }}</NavLink>
               <NavLink href="/albums" :active="$page.component.startsWith('Albums/')">{{ $t('Albums') }}</NavLink>
+              <NavLink v-if="!isFriends" href="/stories" :active="$page.component.startsWith('Stories/')">{{ $t('Histoires') }}</NavLink>
               <NavLink href="/people" :active="$page.component.startsWith('People/')">{{ peopleLabel }}</NavLink>
               <NavLink v-if="isFriends" href="/network" :active="$page.component.startsWith('Network/')">{{ $t('Réseau') }}</NavLink>
               <NavLink v-else href="/family-tree" :active="$page.component.startsWith('FamilyTree/') || $page.component.startsWith('Network/')">{{ $t('Arbre') }}</NavLink>
               <NavLink href="/map" :active="$page.component.startsWith('Map/')">{{ $t('Carte') }}</NavLink>
-              <!-- Écran moyen : pas la place, « Histoires » passe dans le menu du compte. -->
-              <NavLink v-if="!isFriends" href="/stories" class="hidden! min-[1180px]:inline-flex!" :active="$page.component.startsWith('Stories/')">{{ $t('Histoires') }}</NavLink>
+            </div>
+
+            <!-- Tablette : les onglets du téléphone, en haut. Arbre, carte et
+                 histoires sont dans les segments sous la barre. -->
+            <div v-if="user" class="hidden sm:flex xl:hidden shrink-0 ml-3 md:ml-5 space-x-2 md:space-x-4">
+              <NavLink href="/dashboard" :active="isActive('home')">{{ $t('Accueil') }}</NavLink>
+              <NavLink href="/media" :active="isActive('photos')">{{ $t('Photos') }}</NavLink>
+              <NavLink href="/albums" :active="isActive('albums')">{{ $t('Albums') }}</NavLink>
+              <NavLink href="/people" :active="isActive('people')">{{ peopleLabel }}</NavLink>
             </div>
           </div>
 
           <!-- Right: admin + user -->
-          <div class="hidden sm:flex sm:items-center gap-3 min-w-0">
+          <div class="hidden xl:flex xl:items-center gap-3 min-w-0">
             <!-- Largeur propre : la recherche ne se tasse plus à la taille de
                  son texte, et rétrécit d'abord si la place manque. -->
-            <div v-if="user" class="min-w-0 w-40 lg:w-56 xl:w-72">
+            <div v-if="user" class="min-w-24 w-72">
               <SearchBar />
             </div>
+
+            <Link v-if="user" href="/media/upload" class="btn-primary shrink-0" :title="$t('Ajouter des photos')">
+              <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              {{ $t('Ajouter') }}
+            </Link>
 
             <button
               @click="toggleTheme"
@@ -67,8 +81,8 @@
 
             <!-- Écran moyen : icône seule (place pour la recherche) -->
             <a v-if="canOpenAdmin" href="/admin" class="btn-admin shrink-0" :title="$t('Admin')">
-              <IconSettings icon-class="icon-sm min-[1400px]:mr-1.5" />
-              <span class="sr-only min-[1400px]:not-sr-only">{{ $t('Admin') }}</span>
+              <IconSettings icon-class="icon-sm min-[1600px]:mr-1.5" />
+              <span class="sr-only min-[1600px]:not-sr-only">{{ $t('Admin') }}</span>
             </a>
 
             <template v-if="user">
@@ -83,7 +97,7 @@
                     <PersonAvatar :name="user.name" :size="7" />
                     <span v-if="sharedBadge" class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-brand-600 ring-2 ring-white dark:ring-surface-50" aria-hidden="true" />
                   </span>
-                  <span class="hidden min-[1400px]:inline">{{ user.name }}</span>
+                  <span class="hidden min-[1600px]:inline whitespace-nowrap">{{ user.name }}</span>
                   <IconChevron class="w-4 h-4 text-surface-400 transition-transform" :class="{ 'rotate-180': showDropdown }" />
                 </button>
 
@@ -92,8 +106,8 @@
                     <p class="text-xs font-medium text-surface-500">{{ $t('Connecté en tant que') }}</p>
                     <p class="text-sm font-semibold text-surface-900 truncate">{{ user.email }}</p>
                   </div>
+                  <Link v-if="user.person_id" :href="`/people/${user.person_id}`" class="dropdown-item" @click="showDropdown = false">{{ $t('Ma fiche') }}</Link>
                   <Link href="/profile" class="dropdown-item" @click="showDropdown = false">{{ $t('Mon profil') }}</Link>
-                  <Link v-if="!isFriends" href="/stories" class="dropdown-item min-[1180px]:hidden" @click="showDropdown = false">{{ $t('Histoires') }}</Link>
                   <Link href="/households" class="dropdown-item" @click="showDropdown = false">{{ $t('Cercles') }}</Link>
                   <Link v-if="sharedVisible" href="/shared-people" class="dropdown-item flex items-center" @click="showDropdown = false">
                     {{ $t('Fiches communes') }}
@@ -116,14 +130,18 @@
             </template>
           </div>
 
-          <!-- Téléphone : recherche + compte (feuille) ; la navigation est dans la barre d'onglets -->
-          <div class="flex items-center sm:hidden">
-            <!-- Recherche (téléphone) : ouvre un panneau sous la barre -->
+          <!-- Téléphone et tablette : recherche + compte (feuille) -->
+          <div class="flex items-center shrink-0 xl:hidden">
+            <Link v-if="user" href="/media/upload" class="btn-primary hidden sm:inline-flex max-md:px-2.5 mr-1 md:mr-2" :aria-label="$t('Ajouter des photos')">
+              <svg class="w-5 h-5 md:w-4 md:h-4 md:mr-1.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              <span class="hidden md:inline">{{ $t('Ajouter') }}</span>
+            </Link>
+            <!-- Recherche : ouvre un panneau sous la barre -->
             <button
               v-if="user"
               type="button"
               @click="toggleMobileSearch"
-              class="p-2 rounded-lg text-surface-500 hover:text-surface-700 hover:bg-surface-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500 transition-colors"
+              class="w-11 h-11 flex items-center justify-center rounded-lg text-surface-500 hover:text-surface-700 hover:bg-surface-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500 transition-colors"
               :class="{ 'bg-surface-100 text-surface-700': showMobileSearch }"
               :aria-label="showMobileSearch ? $t('Fermer la recherche') : $t('Rechercher')"
               :aria-expanded="showMobileSearch"
@@ -151,11 +169,11 @@
         </div>
       </div>
 
-      <!-- Recherche (téléphone) : la barre desktop est masquée sous sm -->
+      <!-- Recherche (téléphone, tablette) -->
       <div
         v-if="user && showMobileSearch"
         id="mobile-search"
-        class="sm:hidden border-t border-surface-100 bg-white px-4 py-3"
+        class="xl:hidden border-t border-surface-100 bg-white px-4 py-3"
       >
         <SearchBar full-width autofocus />
       </div>
@@ -188,6 +206,7 @@
       />
     </template>
 
+    <RotateNotice />
     <ToastContainer />
     <BringInDialog />
     <ConfirmDialog />
@@ -203,6 +222,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { useSharedPeople } from '@/Composables/useSharedPeople';
 import NavLink from '@/Components/NavLink.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
+import RotateNotice from '@/Components/RotateNotice.vue';
 import MobileTabBar from '@/Components/MobileTabBar.vue';
 import AddSheet from '@/Components/AddSheet.vue';
 import AccountSheet from '@/Components/AccountSheet.vue';
@@ -225,8 +245,10 @@ import { useTopBanner } from '@/Composables/useTopBanner';
 import BirthdayGreeting from '@/Components/BirthdayGreeting.vue';
 import { usePush } from '@/Composables/usePush';
 import { useCircle } from '@/Composables/useCircle';
+import { useNavTab } from '@/Composables/useNavTab';
 
 const { user, isAdmin, canOpenAdmin } = useAuth();
+const { isActive } = useNavTab();
 const { isDark, toggle: toggleTheme } = useTheme();
 const { syncOnce: syncPushSubscription, unsubscribeThisDevice, permission: pushPermission } = usePush();
 const { mode, isFriends, circles, current, peopleLabel } = useCircle();

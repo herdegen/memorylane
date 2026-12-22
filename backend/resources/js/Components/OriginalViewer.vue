@@ -2,6 +2,7 @@
   <Teleport to="body">
     <div
       class="fixed inset-0 z-[60] flex flex-col bg-black/95 text-white select-none"
+      data-landscape-ok
       role="dialog"
       aria-modal="true"
       :aria-label="$t('Original : :title', { title })"
