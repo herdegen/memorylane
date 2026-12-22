@@ -90,4 +90,27 @@ class SearchAccessTest extends TestCase
             $this->assertContains('id', config("scout.meilisearch.index-settings.$index.filterableAttributes"));
         }
     }
+
+    /** « metz » : ce qui s'appelle Metz ou s'y trouve d'abord ; les simples mentions à part, avec le passage. */
+    public function test_mentions_a_part_et_albums_situes_dans_le_lieu(): void
+    {
+        $metzger = Person::factory()->create(['user_id' => $this->owner->id, 'name' => 'Berta METZGER', 'first_name' => 'Berta', 'last_name' => 'METZGER']);
+        $roger = Person::factory()->create(['user_id' => $this->owner->id, 'name' => 'Roger KORMANN', 'first_name' => 'Roger', 'last_name' => 'KORMANN', 'notes' => 'Décédé à Metz le 11 janvier 1981.']);
+        $noel = Album::factory()->create(['user_id' => $this->owner->id, 'name' => 'Noël 1996']);
+        $photo = Media::factory()->photo()->create(['user_id' => $this->owner->id]);
+        $photo->metadata()->create(['latitude' => 49.1, 'longitude' => 6.15]);
+        $noel->media()->attach($photo->id);
+        $shop = Album::factory()->create(['user_id' => $this->owner->id, 'name' => 'Le magasin', 'description' => 'Un magasin à Forbach, livré depuis Metz.']);
+        $this->mock(\App\Services\GeocodeService::class, function ($mock) {
+            $mock->shouldReceive('cachedPlaceName')->andReturn('Montigny-lès-Metz, France');
+        });
+
+        $json = $this->actingAs($this->owner)->getJson('/search?q=metz')->assertOk()->json();
+        $this->assertSame([$metzger->id], array_column($json['people'], 'id'));
+        $this->assertSame([$noel->id], array_column($json['albums'], 'id'));
+        $this->assertSame('Montigny-lès-Metz', $json['places'][0]['names']);
+        $this->assertSame(1, $json['places'][0]['count']);
+        $this->assertEqualsCanonicalizing(["/people/{$roger->id}", "/albums/{$shop->id}"], array_column($json['mentions'], 'url'));
+        $this->assertStringContainsString('Décédé à Metz', $json['mentions'][0]['excerpt']);
+    }
 }

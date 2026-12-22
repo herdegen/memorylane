@@ -36,6 +36,7 @@
             :albums="albums"
             :docked="docked"
             :loaded="loaded"
+            :place="searchedPlace"
             :unplaced-count="unplaced.length"
             @search="searchOpen = true"
             @unplaced="unplacedOpen = true"
@@ -119,6 +120,7 @@ const timeFocus = ref(params.get('proches') || null);
 const timeTrips = ref(params.has('voyages') ? params.get('voyages') !== '0' : readTripsPreference());
 const originsBranch = ref(params.get('branche') || null);
 const originsSide = ref(params.get('cote') || null);
+const searchedPlace = ref(params.get('lieu') || null); // venu de la recherche générale
 
 function startView() {
   if (!isFriends.value && params.has('temps')) return 'time';
@@ -140,6 +142,7 @@ function show(next) {
   searchMarker?.remove();
   searchMarker = null;
   map.stop();
+  searchedPlace.value = null;
   view.value = next;
   if (next === 'home') showHomes();
   syncUrl();
@@ -148,7 +151,7 @@ function show(next) {
 // Copiée, l'adresse rouvre la même vue.
 function syncUrl() {
   const url = new URL(window.location.href);
-  for (const key of ['vue', 'temps', 'proches', 'voyages', 'origines', 'branche', 'cote']) url.searchParams.delete(key);
+  for (const key of ['lieu', 'vue', 'temps', 'proches', 'voyages', 'origines', 'branche', 'cote']) url.searchParams.delete(key);
   const q = url.searchParams;
   if (view.value === 'home') q.set('vue', 'habiter');
   if (view.value === 'time') {

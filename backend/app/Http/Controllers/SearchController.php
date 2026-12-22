@@ -7,9 +7,11 @@ use App\Models\Media;
 use App\Models\Person;
 use App\Models\Story;
 use App\Models\Tag;
+use App\Services\AlbumPlaces;
 use App\Services\GenealogyService;
 use App\Services\MediaService;
 use App\Support\PersonRanking;
+use App\Support\TextMatch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -21,6 +23,7 @@ class SearchController extends Controller
     public function __construct(
         protected MediaService $mediaService,
         protected GenealogyService $genealogy,
+        protected AlbumPlaces $albumPlaces,
     ) {}
 
     /**
@@ -45,6 +48,26 @@ class SearchController extends Controller
             $item->thumbnail_url = $this->mediaService->thumbnailUrl($item, ['thumbnail', 'small']);
         });
 
+        // Ce qui PORTE le nom cherché, puis ce qui en parle seulement : « metz »
+        // ne doit pas donner Roger parce qu'une note dit qu'il y est mort, sans
+        // le dire. Les simples mentions vont à la fin, avec le passage.
+        $people = $this->rankedPeople($query);
+        $albumIds = Album::accessibleBy($user)->inContext($user)->pluck('albums.id')->unique()->values()->all();
+        $places = $this->albumPlaces->main($albumIds)->map(fn ($p) => $p['place'])->filter();
+        $foundAlbums = $this->searchWithin(Album::class, $query, fn () => collect($albumIds), 40);
+        // Pas d'histoires dans un cercle d'amis (même règle que le menu).
+        $foundStories = $user->currentCircle()?->isFriends()
+            ? collect()
+            : $this->searchWithin(Story::class, $query, fn () => Story::inContext($user)->pluck('stories.id'), 12, ['chapters']);
+
+        $here = $places->filter(fn ($place) => TextMatch::score($place, $query) === 2);
+        $albums = $this->named($foundAlbums, fn ($a) => $a->name, $query);
+        // Albums pris dans un lieu qui porte ce nom, même si leur titre n'en dit rien.
+        $albums = $albums->concat(
+            $here->isEmpty() ? [] : Album::whereIn('id', $here->keys()->diff($albums->pluck('id')))->withMax('media as last_at', 'taken_at')->get()->sortByDesc('last_at')
+        );
+        $stories = $this->named($foundStories, fn ($s) => $s->title, $query)->take(3);
+
         $payload = [
             'media' => $media->map(fn ($m) => [
                 'id'            => $m->id,
@@ -53,20 +76,23 @@ class SearchController extends Controller
                 'type'          => $m->type,
                 'thumbnail_url' => $m->thumbnail_url,
             ])->values(),
-            'people' => $this->rankedPeople($query),
-            'albums' => $this->searchWithin(Album::class, $query, fn () => Album::accessibleBy($user)->inContext($user)->pluck('albums.id'), 5)
-                ->map(fn ($a) => [
-                    'id'          => $a->id,
-                    'name'        => $a->name,
-                    'description' => $a->description,
-                ])->values(),
-            // Pas d'histoires dans un cercle d'amis (même règle que le menu).
-            'stories' => $user->currentCircle()?->isFriends() ? [] : $this->searchWithin(Story::class, $query, fn () => Story::inContext($user)->pluck('stories.id'), 3)
-                ->map(fn ($s) => [
-                    'id'      => $s->id,
-                    'title'   => $s->title,
-                    'summary' => $s->summary,
-                ])->values(),
+            'people' => $people['named'],
+            // Le lieu lui-même : tous ses albums, sur la carte.
+            'places' => $here->isEmpty() ? [] : [[
+                'query' => $query,
+                'names' => $here->map(fn ($p) => trim(explode(',', $p)[0]))->countBy()->sortDesc()->keys()->take(2)->implode(', '),
+                'count' => $here->count(),
+            ]],
+            'albums' => $albums->take(6)->map(fn ($a) => [
+                'id'          => $a->id,
+                'name'        => $a->name,
+                'description' => isset($places[$a->id]) ? trim(explode(',', $places[$a->id])[0]) : $a->description,
+            ])->values(),
+            'stories' => $stories->map(fn ($s) => [
+                'id'      => $s->id,
+                'title'   => $s->title,
+                'summary' => $s->summary,
+            ])->values(),
             // Un tag ouvre « Mes photos » : seulement ceux de mes photos.
             'tags' => $this->searchWithin(Tag::class, $query, fn () => Tag::whereHas('media', fn ($m) => $m->where('user_id', $user->id))->pluck('tags.id'), 5)
                 ->map(fn ($t) => [
@@ -74,6 +100,12 @@ class SearchController extends Controller
                     'name'  => $t->name,
                     'color' => $t->color,
                 ])->values(),
+            'mentions' => collect($people['mentions'])
+                ->concat($foundStories->whereNotIn('id', $stories->pluck('id'))->map(fn ($s) => $this->mention(
+                    "/stories/{$s->id}", $s->title,
+                    $s->summary.' '.$s->chapters->map(fn ($c) => $c->title.' '.collect($c->blocks)->pluck('text')->filter()->implode(' '))->implode(' '), $query)))
+                ->concat($foundAlbums->whereNotIn('id', $albums->pluck('id'))->map(fn ($a) => $this->mention("/albums/{$a->id}", $a->name, $a->description, $query)))
+                ->filter()->take(6)->values(),
         ];
 
         // Moteur en panne et rien à montrer : le dire, plutôt qu'un faux
@@ -81,6 +113,26 @@ class SearchController extends Controller
         abort_if($this->failed && collect($payload)->every(fn ($group) => count($group) === 0), 503, __('La recherche est momentanément indisponible.'));
 
         return response()->json($payload);
+    }
+
+    /**
+     * Résultats dont le NOM contient tous les mots cherchés ; à défaut, ceux qui
+     * en contiennent une partie.
+     */
+    private function named(Collection $found, callable $name, string $query): Collection
+    {
+        $scores = $found->mapWithKeys(fn ($m) => [$m->id => TextMatch::score($name($m), $query)]);
+        $best = $scores->max() ?? 0;
+
+        return $best === 0 ? collect() : $found->filter(fn ($m) => $scores[$m->id] === $best)->values();
+    }
+
+    /** « Mentionné dans » : lien, titre et passage ; null si le texte ne le dit pas. */
+    private function mention(string $url, string $title, ?string $text, string $query): ?array
+    {
+        $excerpt = TextMatch::excerpt($text, $query);
+
+        return $excerpt === null ? null : ['url' => $url, 'title' => $title, 'excerpt' => $excerpt];
     }
 
     /** Recherche limitée à une liste d'identifiants autorisés. */
@@ -118,8 +170,10 @@ class SearchController extends Controller
      * texte correspond vraiment, la proximité de parenté décide (voir
      * PersonRanking). On classe un large lot de fiches légères — un prénom
      * courant a des dizaines d'homonymes — avant de charger les 5 retenues.
+     *
+     * @return array{named: Collection, mentions: Collection}
      */
-    private function rankedPeople(string $query): Collection
+    private function rankedPeople(string $query): array
     {
         $user = auth()->user();
         // Cercle courant seulement : famille et amis sont deux mondes.
@@ -128,21 +182,25 @@ class SearchController extends Controller
             ->take(500)->get());
 
         if ($candidates->isEmpty()) {
-            return collect();
+            return ['named' => collect(), 'mentions' => collect()];
         }
 
-        $ids = PersonRanking::sort($candidates, $query, $this->genealogy->closeness($user->person_id))
-            ->take(5)->pluck('id');
+        $sorted = PersonRanking::sort($candidates, $query, $this->genealogy->closeness($user->person_id));
+        $named = $this->named($sorted, fn (Person $p) => trim($p->name.' '.$p->birthName().' '.$p->maiden_name), $query)->take(5);
+        $ids = $named->pluck('id');
+        $mentions = $sorted->whereNotIn('id', $ids)
+            ->map(fn (Person $p) => $this->mention("/people/{$p->id}", $p->name, $p->notes, $query))
+            ->filter()->take(3)->values();
         $people = Person::whereIn('id', $ids)->with('avatar.conversions')->withMatchedFacesCount()->get()->keyBy('id');
 
-        return $ids->map(fn ($id) => $people->get($id))->filter()
+        return ['mentions' => $mentions, 'named' => $ids->map(fn ($id) => $people->get($id))->filter()
             ->map(fn (Person $p) => [
                 'id'         => $p->id,
                 'name'       => $p->name,
                 // Années de vie : distingue les homonymes.
                 'years'      => $this->lifeYears($p),
                 'avatar_url' => $this->personAvatarUrl($p),
-            ])->values();
+            ])->values()];
     }
 
     private function lifeYears(Person $p): ?string

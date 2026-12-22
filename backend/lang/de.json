@@ -3648,8 +3648,6 @@
     "Asie": "Asien",
     "Océanie": "Ozeanien",
     "Monde": "Welt",
-    "Afficher les réglages": "Einstellungen anzeigen",
-    "Masquer les réglages": "Einstellungen ausblenden",
     "Corriger l’adresse de :name": ":name’s Adresse korrigieren",
     "Adresse actuelle : :email. L’invitation repartira à la nouvelle adresse, avec un nouveau lien ; celui envoyé à l’ancienne ne marchera plus.": "Aktuelle Adresse: :email. Die Einladung wird mit einem neuen Link an die neue Adresse geschickt; der Link an die alte Adresse funktioniert dann nicht mehr.",
     "Renvoyer l’invitation": "Einladung erneut senden",
@@ -3856,5 +3854,10 @@
     ":count album ici|:count albums ici": ":count Album hier|:count Alben hier",
     "Voir l’autre|Voir les :count autres": "Das andere ansehen|Die anderen :count ansehen",
     ":count album sans lieu|:count albums sans lieu": ":count Album ohne Ort|:count Alben ohne Ort",
-    "Voir l’autre nom|Voir les :count autres noms": "Den anderen Namen ansehen|Die anderen :count Namen ansehen"
+    "Voir l’autre nom|Voir les :count autres noms": "Den anderen Namen ansehen|Die anderen :count Namen ansehen",
+    "Mentionné dans": "Erwähnt in",
+    "Voir l’album sur la carte|Voir les :count albums sur la carte": "Album auf der Karte ansehen|:count Alben auf der Karte ansehen",
+    "Tous au même endroit : choisissez un album.": "Alle am selben Ort: Wähle ein Album.",
+    "Fermer et revenir à « Remonter le fil »": "Schließen und zurück zu „Dem Faden folgen“",
+    "Voir son arbre ici|Voir les :count ancêtres d’ici": "Den Baum hier ansehen|Die :count Vorfahren von hier ansehen"
 }

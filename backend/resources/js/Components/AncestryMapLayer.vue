@@ -23,7 +23,7 @@
     <!-- Ordinateur (docked) : le même panneau, dans la colonne de la page. -->
     <Teleport to="#map-panel" :disabled="!docked">
     <Transition name="ml-card">
-    <div v-show="docked || !placeOnMap" :class="docked ? '' : 'absolute inset-x-0 bottom-12 sm:bottom-6 flex justify-center px-3'">
+    <div v-show="docked || (!placeOnMap && !travelling)" :class="docked ? '' : 'absolute inset-x-0 bottom-12 sm:bottom-6 flex justify-center px-3'">
       <div
         ref="card"
         class="pointer-events-auto w-full"
@@ -33,19 +33,17 @@
         <div class="flex items-center gap-2">
           <component :is="docked ? 'h1' : 'p'" class="min-w-0 flex-1 truncate text-surface-900" :class="docked ? 'text-display text-[22px] leading-7' : 'font-semibold'">
             {{ $t('Mes origines') }}<span v-if="growingYear" class="ml-2 font-display text-brand-700 dark:text-brand-300 tabular-nums">{{ growingYear }}</span>
-            <!-- Replié : ce qui est affiché, en une ligne -->
-            <span v-if="collapsed && state === 'ready'" class="ml-1.5 text-sm font-normal text-surface-500">· {{ summary }}</span>
           </component>
-          <!-- Replier : la carte garde presque tout l'écran (téléphone) -->
+          <!-- Téléphone et tablette : « Remonter le fil » est l'état normal ;
+               la croix y ramène depuis « Tout voir » ou les arbres d'un lieu. -->
           <button
-            v-if="state === 'ready' && !docked"
+            v-if="state === 'ready' && !docked && !walk && !arrival && me"
             type="button"
-            class="shrink-0 rounded-full p-2.5 text-surface-400 hover:bg-surface-100 hover:text-surface-700"
-            :aria-expanded="!collapsed"
-            :aria-label="collapsed ? $t('Afficher les réglages') : $t('Masquer les réglages')"
-            @click="toggleCollapsed"
+            class="-my-1 -mr-1 h-10 w-10 shrink-0 rounded-full flex items-center justify-center text-surface-500 hover:bg-surface-100 hover:text-surface-800"
+            :aria-label="$t('Fermer et revenir à « Remonter le fil »')"
+            @click="startWalk"
           >
-            <svg class="h-5 w-5 transition-transform" :class="{ 'rotate-180': collapsed }" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" /></svg>
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
 
@@ -58,15 +56,39 @@
           <p v-if="pending" class="mt-1 text-xs text-surface-500">{{ pendingLabel }}</p>
         </template>
 
+        <!-- Fil suivi jusqu'à un autre lieu : on est arrivé, la carte reste
+             visible ; ses arbres ne s'ouvrent que si on le demande. -->
+        <template v-else-if="state === 'ready' && arrival">
+          <p class="mt-1 text-sm text-surface-700">
+            <a :href="`/people/${arrival.person.id}`" class="font-semibold text-surface-900 hover:underline">{{ arrival.person.name }}</a><span v-if="years(arrival.person)" class="text-surface-500"> ({{ years(arrival.person) }})</span>
+            <span class="block text-xs text-surface-600">{{ $t(arrival.person.gender === 'F' ? 'Née à :place' : (arrival.person.gender === 'M' ? 'Né à :place' : 'Né·e à :place'), { place: arrival.place }) }}</span>
+          </p>
+          <div class="mt-3 flex gap-2">
+            <button v-if="arrival.count > 1" type="button" class="flex-1 h-11 rounded-xl bg-brand-700 px-3 text-sm font-semibold text-snow" @click="openArrival">{{ $tc('Voir son arbre ici|Voir les :count ancêtres d’ici', arrival.count) }}</button>
+            <button type="button" class="flex-1 h-11 rounded-xl border border-surface-300 px-3 text-sm font-semibold text-surface-700" @click="startWalk">{{ $t('Remonter le fil') }}</button>
+          </div>
+        </template>
+
+        <!-- Lieu très peuplé : ses ancêtres en grille, une colonne par nom de
+             famille, une rangée par génération (la plus ancienne en haut). -->
+        <template v-else-if="state === 'ready' && placeView && placeGrid && !placeOnMap">
+          <OriginsPlaceGrid
+            :grid="placeGrid" :place="placeView.place" :picked="picked" :picked-id="pickedId" :me-id="meId"
+            :color-of="colorOf" :years="years" :short-first="shortFirst"
+            @pick="pickedId = $event" @branch="branch = $event; placeView = null" @back="placeView = null"
+            @follow="followTo(byId.get($event))"
+          />
+        </template>
+
         <!-- « Remonter le fil » : de moi, de parent en parent, au choix -->
         <template v-else-if="state === 'ready' && walk">
           <div class="mt-1 flex items-center gap-2">
             <p class="min-w-0 flex-1 text-sm font-semibold text-surface-800">🧭 {{ $t('Remonter le fil') }}</p>
             <button v-if="walk.length > 1" type="button" class="shrink-0 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline" @click="walk = walk.slice(0, -1)">{{ $t('Revenir') }}</button>
-            <button v-if="!narrow" type="button" class="shrink-0 text-xs font-semibold text-surface-500 hover:underline" @click="walk = null">{{ $t('Quitter') }}</button>
+            <button v-if="docked" type="button" class="shrink-0 text-xs font-semibold text-surface-500 hover:underline" @click="walk = null">{{ $t('Quitter') }}</button>
           </div>
           <!-- Fil d'Ariane : revenir à n'importe quelle étape -->
-          <div class="mt-2 flex flex-wrap items-center gap-1 text-xs">
+          <div class="mt-2 flex items-center gap-1 text-xs" :class="docked ? 'flex-wrap' : 'overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0'">
             <template v-for="(id, i) in walk" :key="id">
               <span v-if="i" class="text-surface-400" aria-hidden="true">→</span>
               <button
@@ -110,30 +132,19 @@
           </div>
           <p v-if="walkHere && !walkParents.some((o) => o.person)" class="mt-2 text-xs text-surface-500">{{ $t('Le fil s’arrête ici : pas d’ancêtre connu au-delà.') }}</p>
           <!-- Retour à l'affichage complet (tous les ancêtres, réglages) -->
-          <button v-if="narrow" type="button" class="mt-3 w-full h-10 rounded-xl border border-surface-300 text-sm font-semibold text-surface-700 hover:bg-surface-100" @click="seeAll">{{ $t('Tout voir') }}</button>
+          <button v-if="!docked" type="button" class="mt-3 w-full h-10 rounded-xl border border-surface-300 text-sm font-semibold text-surface-700 hover:bg-surface-100" @click="seeAll">{{ $t('Tout voir') }}</button>
         </template>
 
-        <!-- Lieu très peuplé : ses ancêtres en grille, une colonne par nom de
-             famille, une rangée par génération (la plus ancienne en haut). -->
-        <template v-else-if="state === 'ready' && placeView && placeGrid && !placeOnMap">
-          <OriginsPlaceGrid
-            :grid="placeGrid" :place="placeView.place" :picked="picked" :picked-id="pickedId" :me-id="meId"
-            :color-of="colorOf" :years="years" :short-first="shortFirst"
-            @pick="pickedId = $event" @branch="branch = $event; placeView = null" @back="placeView = null"
-            @follow="followTo(byId.get($event))"
-          />
-        </template>
-
-        <template v-else-if="state === 'ready' && (docked || !collapsed)">
+        <template v-else-if="state === 'ready'">
           <!-- Remonter le fil, de parent en parent (plus lisible sur téléphone) -->
           <button
-            v-if="me"
+            v-if="me && docked"
             type="button"
             class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-brand-300 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-100 dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-brand-200"
             @click="startWalk"
           >🧭 {{ $t('Remonter le fil, de parent en parent') }}</button>
           <!-- Côté : tout, ou seulement les ancêtres de mon père / de ma mère -->
-          <div class="mt-2 inline-flex rounded-full border border-surface-200 p-0.5 text-sm" role="radiogroup" :aria-label="$t('Côté')">
+          <div class="mt-2 rounded-full border border-surface-200 p-0.5 text-sm" :class="docked ? 'inline-flex' : 'grid grid-cols-3'" role="radiogroup" :aria-label="$t('Côté')">
             <button
               v-for="opt in sideOptions"
               :key="opt.value ?? 'all'"
@@ -141,12 +152,18 @@
               role="radio"
               :aria-checked="side === opt.value"
               :disabled="opt.disabled"
-              class="rounded-full px-3 py-1 transition-colors disabled:opacity-40"
-              :class="side === opt.value ? 'bg-brand-600 text-white' : 'text-surface-700 hover:bg-surface-100'"
+              :class="[side === opt.value ? 'bg-brand-600 text-white' : 'text-surface-700 hover:bg-surface-100', docked ? 'py-1' : 'h-10 font-semibold']"
+              class="rounded-full px-3 transition-colors disabled:opacity-40"
               @click="side = opt.value"
             >{{ opt.label }}</button>
           </div>
 
+          <!-- Téléphone : une branche touchée sur la carte, et de quoi en sortir -->
+          <button v-if="!docked && branch" type="button" class="mt-2 inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-brand-500 bg-brand-50 px-3 text-sm font-semibold text-brand-800 dark:bg-brand-500/15 dark:text-brand-200" @click="branch = null">
+            <span class="truncate">{{ $t('Branche de :name', { name: byId.get(branch)?.name || '' }) }}</span><span aria-hidden="true">✕</span>
+          </button>
+
+          <template v-if="docked">
           <!-- Toute l'ascendance, ou une seule branche jusqu'à un ancêtre -->
           <label class="mt-2 block text-xs font-medium text-surface-600" for="origins-branch">{{ $t('Afficher') }}</label>
           <select id="origins-branch" v-model="branch" class="form-input mt-1 text-sm">
@@ -173,7 +190,7 @@
           <p v-else class="mt-1 text-xs text-surface-500">{{ $t('Touche un point ou un fil pour ne voir que cette branche et ses ancêtres.') }}</p>
 
           <!-- Légende : une couleur par nom de famille ; un nom = sa lignée -->
-          <div class="mt-2 flex flex-wrap gap-1.5" :class="docked ? '' : 'max-h-16 sm:max-h-24 overflow-y-auto'">
+          <div class="mt-2 flex flex-wrap gap-1.5">
             <button
               v-for="s in shownLegend"
               :key="s.key"
@@ -186,7 +203,7 @@
               <span class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: s.color }" aria-hidden="true"></span>
               {{ s.label }} <span class="text-surface-500">{{ s.count }}</span>
             </button>
-            <button v-if="docked && legend.length > LEGEND_SIZE + 2" type="button" class="px-2 py-0.5 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline" @click="allNames = !allNames">
+            <button v-if="legend.length > LEGEND_SIZE + 2" type="button" class="px-2 py-0.5 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline" @click="allNames = !allNames">
               {{ allNames ? $t('Réduire') : $tc('Voir l’autre nom|Voir les :count autres noms', legend.length - LEGEND_SIZE) }}
             </button>
           </div>
@@ -195,6 +212,7 @@
             <template v-if="missingCount">{{ tc(':count ancêtre sans lieu de naissance connu (pas sur la carte).|:count ancêtres sans lieu de naissance connu (pas sur la carte).', missingCount) }}</template>
             <template v-if="pending">{{ missingCount ? ' ' : '' }}{{ pendingLabel }}</template>
           </p>
+          </template>
         </template>
       </div>
     </div>
@@ -234,13 +252,6 @@ const branch = ref(props.initialBranch);
 const surnameFilter = ref(null);
 const side = ref(['pere', 'mere'].includes(props.initialSide) ? props.initialSide : null);
 
-// Panneau replié (mémorisé sur l'appareil) : une ligne, la carte respire.
-const COLLAPSED_KEY = 'ml-origins-collapsed';
-const collapsed = ref((() => { try { return localStorage.getItem(COLLAPSED_KEY) === '1'; } catch { return false; } })());
-function toggleCollapsed() {
-  collapsed.value = !collapsed.value;
-  try { localStorage.setItem(COLLAPSED_KEY, collapsed.value ? '1' : '0'); } catch { /* stockage indisponible */ }
-}
 let layer = null;
 const card = ref(null);
 
@@ -313,11 +324,6 @@ const sideOptions = computed(() => [
   { value: 'pere', label: t('Côté paternel'), disabled: !me.value?.father_id },
   { value: 'mere', label: t('Côté maternel'), disabled: !me.value?.mother_id },
 ]);
-
-// Résumé du panneau replié : la branche choisie, sinon le côté.
-const summary = computed(() => (branch.value
-  ? t('Branche de :name', { name: byId.value?.get?.(branch.value)?.name || '' })
-  : sideOptions.value.find((o) => o.value === side.value)?.label));
 
 // Ancêtres les plus hauts : sans parent connu dans la liste.
 const tops = computed(() => people.value
@@ -491,6 +497,7 @@ function seeAll() {
   walk.value = null;
 }
 function startWalk() {
+  arrival.value = null;
   branch.value = null;
   surnameFilter.value = null;
   placeView.value = null;
@@ -502,7 +509,7 @@ watch(walk, (v, old) => {
   // La carte suit : le lieu de la personne du moment (sinon on reste où l'on est).
   const here = walkHere.value;
   if (here && placed(here)) flyToVisible(L.latLng(here.latitude, here.longitude), Math.max(Math.min(props.map.getZoom(), 10), 8));
-  if (!v && old) draw();
+  if (!v && old && !travelling.value) draw();
 });
 
 // ---- Lieu très peuplé : grille noms de famille × générations ------------
@@ -680,7 +687,7 @@ const placeGrid = computed(() => {
 // une pastille au nom du lieu ; un clic suit le fil jusque-là.
 const overlay = ref(null);
 const anchor = ref({ x: 0, y: 0 });
-const placeOnMap = computed(() => !!placeView.value && !narrow);
+const placeOnMap = computed(() => !!placeView.value && props.docked);
 const PLACE_ZOOM = 14; // la ville et ses rues
 // Contenu gardé pendant le fondu de fermeture (placeView est déjà vide).
 const card2 = ref(null);
@@ -707,8 +714,41 @@ function placeAnchor() {
 }
 // Suivre le fil : la grille se ferme, la carte va jusqu'au lieu ; un lieu
 // regroupé y ouvre sa grille, un ancêtre seul sa petite fiche.
+// Téléphone et tablette : le temps du voyage, seulement la carte ; à
+// l'arrivée, une petite fiche (les arbres du lieu, sur demande).
+const travelling = ref(false);
+const arrival = ref(null); // { person, place, count, latlng, ids }
+let halo = null;
+function travelTo(target, latlng) {
+  const here = people.value.filter((p) => placed(p) && inSide(p) && p.latitude === target.latitude && p.longitude === target.longitude);
+  placeView.value = null;
+  arrival.value = null;
+  // Le fil en cours ne montre que son chemin : le lieu d'arrivée doit exister sur la carte.
+  walk.value = null;
+  travelling.value = true;
+  halo?.remove();
+  const arrive = () => {
+    if (!alive || !travelling.value) return;
+    travelling.value = false;
+    arrival.value = { person: target, place: shortPlace(target.birth_place), count: here.length, latlng, ids: here.map((p) => p.id) };
+    halo = L.marker(latlng, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'ml-origins-halo', html: '<i></i>', iconSize: [0, 0] }) }).addTo(props.map);
+  };
+  nextTick(() => {
+    props.map.once('moveend', () => setTimeout(arrive, 250));
+    props.map.flyTo(latlng, 12, { duration: 1.4 });
+  });
+}
+function openArrival() {
+  const { place, ids, latlng, person } = arrival.value;
+  arrival.value = null;
+  placeView.value = { place, ids, latlng };
+  nextTick(() => { pickedId.value = person.id; });
+}
+watch(arrival, (v) => { if (!v) { halo?.remove(); halo = null; } });
+
 function followTo(target) {
   const latlng = L.latLng(target.latitude, target.longitude);
+  if (!props.docked) { travelTo(target, latlng); return; }
   placeView.value = null;
   props.map.once('moveend', () => setTimeout(() => openAt(latlng, target.id), 120));
   props.map.flyTo(latlng, Math.min(props.map.getMaxZoom() || 18, PLACE_ZOOM), { duration: 1.2 });
@@ -922,16 +962,20 @@ async function draw({ refit = true, animate = refit } = {}) {
       marker.on('click', () => {
         const latlng = L.latLng(first.latitude, first.longitude);
         const view = { place: shortPlace(first.birth_place), ids: group.map((p) => p.id), latlng };
-        if (narrow) { placeView.value = view; return; }
+        if (!props.docked) { arrival.value = null; placeView.value = view; return; }
         // Ordinateur : zoom au plus près de la ville, puis la grille s'y pose.
         props.map.once('moveend', () => { placeView.value = view; });
         props.map.flyTo(latlng, Math.min(props.map.getMaxZoom() || 18, PLACE_ZOOM), { duration: 0.8 });
-        collapsed.value = false;
       });
       marker.bindTooltip(escapeHtml(`${shortPlace(first.birth_place)} : ${tc(':count ancêtre|:count ancêtres', group.length)}`), { direction: 'top', offset: [0, -6] });
       continue;
     }
-    marker.bindPopup(`<div style="min-width:200px;max-width:min(300px, calc(100vw - 72px))"><div style="font-weight:600;margin-bottom:4px">${escapeHtml(first.birth_place)}</div>${body}</div>`, { maxWidth: Math.min(320, window.innerWidth - 48) });
+    marker.bindPopup(`<div style="min-width:200px;max-width:min(300px, calc(100vw - 72px))"><div style="font-weight:600;margin-bottom:4px">${escapeHtml(first.birth_place)}</div>${body}</div>`, {
+      maxWidth: Math.min(320, window.innerWidth - 48),
+      // La bulle reste entre le sélecteur de vues et le panneau.
+      autoPanPaddingTopLeft: [12, props.docked ? 12 : 86],
+      autoPanPaddingBottomRight: [12, props.docked ? 12 : panelRoom() + 10],
+    });
     marker.on('popupopen', (e) => {
       e.popup.getElement()?.querySelectorAll('[data-branch]').forEach((btn) => {
         btn.addEventListener('click', () => { branch.value = btn.dataset.branch; props.map.closePopup(); });
@@ -1147,7 +1191,7 @@ onMounted(async () => {
     state.value = placedCount.value ? 'ready' : 'empty';
     if (state.value === 'ready') draw();
     // Téléphone : on part directement de moi, de parent en parent.
-    if (state.value === 'ready' && narrow && meId.value && byId.value.has(meId.value) && !branch.value) startWalk();
+    if (state.value === 'ready' && !props.docked && meId.value && byId.value.has(meId.value) && !branch.value) startWalk();
   } catch (e) {
     toast.error(apiError(e, t('Impossible de charger tes origines.')));
     emit('close');
@@ -1164,6 +1208,7 @@ onBeforeUnmount(() => {
   props.map.getContainer().classList.remove('ml-origins-dim');
   growTimers.forEach(clearTimeout);
   softenTiles(false);
+  halo?.remove();
   if (layer) layer.remove();
 });
 </script>
@@ -1184,6 +1229,11 @@ onBeforeUnmount(() => {
 .leaflet-interactive.ml-origins-flow { stroke-dasharray: 10 8; animation: ml-origins-flow 1.6s linear infinite; }
 @keyframes ml-origins-flow { to { stroke-dashoffset: 18; } }
 @media (prefers-reduced-motion: reduce) { .leaflet-interactive.ml-origins-flow { animation: none; stroke-dasharray: none; } }
+/* Lieu où l'on vient d'arriver en suivant un fil. */
+.ml-origins-halo { background: none; border: 0; }
+.ml-origins-halo i { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; border-radius: 50%; border: 4px solid #f59e0b; animation: ml-origins-halo 1.5s ease-out infinite; }
+@keyframes ml-origins-halo { from { transform: scale(.35); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ml-origins-halo i { animation: none; } }
 .ml-origins-chevron { background: none; border: 0; pointer-events: none; }
 .leaflet-tooltip.ml-origins-label {
   padding: 0 4px;

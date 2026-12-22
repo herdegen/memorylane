@@ -3644,8 +3644,6 @@
     "Asie": "Asia",
     "Océanie": "Oceania",
     "Monde": "World",
-    "Afficher les réglages": "Show settings",
-    "Masquer les réglages": "Hide settings",
     "Corriger l’adresse de :name": "Correct :name’s address",
     "Adresse actuelle : :email. L’invitation repartira à la nouvelle adresse, avec un nouveau lien ; celui envoyé à l’ancienne ne marchera plus.": "Current address: :email. The invitation will be sent again to the new address with a new link; the one sent to the old address will stop working.",
     "Renvoyer l’invitation": "Send the invitation again",
@@ -3852,5 +3850,10 @@
     ":count album ici|:count albums ici": ":count album here|:count albums here",
     "Voir l’autre|Voir les :count autres": "See the other one|See the :count others",
     ":count album sans lieu|:count albums sans lieu": ":count album without a place|:count albums without a place",
-    "Voir l’autre nom|Voir les :count autres noms": "See the other name|See the :count other names"
+    "Voir l’autre nom|Voir les :count autres noms": "See the other name|See the :count other names",
+    "Mentionné dans": "Mentioned in",
+    "Voir l’album sur la carte|Voir les :count albums sur la carte": "See the album on the map|See the :count albums on the map",
+    "Tous au même endroit : choisissez un album.": "All in the same spot: pick an album.",
+    "Fermer et revenir à « Remonter le fil »": "Close and go back to “Follow the thread”",
+    "Voir son arbre ici|Voir les :count ancêtres d’ici": "See their tree here|See the :count ancestors from here"
 }

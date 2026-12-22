@@ -48,6 +48,22 @@
           </button>
         </div>
 
+        <!-- Lieu : tous ses albums, sur la carte -->
+        <button
+          v-for="place in results.places"
+          :key="`place-${place.query}`"
+          class="w-full px-4 py-2.5 text-left hover:bg-surface-50 transition flex items-center gap-3"
+          @click="go(`/map?lieu=${encodeURIComponent(place.query)}`)"
+        >
+          <span class="w-7 h-7 shrink-0 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/15 dark:text-brand-200 flex items-center justify-center" aria-hidden="true">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 21s7-6.3 7-11.5a7 7 0 10-14 0C5 14.7 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+          </span>
+          <span class="min-w-0">
+            <span class="text-sm font-semibold text-surface-900 block truncate">{{ place.names }}</span>
+            <span class="text-xs text-surface-500 block">{{ $tc('Voir l’album sur la carte|Voir les :count albums sur la carte', place.count) }}</span>
+          </span>
+        </button>
+
         <!-- Albums -->
         <div v-if="results.albums.length > 0">
           <p class="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-surface-400">{{ $t('Albums') }}</p>
@@ -112,6 +128,20 @@
             </span>
           </button>
         </div>
+
+        <!-- Le mot n'est pas dans le nom : on montre où il apparaît -->
+        <div v-if="results.mentions.length > 0">
+          <p class="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-surface-400">{{ $t('Mentionné dans') }}</p>
+          <button
+            v-for="m in results.mentions"
+            :key="m.url"
+            class="w-full px-4 py-2 text-left hover:bg-surface-50 transition"
+            @click="go(m.url)"
+          >
+            <span class="text-sm text-surface-900 block truncate">{{ m.title }}</span>
+            <span class="text-xs text-surface-500 block line-clamp-2">{{ m.excerpt }}</span>
+          </button>
+        </div>
       </template>
 
       <div v-else-if="failed" class="px-4 py-3 text-sm text-red-600 dark:text-red-400" role="alert">
@@ -144,7 +174,7 @@ const inputEl = ref(null);
 const query = ref('');
 const isOpen = ref(false);
 const loading = ref(false);
-const emptyResults = () => ({ media: [], people: [], albums: [], stories: [], tags: [] });
+const emptyResults = () => ({ media: [], people: [], places: [], albums: [], stories: [], tags: [], mentions: [] });
 const failed = ref(false);
 const results = ref(emptyResults());
 
@@ -160,7 +190,9 @@ const hasResults = computed(() =>
   || results.value.people.length > 0
   || results.value.albums.length > 0
   || results.value.stories.length > 0
+  || results.value.places.length > 0
   || results.value.tags.length > 0
+  || results.value.mentions.length > 0
 );
 
 const typeLabel = (type) => ({ photo: t('photo'), video: t('vidéo'), document: t('document') }[type] || type);
@@ -221,10 +253,12 @@ const openFirstResult = () => {
   const r = results.value;
   const first =
     (r.people[0] && `/people/${r.people[0].id}`)
+    || (r.places[0] && `/map?lieu=${encodeURIComponent(r.places[0].query)}`)
     || (r.albums[0] && `/albums/${r.albums[0].id}`)
     || (r.stories[0] && `/stories/${r.stories[0].id}`)
     || (r.tags[0] && `/media?tags[]=${r.tags[0].id}`)
-    || (r.media[0] && `/media/${r.media[0].id}`);
+    || (r.media[0] && `/media/${r.media[0].id}`)
+    || r.mentions[0]?.url;
   if (first) go(first);
 };
 
