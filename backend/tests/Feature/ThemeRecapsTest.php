@@ -152,6 +152,8 @@ class ThemeRecapsTest extends TestCase
         // De retour à la une hors saison, puis plus rien une fois regardé.
         $featured = fn () => collect(app(\App\Services\RecapService::class)->featured($this->me->fresh(), Carbon::parse('2026-05-10')))->pluck('subtitle', 'key')->all();
         $this->assertSame(['theme:noel' => '4 nouvelles photos'], $featured());
+        $december = app(\App\Services\RecapService::class)->featured($this->me->fresh(), Carbon::parse('2026-12-12'));
+        $this->assertSame(['4 nouvelles photos'], array_column($december, 'subtitle'), 'une seule fois, même en saison');
         $this->actingAs($this->me)->postJson('/recaps/seen', ['key' => 'theme:noel'])->assertOk();
         $this->assertSame([], $featured());
     }

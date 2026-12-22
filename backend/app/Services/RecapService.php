@@ -92,6 +92,9 @@ class RecapService
         $themes = collect($this->themeCards($user));
         if ($season = $this->themes->seasonal($user, $today)) {
             $out['theme'] = $themes->firstWhere('key', 'theme:'.$season['key']);
+            if ($out['theme']['new'] > 0) {
+                $out['theme']['subtitle'] = trans_choice(':count nouvelle photo|:count nouvelles photos', $out['theme']['new']);
+            }
         }
         $eligible = $this->throughYearsPeople($user)->keyBy(fn ($r) => $r['person']->id);
         // Un récap déjà regardé, enrichi depuis : un seul, le plus enrichi.

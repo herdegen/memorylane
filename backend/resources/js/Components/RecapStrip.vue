@@ -6,7 +6,7 @@
       <h2 class="font-display text-xl sm:text-2xl font-semibold text-surface-900">{{ onPage ? $t('À la une') : $t('Récaps') }}</h2>
       <Link v-if="!onPage" href="/recaps" class="text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline">{{ $t('Tous les récaps') }}</Link>
     </div>
-    <div class="flex gap-4 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 [scrollbar-width:none]">
+    <div class="flex items-start gap-4 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 [scrollbar-width:none]">
       <button
         v-for="r in list"
         :key="r.key"
