@@ -374,6 +374,12 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
         return (bool) ($this->preferences['share_address_with_household'] ?? false);
     }
 
+    /** Ses nouveaux albums sont-ils ouverts aux contributions ? (option du profil ; défaut : non) */
+    public function opensNewAlbums(): bool
+    {
+        return (bool) ($this->preferences['open_new_albums'] ?? false);
+    }
+
     /**
      * Préférences push par catégorie (défaut : tout à faux tant que
      * l'utilisateur n'a jamais activé les notifications).

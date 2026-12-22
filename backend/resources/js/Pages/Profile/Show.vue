@@ -64,6 +64,12 @@
                 :help="$t('Les membres de vos cercles familiaux verront votre adresse sur votre fiche (jamais vos cercles d\'amis). Sans cela, seule une position approximative (~1 km) alimente la carte.')"
               />
 
+              <ToggleSwitch
+                v-model="profileForm.open_new_albums"
+                :label="$t('Ouvrir mes nouveaux albums aux contributions')"
+                :help="$t('Ceux qui voient un album pourront y ajouter leurs photos et documents. Réglable ensuite album par album, dans le partage.')"
+              />
+
               <div class="flex items-center gap-4">
                 <FormButton
                   type="submit"
@@ -196,6 +202,7 @@ const profileForm = useForm({
   email: props.user.email,
   current_password: '',
   share_address_with_household: !!props.user.preferences?.share_address_with_household,
+  open_new_albums: !!props.user.preferences?.open_new_albums,
 });
 // Changer d'adresse e-mail demande le mot de passe actuel.
 const emailChanged = computed(() => profileForm.email.trim().toLowerCase() !== (props.user.email || '').toLowerCase());

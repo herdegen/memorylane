@@ -338,4 +338,22 @@ class AlbumContributionsTest extends TestCase
             ->postJson('/google-photos/import', ['album_id' => $this->album->id])
             ->assertStatus(422);
     }
+
+    /** Option du profil : les nouveaux albums de ce compte seulement sont ouverts. */
+    public function test_option_du_profil_ouvre_les_nouveaux_albums(): void
+    {
+        $user = \App\Models\User::factory()->create(['preferences' => ['newsletter' => false]]);
+        $create = function ($who, string $name) {
+            $this->actingAs($who->fresh())->postJson('/albums', ['name' => $name])->assertCreated();
+
+            return \App\Models\Album::where('name', $name)->sole()->open_to_contributions;
+        };
+        $this->assertFalse($create($user, 'Avant'));
+
+        $this->actingAs($user)->put('/profile', ['name' => $user->name, 'email' => $user->email, 'open_new_albums' => true])->assertSessionHasNoErrors();
+        $this->assertFalse($user->fresh()->preferences['newsletter'], 'les autres préférences restent');
+        $this->assertTrue($create($user, 'Après'));
+        $this->assertFalse(\App\Models\Album::where('name', 'Avant')->sole()->open_to_contributions);
+        $this->assertFalse($create(\App\Models\User::factory()->create(), 'Autre compte'));
+    }
 }

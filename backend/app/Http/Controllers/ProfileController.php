@@ -36,6 +36,7 @@ class ProfileController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'share_address_with_household' => ['nullable', 'boolean'],
+            'open_new_albums' => ['nullable', 'boolean'],
             // Changer d'adresse e-mail (= identifiant et lien de connexion)
             // demande le mot de passe actuel.
             'current_password' => [Rule::requiredIf(fn () => strcasecmp((string) $request->input('email'), $user->email) !== 0), 'nullable', 'current_password'],
@@ -45,12 +46,15 @@ class ProfileController extends Controller
         ]);
         unset($validated['current_password']);
 
-        if ($request->has('share_address_with_household')) {
-            $validated['preferences'] = array_merge($user->preferences ?? [], [
-                'share_address_with_household' => (bool) $validated['share_address_with_household'],
-            ]);
+        // Options du profil, rangées dans preferences.
+        foreach (['share_address_with_household', 'open_new_albums'] as $option) {
+            if ($request->has($option)) {
+                $validated['preferences'] = array_merge($validated['preferences'] ?? $user->preferences ?? [], [
+                    $option => (bool) $validated[$option],
+                ]);
+            }
+            unset($validated[$option]);
         }
-        unset($validated['share_address_with_household']);
 
         $user->update($validated);
 

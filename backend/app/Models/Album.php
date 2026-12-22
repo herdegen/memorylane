@@ -86,6 +86,10 @@ class Album extends Model
                 $album->slug = Str::slug($album->name);
             }
             $album->content_updated_at ??= now();
+            // Option du profil : ses nouveaux albums sont ouverts aux contributions.
+            if ($album->open_to_contributions === null) {
+                $album->open_to_contributions = (bool) User::find($album->user_id)?->opensNewAlbums();
+            }
         });
 
         static::updating(function ($album) {
