@@ -1,5 +1,5 @@
 <template>
-  <BaseModal max-width="4xl" panel-class="max-h-[80vh] flex flex-col" :title="$t('Ajouter des médias')" @close="$emit('close')">
+  <BaseModal max-width="4xl" panel-class="max-h-[80vh] flex flex-col" :title="$t('Ajouter des photos')" @close="$emit('close')">
     <!-- Compteur à droite du titre -->
     <template #header-extra>
       <span v-if="mode === 'pick'" class="text-sm text-surface-500">
@@ -12,19 +12,19 @@
       <div class="flex rounded-lg bg-surface-100 p-1 text-sm font-medium">
         <button
           type="button"
-          class="flex-1 rounded-md px-3 py-1.5 transition"
+          class="flex-1 min-h-10 rounded-md px-2 py-1.5 transition"
           :class="mode === 'pick' ? 'bg-white text-surface-900 shadow-xs' : 'text-surface-500 hover:text-surface-700'"
           @click="mode = 'pick'"
         >
-          {{ $t('Mes photos') }}
+          {{ $t('Déjà sur MemoryLane') }}
         </button>
         <button
           type="button"
-          class="flex-1 rounded-md px-3 py-1.5 transition"
+          class="flex-1 min-h-10 rounded-md px-2 py-1.5 transition"
           :class="mode === 'upload' ? 'bg-white text-surface-900 shadow-xs' : 'text-surface-500 hover:text-surface-700'"
           @click="mode = 'upload'"
         >
-          {{ $t('Téléverser') }}
+          {{ $t('Depuis cet appareil') }}
         </button>
       </div>
     </div>
@@ -283,7 +283,8 @@ const emit = defineEmits(['close', 'added']);
 
 // 'pick' = choisir dans les médias existants ; 'upload' = téléverser de
 // nouveaux fichiers directement dans l'album.
-const mode = ref('pick');
+// Au doigt, on vient le plus souvent ajouter ce qu'on a sur son téléphone.
+const mode = ref(window.matchMedia?.('(pointer: coarse)').matches ? 'upload' : 'pick');
 const uploadedCount = ref(0);
 
 // Upload terminé et rattaché à l'album : on prévient le parent (rafraîchit

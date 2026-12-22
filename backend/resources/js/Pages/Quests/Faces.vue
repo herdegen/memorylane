@@ -1,7 +1,8 @@
 <template>
   <!-- Jeu « Qui est-ce ? » plein écran (téléphone d'abord) : une pile de
        cartes, un visage par carte, les suggestions avec leur ressemblance,
-       trois gestes — ← inconnu · ↓ passer · → c'est la première suggestion.
+       trois gestes — ← inconnu · ↓ passer · → c'est la première suggestion (si elle ressemble
+       vraiment ; sinon, le choix dans les fiches).
        Les réponses passent par /quests/answer (même journal que le Dashboard). -->
   <Head :title="$t('Qui est-ce ?')" />
   <!-- Couleurs fixes (snow, pas white) : le mode sombre redéfinit « white » en sombre. -->
@@ -67,7 +68,7 @@
             </button>
             <!-- Indices du geste en cours -->
             <span class="absolute left-4 top-14 px-3 py-1 rounded-lg border-[3px] border-red-400 text-red-400 font-black text-lg -rotate-12 transition-opacity" :style="{ opacity: dragHint === 'reject' ? 1 : 0 }">{{ $t('INCONNU') }}</span>
-            <span v-if="top" class="absolute right-4 top-14 px-3 py-1 rounded-lg border-[3px] border-emerald-400 text-emerald-400 font-black text-lg rotate-12 transition-opacity" :style="{ opacity: dragHint === 'confirm' ? 1 : 0 }">{{ $t("C'est :name", { name: firstName(top.name) }).toUpperCase() }}</span>
+            <span v-if="sure" class="absolute right-4 top-14 px-3 py-1 rounded-lg border-[3px] border-emerald-400 text-emerald-400 font-black text-lg rotate-12 transition-opacity" :style="{ opacity: dragHint === 'confirm' ? 1 : 0 }">{{ $t("C'est :name", { name: firstName(top.name) }).toUpperCase() }}</span>
           </div>
 
           <div class="p-4 pb-3.5 flex flex-col gap-3">
@@ -82,11 +83,8 @@
               <PersonAvatar :person="s.person" :size="9" class="shrink-0" />
               <span class="flex-1 min-w-0">
                 <span class="block text-[15px] font-bold truncate">{{ s.person.name }}<span v-if="lifeYears(s.person)" class="font-medium text-stone-500 text-[13px] tabular-nums"> · {{ lifeYears(s.person) }}</span></span>
-                <span class="block h-1 rounded-full bg-stone-200 mt-1 overflow-hidden">
-                  <span class="block h-full rounded-full" :class="s.score >= 0.75 ? 'bg-emerald-600' : 'bg-amber-500'" :style="{ width: Math.round(s.score * 100) + '%' }"></span>
-                </span>
+                <span class="block text-xs font-semibold" :class="s.score >= VERY_LIKELY ? 'text-emerald-700' : (s.score >= LIKELY ? 'text-amber-700' : 'text-stone-500')">{{ scoreLabel(s.score) }}</span>
               </span>
-              <span class="text-[13px] font-bold text-stone-600 shrink-0">{{ Math.round(s.score * 100) }} %</span>
             </button>
             <button type="button" class="h-10 rounded-xl border border-dashed border-stone-300 text-sm font-semibold text-stone-600" @click.stop="openPicker">
               {{ $t("Quelqu'un d'autre…") }}
@@ -121,10 +119,11 @@
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6l6 6 6-6" /></svg>
         </span>{{ $t('Passer') }}
       </button>
-      <button type="button" class="flex flex-col items-center gap-1.5 text-stone-300 text-[11px] font-bold" :class="{ 'opacity-40': !top }" :disabled="busy || !top" @click="top && confirmPerson(top)">
+      <button type="button" class="flex flex-col items-center gap-1.5 text-stone-300 text-[11px] font-bold" :disabled="busy" @click="sure ? confirmPerson(top) : openPicker()">
         <span class="w-[58px] h-[58px] rounded-full bg-amber-500 flex items-center justify-center text-[#1c1917] shadow-[0_10px_24px_-8px_rgba(245,158,11,.8)]">
-          <svg class="w-[26px] h-[26px]" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
-        </span>{{ top ? $t("C'est :name", { name: firstName(top.name) }) : $t('Aucune idée') }}
+          <svg v-if="sure" class="w-[26px] h-[26px]" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
+          <svg v-else class="w-[26px] h-[26px]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path stroke-linecap="round" d="M20 20l-4.5-4.5" /></svg>
+        </span>{{ sure ? $t("C'est :name", { name: firstName(top.name) }) : $t('Choisir') }}
       </button>
     </div>
 
@@ -188,6 +187,7 @@ import BottomSheet from '@/Components/BottomSheet.vue';
 import PhotoDateFix from '@/Components/PhotoDateFix.vue';
 import ToastContainer from '@/Components/ToastContainer.vue';
 import { rankForFace, lifeYears, isImpossible, homonymNames, personHint } from '@/utils/faceCandidates';
+import { LIKELY, VERY_LIKELY, scoreLabel } from '@/utils/faceScore';
 import { useToast } from '@/Composables/useToast';
 import { t, tc } from '@/i18n';
 
@@ -212,6 +212,8 @@ const leaving = ref(false);
 
 const card = computed(() => queue.value[0] || null);
 const top = computed(() => card.value?.face?.suggestions?.[0]?.person || null);
+// Confirmation en un geste : seulement si la ressemblance est sérieuse.
+const sure = computed(() => !!top.value && (card.value.face.suggestions[0].score ?? 0) >= LIKELY);
 const totalLabel = computed(() => (total.value >= 200 ? '200+' : Math.max(total.value, done.value)));
 const progress = computed(() => (total.value ? Math.min(100, Math.round((100 * done.value) / Math.max(total.value, done.value))) : 0));
 const firstName = (name) => (name || '').split(/\s+/)[0];
@@ -345,7 +347,7 @@ const cardStyle = computed(() => ({
   transition: dragging.value ? 'none' : 'transform .25s ease',
 }));
 const dragHint = computed(() => {
-  if (dx.value > THRESHOLD * 0.5 && top.value) return 'confirm';
+  if (dx.value > THRESHOLD * 0.5 && sure.value) return 'confirm';
   if (dx.value < -THRESHOLD * 0.5) return 'reject';
   return null;
 });
@@ -378,7 +380,8 @@ const onPointerUp = (e) => {
   if (!dragging.value || !start || e.pointerId !== start.id) return;
   start = null;
   dragging.value = false;
-  if (dx.value > THRESHOLD && top.value) { dx.value = 500; confirmPerson(top.value); return; }
+  if (dx.value > THRESHOLD && sure.value) { dx.value = 500; confirmPerson(top.value); return; }
+  if (dx.value > THRESHOLD) { dx.value = 0; dy.value = 0; openPicker(); return; }
   if (dx.value < -THRESHOLD) { dx.value = -500; reject(); return; }
   if (dy.value > THRESHOLD) { dy.value = 700; skip(); return; }
   dx.value = 0; dy.value = 0;

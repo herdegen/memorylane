@@ -1,10 +1,10 @@
 <template>
   <Head :title="$t('Import Google Photos')" />
   <AppLayout>
-    <div class="py-12">
-      <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
+    <div class="py-6 sm:py-12">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="mb-6">
-          <h1 class="text-display text-4xl text-surface-900">{{ $t('Importer depuis Google Photos') }}</h1>
+          <h1 class="text-display text-3xl sm:text-4xl text-surface-900">{{ $t('Importer depuis Google Photos') }}</h1>
           <p class="mt-2 text-surface-600">
             {{ $t('Choisissez vos photos dans Google Photos — vous pouvez y chercher par personne, lieu ou date — puis rattachez-les à une personne ou un album MemoryLane.') }}
           </p>
@@ -20,7 +20,7 @@
 
         <!-- Étape 1 : connexion Google -->
         <div class="card card--padded mb-6">
-          <div class="flex items-center justify-between gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="card-title mb-1">{{ $t('1. Connecter Google Photos') }}</h2>
               <p class="text-sm text-surface-500">
@@ -28,7 +28,7 @@
               </p>
             </div>
             <span v-if="isConnected" class="badge-teal shrink-0">{{ $t('Connecté') }}</span>
-            <a v-else href="/google-photos/connect" class="btn-primary shrink-0">{{ $t('Se connecter') }}</a>
+            <a v-else href="/google-photos/connect" class="btn-primary shrink-0 max-sm:w-full max-sm:py-3">{{ $t('Se connecter') }}</a>
           </div>
         </div>
 

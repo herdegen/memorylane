@@ -215,10 +215,14 @@ class AlbumController extends Controller
             // attacher directement (galerie ou fin d'upload). Optionnel.
             'media_ids' => 'nullable|array|max:5000',
             'media_ids.*' => 'uuid',
+            // Partagé dès sa création avec un de ses cercles (choix explicite).
+            'share_household_id' => 'nullable|uuid',
         ]);
 
         $mediaIds = $validated['media_ids'] ?? [];
-        unset($validated['media_ids']);
+        $shareWith = $validated['share_household_id'] ?? null;
+        unset($validated['media_ids'], $validated['share_household_id']);
+        abort_if($shareWith && ! in_array($shareWith, $request->user()->householdIds(), true), 403, __('Vous ne pouvez partager qu\'avec vos propres cercles.'));
 
         if ($mediaIds !== []) {
             $this->ensureMediaAccessible($mediaIds);
@@ -233,6 +237,10 @@ class AlbumController extends Controller
             ...$validated,
             'user_id' => auth()->id(),
         ]);
+
+        if ($shareWith) {
+            $album->households()->attach($shareWith, ['granted_by' => $request->user()->id]);
+        }
 
         // Un album intelligent se remplit dès sa création
         $this->smartAlbumService->refresh($album);

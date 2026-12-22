@@ -42,7 +42,7 @@
       <p class="text-sm text-surface-700 mb-2">
         <Trans text="Suggestion : :name :score">
           <template #name><span class="font-semibold text-surface-900">{{ topSuggestion.person.name }}</span><span v-if="lifeYears(topSuggestion.person)" class="text-surface-500"> · {{ lifeYears(topSuggestion.person) }}</span></template>
-          <template #score><span class="text-surface-500">({{ Math.round(topSuggestion.score * 100) }}%)</span></template>
+          <template #score><span class="text-surface-500">({{ scoreLabel(topSuggestion.score) }})</span></template>
         </Trans>
       </p>
       <!-- Garde-fous : raisons de douter (bébé, parenté lointaine) -->
@@ -98,7 +98,7 @@
           <span
             v-if="person.score != null"
             class="ml-auto text-xs font-medium text-brand-600"
-          >{{ Math.round(person.score * 100) }}%</span>
+          >{{ scoreLabel(person.score) }}</span>
         </button>
       </div>
 
@@ -165,6 +165,7 @@
 </template>
 
 <script setup>
+import { scoreLabel } from '@/utils/faceScore';
 import { ref, computed, onMounted, watch } from 'vue';
 import axios from 'axios';
 import PersonAvatar from '@/Components/PersonAvatar.vue';

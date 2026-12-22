@@ -38,32 +38,38 @@
 
         <!-- Person search -->
         <div class="mb-4">
-          <label class="block text-sm font-medium text-surface-700 mb-1">
+          <label for="tree-search" class="block text-sm font-medium text-surface-700 mb-1">
             {{ $t('Centrer sur une personne') }}
           </label>
           <div class="relative">
             <input
+              id="tree-search"
+              ref="searchInput"
               v-model="searchQuery"
-              type="text"
-              :placeholder="$t('Rechercher...')"
+              type="search"
+              autocomplete="off"
+              :placeholder="$t('Prénom, nom…')"
               class="form-input"
             />
             <div
               v-if="searchQuery && filteredPeople.length > 0"
-              class="absolute z-10 mt-1 w-full bg-white border border-surface-200 rounded-lg shadow-warm-lg max-h-48 overflow-auto"
+              class="mt-1 w-full bg-white border border-surface-200 rounded-lg shadow-warm-lg overflow-auto
+                     md:absolute md:z-10 md:max-h-80 max-md:max-h-[60dvh]"
             >
               <button
                 v-for="person in filteredPeople"
                 :key="person.id"
                 @click="centerOnPerson(person)"
-                class="w-full text-left px-4 py-2 hover:bg-surface-50 text-sm text-surface-700"
+                class="w-full flex items-center gap-2.5 text-left px-3 py-2 min-h-12 hover:bg-surface-50 text-sm text-surface-800"
               >
-                {{ personLabel(person.data) }}
-                <span v-if="person.data.birth_date" class="text-surface-400 ml-1">
-                  ({{ person.data.birth_date.substring(0, 4) }})
+                <PersonAvatar :person="person.data" :alt="''" :size="8" class="shrink-0" fallback-class="bg-surface-200 text-surface-600 font-semibold" />
+                <span class="min-w-0">
+                  <span class="block font-medium truncate">{{ personLabel(person.data) }}</span>
+                  <span v-if="lifespanLabel(person.data)" class="block text-xs text-surface-500">{{ lifespanLabel(person.data) }}</span>
                 </span>
               </button>
             </div>
+            <p v-else-if="searchQuery.trim().length > 1" class="mt-2 text-sm text-surface-500">{{ $t('Personne de ce nom dans l’arbre.') }}</p>
           </div>
         </div>
 
@@ -168,21 +174,21 @@
           <form v-else @submit.prevent="saveEdit" class="px-4 pb-4 space-y-3">
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Prénom(s)') }}</label>
-                <input v-model="editForm.first_name" type="text" required class="form-input !py-1.5 text-sm" />
+                <label for="tree-edit-first_name" class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Prénom(s)') }}</label>
+                <input id="tree-edit-first_name" v-model="editForm.first_name" type="text" required class="form-input !py-1.5 text-sm" />
               </div>
               <div>
-                <label class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Nom') }}</label>
-                <input v-model="editForm.last_name" type="text" class="form-input !py-1.5 text-sm" />
+                <label for="tree-edit-last_name" class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Nom') }}</label>
+                <input id="tree-edit-last_name" v-model="editForm.last_name" type="text" class="form-input !py-1.5 text-sm" />
               </div>
             </div>
             <div>
-              <label class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Nom de naissance') }}</label>
-              <input v-model="editForm.maiden_name" type="text" :placeholder="$t('Si différent')" class="form-input !py-1.5 text-sm" />
+              <label for="tree-edit-maiden_name" class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Nom de naissance') }}</label>
+              <input id="tree-edit-maiden_name" v-model="editForm.maiden_name" type="text" :placeholder="$t('Si différent')" class="form-input !py-1.5 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Genre') }}</label>
-              <select v-model="editForm.gender" class="form-input !py-1.5 text-sm">
+              <label for="tree-edit-gender" class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Genre') }}</label>
+              <select id="tree-edit-gender" v-model="editForm.gender" class="form-input !py-1.5 text-sm">
                 <option value="U">{{ $t('Non spécifié') }}</option>
                 <option value="M">{{ $t('Masculin') }}</option>
                 <option value="F">{{ $t('Féminin') }}</option>
@@ -190,22 +196,22 @@
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Naissance') }}</label>
-                <input v-model="editForm.birth_date" type="date" class="form-input !py-1.5 text-sm" />
+                <label for="tree-edit-birth_date" class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Naissance') }}</label>
+                <input id="tree-edit-birth_date" v-model="editForm.birth_date" type="date" class="form-input !py-1.5 text-sm" />
               </div>
               <div>
-                <label class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Lieu de naissance') }}</label>
-                <input v-model="editForm.birth_place" type="text" :placeholder="$t('Ville, pays')" class="form-input !py-1.5 text-sm" />
+                <label for="tree-edit-birth_place" class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Lieu de naissance') }}</label>
+                <input id="tree-edit-birth_place" v-model="editForm.birth_place" type="text" :placeholder="$t('Ville, pays')" class="form-input !py-1.5 text-sm" />
               </div>
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Décès') }}</label>
-                <input v-model="editForm.death_date" type="date" class="form-input !py-1.5 text-sm" />
+                <label for="tree-edit-death_date" class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Décès') }}</label>
+                <input id="tree-edit-death_date" v-model="editForm.death_date" type="date" class="form-input !py-1.5 text-sm" />
               </div>
               <div>
-                <label class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Lieu de décès') }}</label>
-                <input v-model="editForm.death_place" type="text" :placeholder="$t('Ville, pays')" class="form-input !py-1.5 text-sm" />
+                <label for="tree-edit-death_place" class="block text-xs font-medium text-surface-500 mb-1">{{ $t('Lieu de décès') }}</label>
+                <input id="tree-edit-death_place" v-model="editForm.death_place" type="text" :placeholder="$t('Ville, pays')" class="form-input !py-1.5 text-sm" />
               </div>
             </div>
             <p v-for="(msgs, field) in editErrors" :key="field" class="text-xs text-red-600 dark:text-red-400">
@@ -243,15 +249,14 @@
       <div class="flex-1 relative bg-surface-50 overflow-hidden">
         <!-- Bouton d'ouverture du panneau (mobile) -->
         <button
-          @click="drawerOpen = true"
+          @click="openSearch"
           class="md:hidden absolute top-3 left-3 z-10 inline-flex items-center gap-1.5
-                 rounded-full bg-white/90 backdrop-blur px-3 py-2 text-sm font-medium
+                 rounded-full bg-white/90 backdrop-blur px-3.5 h-11 text-sm font-medium
                  text-surface-700 shadow-warm border border-surface-200
                  dark:bg-surface-100/90"
-          :aria-label="$t('Ouvrir le panneau (recherche et infos)')"
-        >
-          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          >
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="6" /><path stroke-linecap="round" d="M20 20l-4.5-4.5" />
           </svg>
           {{ $t('Rechercher') }}
         </button>
@@ -262,8 +267,8 @@
           class="md:hidden absolute top-3 right-3 z-10 inline-flex rounded-full border border-surface-200
                  bg-white/90 backdrop-blur p-0.5 text-xs font-semibold shadow-warm-sm dark:bg-surface-100/90"
         >
-          <span class="px-3 py-1.5 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-200">{{ $t('Arbre') }}</span>
-          <Link href="/network" class="px-3 py-1.5 rounded-full text-surface-600 hover:text-surface-900">{{ $t('Réseau') }}</Link>
+          <span class="px-4 py-2 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-200">{{ $t('Arbre') }}</span>
+          <Link href="/network" class="px-4 py-2 rounded-full text-surface-600 hover:text-surface-900">{{ $t('Réseau') }}</Link>
         </div>
 
         <!-- Contrôles de vue : tout voir / recentrer -->
@@ -275,7 +280,7 @@
           <button
             @click="fitAll"
             class="inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur
-                   px-3 py-2 text-sm font-medium text-surface-700 shadow-warm
+                   px-3 min-h-11 min-w-11 justify-center text-sm font-medium text-surface-700 shadow-warm
                    border border-surface-200 hover:bg-white dark:bg-surface-100/90"
             :aria-label="$t(`Voir tout l'arbre`)"
           >
@@ -287,12 +292,12 @@
           <button
             @click="recenter"
             class="inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur
-                   px-3 py-2 text-sm font-medium text-surface-700 shadow-warm
+                   px-3 min-h-11 min-w-11 justify-center text-sm font-medium text-surface-700 shadow-warm
                    border border-surface-200 hover:bg-white dark:bg-surface-100/90"
             :aria-label="$t('Recentrer sur la personne sélectionnée')"
           >
             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v8m-4-4h8M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v3m0 12v3m9-9h-3M6 12H3m15 0a6 6 0 11-12 0 6 6 0 0112 0zm-5 0a1 1 0 11-2 0 1 1 0 012 0z" />
             </svg>
             <span class="max-md:hidden">{{ $t('Recentrer') }}</span>
           </button>
@@ -441,7 +446,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import { nextTick, ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PeopleSegments from '@/Components/PeopleSegments.vue';
@@ -466,6 +471,12 @@ const loading = ref(true);
 const searchQuery = ref('');
 const selectedPerson = ref(null);
 const drawerOpen = ref(false);   // tiroir sidebar (mobile)
+const searchInput = ref(null);
+// Téléphone : « Rechercher » ouvre le tiroir, clavier prêt.
+const openSearch = () => {
+  drawerOpen.value = true;
+  nextTick(() => searchInput.value?.focus({ preventScroll: true }));
+};
 const mobileCard = ref(false);   // encart bas (mobile) sur la personne touchée
 
 let chart = null;

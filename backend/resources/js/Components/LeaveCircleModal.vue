@@ -41,8 +41,8 @@
 
         <!-- Dernier responsable du cercle : qui le devient -->
         <div v-if="summary.needs_successor">
-          <label class="block text-sm font-semibold text-surface-900 mb-1">{{ $t('Qui devient responsable du cercle ?') }}</label>
-          <select v-model="successorId" class="form-input">
+          <label for="leave-circle-modal-1" class="block text-sm font-semibold text-surface-900 mb-1">{{ $t('Qui devient responsable du cercle ?') }}</label>
+          <select id="leave-circle-modal-1" v-model="successorId" class="form-input">
             <option :value="null" disabled>{{ $t('Choisir un membre…') }}</option>
             <option v-for="c in summary.candidates" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>

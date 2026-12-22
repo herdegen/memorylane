@@ -2,10 +2,10 @@
   <BaseModal :title="event ? $t('Modifier le moment') : $t('Ajouter un moment')" @close="$emit('close')">
     <!-- Corps (le padding vit ici : l'en-tête standard reste bord à bord) -->
     <div class="p-6">
-      <form @submit.prevent="save" class="space-y-3">
+      <form id="life-event-form" @submit.prevent="save" class="space-y-3">
         <div>
-          <label class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Type') }}</label>
-          <select v-model="form.type" class="form-input">
+          <label for="life-event-form-modal-1" class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Type') }}</label>
+          <select id="life-event-form-modal-1" v-model="form.type" class="form-input">
             <optgroup v-for="group in typeGroups" :key="group.label" :label="group.label">
               <option v-for="t in group.types" :key="t.value" :value="t.value">{{ t.label }}</option>
             </optgroup>
@@ -28,26 +28,26 @@
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Titre *') }}</label>
-          <input v-model="form.title" type="text" class="form-input" :placeholder="$t('ex. Baptême de Camille')" />
+          <label for="life-event-form-modal-2" class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Titre *') }}</label>
+          <input id="life-event-form-modal-2" v-model="form.title" type="text" class="form-input" :placeholder="$t('ex. Baptême de Camille')" />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Date *') }}</label>
-            <input v-model="form.event_date" type="date" class="form-input" />
+            <label for="life-event-form-modal-3" class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Date *') }}</label>
+            <input id="life-event-form-modal-3" v-model="form.event_date" type="date" class="form-input" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Fin (optionnel)') }}</label>
-            <input v-model="form.end_date" type="date" class="form-input" />
+            <label for="life-event-form-modal-4" class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Fin (optionnel)') }}</label>
+            <input id="life-event-form-modal-4" v-model="form.end_date" type="date" class="form-input" />
           </div>
         </div>
 
         <!-- Souvenir connu seulement à l'année / au mois : on choisit une date
              dans la période, la précision dit ce qui sera affiché. -->
         <div>
-          <label class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Précision de la date') }}</label>
-          <select v-model="form.date_precision" class="form-input">
+          <label for="life-event-form-modal-5" class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Précision de la date') }}</label>
+          <select id="life-event-form-modal-5" v-model="form.date_precision" class="form-input">
             <option value="day">{{ $t('Jour exact') }}</option>
             <option value="month">{{ $t('Mois seulement') }}</option>
             <option value="year">{{ $t('Année seulement') }}</option>
@@ -78,22 +78,22 @@
           </div>
           <!-- Position géolocalisée : servira à l'animation carte du diaporama -->
           <p v-if="hasCoordinates" class="mt-1 flex items-center gap-2 text-xs text-teal-700 dark:text-teal-300">
-            <span>📍 {{ $t('Position enregistrée (:lat, :lng)', { lat: form.latitude.toFixed(4), lng: form.longitude.toFixed(4) }) }}</span>
-            <button type="button" class="underline text-surface-500 hover:text-surface-700" @click="clearCoordinates">
+            <span>📍 {{ $t('Placé sur la carte') }}</span>
+            <button type="button" class="underline text-surface-600 hover:text-surface-800 py-1" @click="clearCoordinates">
               {{ $t('retirer') }}
             </button>
           </p>
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Description') }}</label>
-          <textarea v-model="form.description" rows="3" class="form-input"></textarea>
+          <label for="life-event-form-modal-6" class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Description') }}</label>
+          <textarea id="life-event-form-modal-6" v-model="form.description" rows="3" class="form-input"></textarea>
         </div>
 
         <!-- Album lié (galerie du moment : baptême, mariage…) -->
         <div v-if="albums.length > 0">
-          <label class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Album lié (optionnel)') }}</label>
-          <select v-model="form.album_id" class="form-input">
+          <label for="life-event-form-modal-7" class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Album lié (optionnel)') }}</label>
+          <select id="life-event-form-modal-7" v-model="form.album_id" class="form-input">
             <option :value="null">— {{ $t('Aucun') }} —</option>
             <option v-for="album in albums" :key="album.id" :value="album.id">{{ album.name }}</option>
           </select>
@@ -146,18 +146,16 @@
         </div>
 
         <p v-if="error" class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
-
-        <!-- Boutons laissés dans le <form> : le bouton type="submit" dépend du
-             submit natif du formulaire (déplacé en slot footer, il ne le
-             déclencherait plus). -->
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" @click="$emit('close')" class="btn-secondary">{{ $t('Annuler') }}</button>
-          <button type="submit" :disabled="saving || !form.title.trim() || !form.event_date" class="btn-primary disabled:opacity-50">
-            {{ saving ? $t('Enregistrement…') : $t('Enregistrer') }}
-          </button>
-        </div>
       </form>
     </div>
+
+    <!-- Pied fixe : relié au formulaire par l'attribut `form`. -->
+    <template #footer>
+      <button type="button" @click="$emit('close')" class="btn-secondary">{{ $t('Annuler') }}</button>
+      <button type="submit" form="life-event-form" :disabled="saving || !form.title.trim() || !form.event_date" class="btn-primary disabled:opacity-50">
+        {{ saving ? $t('Enregistrement…') : $t('Enregistrer') }}
+      </button>
+    </template>
 
     <!-- Choix de la position (modale imbriquée : la pile de BaseModal gère
          Échap et le verrou de scroll) -->

@@ -13,17 +13,27 @@
       <div class="flex min-h-full items-center justify-center p-4">
         <div
           ref="panel"
-          class="relative w-full transform overflow-hidden rounded-modal bg-white text-left shadow-warm-lg flex flex-col max-h-[calc(100dvh-2rem)]"
+          tabindex="-1"
+          class="outline-hidden relative w-full transform overflow-hidden rounded-modal bg-white text-left shadow-warm-lg flex flex-col max-h-[calc(100dvh-2rem)]"
           :class="[maxWidthClass, panelClass]"
           @click.stop
         >
           <!-- En-tête standard (aria-labelledby câblé automatiquement) -->
-          <div v-if="title" class="shrink-0 bg-white px-6 py-4 border-b border-surface-200 flex items-center justify-between">
-            <h3 :id="titleId" class="text-lg font-semibold text-surface-900">
+          <div v-if="title" class="shrink-0 bg-white pl-6 pr-2 py-2 min-h-14 border-b border-surface-200 flex items-center gap-3">
+            <h3 :id="titleId" class="flex-1 min-w-0 text-lg font-semibold text-surface-900">
               {{ title }}
             </h3>
             <!-- Contenu additionnel à droite du titre (compteur…) -->
             <slot name="header-extra" />
+            <button
+              type="button"
+              data-modal-close
+              class="shrink-0 w-11 h-11 rounded-full flex items-center justify-center text-surface-500 hover:text-surface-900 hover:bg-surface-100"
+              :aria-label="$t('Fermer')"
+              @click="$emit('close')"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
           </div>
 
           <!-- Seul le contenu défile : en-tête et boutons restent toujours à
@@ -134,9 +144,13 @@ onMounted(() => {
   pushOverlay(handleKeydown);
   document.addEventListener('keydown', handleKeydown);
   nextTick(() => {
-    // Priorité à un éventuel [autofocus], sinon premier élément focusable.
-    const target = panel.value?.querySelector('[autofocus]') || focusables()[0];
-    target?.focus();
+    // Priorité à un éventuel [autofocus], sinon premier élément focusable (pas
+    // la croix). Au doigt, on n'ouvre pas le clavier sur un formulaire que
+    // l'on n'a pas encore lu : le focus va à la fenêtre elle-même.
+    const touch = window.matchMedia?.('(pointer: coarse)').matches;
+    const target = panel.value?.querySelector('[autofocus]')
+      || (touch ? panel.value : focusables().find((el) => !('modalClose' in el.dataset)) || focusables()[0]);
+    target?.focus({ preventScroll: true });
   });
 });
 

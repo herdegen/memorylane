@@ -75,12 +75,12 @@
 
         <!-- En-tête flottant -->
         <div class="absolute top-4 left-4 right-4 flex flex-wrap items-start justify-between gap-3 pointer-events-none">
-          <div class="pointer-events-auto bg-white/90 backdrop-blur rounded-2xl border border-surface-200 shadow-warm-sm px-4 py-3 max-sm:py-2 max-w-md">
+          <div class="pointer-events-auto bg-white/90 backdrop-blur rounded-2xl border border-surface-200 shadow-warm-sm px-4 py-3 max-sm:p-1 max-sm:rounded-full max-w-md">
             <div class="flex items-center gap-3">
-              <h1 class="text-display text-2xl text-surface-900">{{ contextName ? $t('Réseau · :name', { name: contextName }) : $t('Réseau') }}</h1>
+              <h1 class="text-display text-2xl text-surface-900" :class="!isFriends && canSeeFamily ? 'max-sm:sr-only' : 'max-sm:text-lg max-sm:px-3'">{{ contextName ? $t('Réseau · :name', { name: contextName }) : $t('Réseau') }}</h1>
               <div v-if="!isFriends && canSeeFamily" class="inline-flex rounded-full border border-surface-200 p-0.5 text-xs font-semibold">
-                <Link href="/family-tree" class="px-3 py-1 rounded-full text-surface-600 hover:text-surface-900">{{ $t('Arbre') }}</Link>
-                <span class="px-3 py-1 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-200">{{ $t('Réseau') }}</span>
+                <Link href="/family-tree" class="px-3 py-1 max-sm:px-4 max-sm:py-2 rounded-full text-surface-600 hover:text-surface-900">{{ $t('Arbre') }}</Link>
+                <span class="px-3 py-1 max-sm:px-4 max-sm:py-2 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-200">{{ $t('Réseau') }}</span>
               </div>
             </div>
             <p class="text-xs text-surface-500 mt-1 max-sm:hidden">
@@ -127,14 +127,17 @@
 
         <!-- Groupes -->
         <div v-if="groups.length || hasOutside" class="absolute left-4 bottom-20 flex flex-wrap gap-2 max-w-[60%] max-md:hidden">
-          <div
-            v-for="g in groups"
+          <!-- Les groupes qui ont leur couleur ; les petits, tous gris, cachaient le dessin. -->
+          <button
+            v-for="g in groups.slice(0, 6)"
             :key="g.id"
-            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 border border-surface-200 text-xs font-semibold text-surface-700"
+            type="button"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 border border-surface-200 text-xs font-semibold text-surface-700 hover:bg-white hover:border-surface-400"
+            @click="select(g.lead, true)"
           >
             <span class="w-2.5 h-2.5 rounded-full" :style="{ background: g.color }"></span>
             {{ g.label }}
-          </div>
+          </button>
           <div
             v-for="c in otherCircleLegend"
             :key="c.id"
@@ -157,12 +160,12 @@
         <!-- Frise des années -->
         <div v-if="yearSteps.length > 1" class="absolute left-4 right-4 bottom-8 sm:bottom-4 flex items-center gap-3 bg-white/90 backdrop-blur border border-surface-200 rounded-2xl px-4 py-2 shadow-warm-sm">
           <span class="text-xs font-semibold text-surface-600 whitespace-nowrap max-sm:hidden">{{ $t('Le réseau en') }}</span>
-          <div class="flex-1 flex gap-1.5 overflow-x-auto">
+          <div ref="yearsEl" class="flex-1 flex gap-1.5 overflow-x-auto">
             <button
               v-for="y in yearSteps"
               :key="y.value ?? 'now'"
               type="button"
-              class="flex-1 min-w-16 h-9 rounded-full text-xs font-semibold border transition-colors"
+              class="flex-1 min-w-max px-3.5 h-9 rounded-full text-xs font-semibold border transition-colors"
               :class="yearLimit === y.value
                 ? 'border-brand-500 bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-200'
                 : 'border-surface-200 bg-white text-surface-600 hover:text-surface-900'"
@@ -171,6 +174,11 @@
             >{{ y.label }}</button>
           </div>
         </div>
+
+        <!-- Téléphone : le mode d'emploi, tant que rien n'est choisi -->
+        <p v-if="!loading && rawEdges.length && !selected" class="md:hidden absolute left-4 right-20 bottom-24 sm:bottom-20 text-sm text-surface-700 pointer-events-none">
+          <span class="inline-block px-3 py-1.5 rounded-2xl bg-white/90">{{ $t('Touchez un visage pour voir avec qui il est en photo.') }}</span>
+        </p>
 
         <!-- États -->
         <div v-if="loading" class="absolute inset-0 flex items-center justify-center text-surface-500 pointer-events-none">{{ $t('Chargement du réseau…') }}</div>
@@ -322,6 +330,7 @@ const SELF_COLOR = '#b45309';
 const OTHER_PALETTE = ['#9333ea', '#e11d48', '#0369a1', '#4d7c0f', '#b45309', '#475569'];
 
 const svgRef = ref(null);
+const yearsEl = ref(null);
 const loading = ref(true);
 const nodes = shallowRef([]);   // nœuds positionnés { id, name, x, y, r, color, group, ... }
 const rawEdges = shallowRef([]);
@@ -370,7 +379,9 @@ onMounted(async () => {
   }
   await nextTick();
   setupZoom();
-  fitView(false);
+  startView();
+  // « Aujourd'hui » est au bout de la frise : visible d'emblée.
+  if (yearsEl.value) yearsEl.value.scrollLeft = yearsEl.value.scrollWidth;
   window.addEventListener('resize', onResize);
 
   // « Voir dans le réseau » depuis une fiche : ?focus={id} sélectionne et centre.
@@ -380,8 +391,12 @@ onMounted(async () => {
 
 onBeforeUnmount(() => window.removeEventListener('resize', onResize));
 
+// Un téléphone « redimensionne » dès que le clavier s'ouvre : on ne perd pas la vue.
+let lastWidth = window.innerWidth;
 function onResize() {
-  fitView(false);
+  if (window.innerWidth === lastWidth) return;
+  lastWidth = window.innerWidth;
+  startView();
 }
 
 // Générateur pseudo-aléatoire seedé : groupes stables d'une visite à l'autre.
@@ -432,7 +447,7 @@ function layout(apiNodes, apiEdges) {
     const lead = ids.reduce((best, id) => ((strength[id] ?? 0) > (strength[best] ?? 0) ? id : best), ids[0]);
     groupColor[c] = color;
     groupLabel[c] = t('Autour de :name', { name: shortName(nameOf[lead]) });
-    return { id: c, color, label: groupLabel[c] };
+    return { id: c, color, lead, label: groupLabel[c] };
   });
 
   // Autres cercles d'amis : une couleur et un ancrage (îlot) par cercle,
@@ -651,6 +666,16 @@ function fitView(animate) {
     .scale(k)
     .translate(-(minX + maxX) / 2, -(minY + maxY) / 2);
   apply(t, animate);
+}
+
+// Téléphone : on part de soi, à une taille lisible — le réseau entier y fait
+// des points de quelques pixels. « Tout afficher » reste à portée.
+function startView() {
+  fitView(false);
+  const me = byId[selfId.value];
+  if (!me || !svgRef.value || !window.matchMedia('(max-width: 639px)').matches) return;
+  const { width, height } = svgRef.value.getBoundingClientRect();
+  if (transform.value.k < 0.7) apply(zoomIdentity.translate(width / 2, height / 2).scale(0.7).translate(-me.x, -me.y), false);
 }
 
 function centerOn(id) {

@@ -116,7 +116,7 @@
           <div v-show="showActionsMenu" class="dropdown top-full w-56">
             <button v-if="canContribute" @click="openFromMenu(() => showAddMediaModal = true)" class="dropdown-item w-full text-left flex items-center gap-2.5">
               <svg class="w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-              {{ $t('Ajouter des médias') }}
+              {{ $t('Ajouter des photos') }}
             </button>
             <button v-if="hasMedia" @click="openFromMenu(toggleSelectionMode)" class="dropdown-item w-full text-left flex items-center gap-2.5">
               <svg class="w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
@@ -345,13 +345,13 @@
     </div>
 
     <!-- Share Panel -->
-    <div v-if="showSharePanel" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+    <BaseModal v-if="showSharePanel" :title="$t('Partager l’album')" max-width="lg" @close="showSharePanel = false">
       <SharePanel
         :album="album"
         :is-owner="album.is_owner !== false"
         @updated="handleAlbumUpdated"
       />
-    </div>
+    </BaseModal>
 
     <!-- Diaporama plein écran -->
     <FullscreenSlideshow
@@ -487,7 +487,7 @@
           <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
           </svg>
-          {{ $t('Ajouter des médias') }}
+          {{ $t('Ajouter des photos') }}
         </button>
         <div v-if="isOwner" class="mt-3">
           <button type="button" class="text-sm text-red-600 dark:text-red-400 hover:underline" @click="deleteAlbum">

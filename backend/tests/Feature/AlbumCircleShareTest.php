@@ -88,4 +88,16 @@ class AlbumCircleShareTest extends TestCase
 
         $this->actingAs($this->cousin)->get("/albums/{$this->album->id}")->assertForbidden();
     }
+
+    /** « Partager avec la famille » coché à la création : visible tout de suite. Sinon, privé. */
+    public function test_partage_des_la_creation(): void
+    {
+        $this->actingAs($this->owner)->postJson('/albums', ['name' => 'Noël 2026', 'share_household_id' => $this->family->id])->assertCreated();
+        $this->actingAs($this->owner)->postJson('/albums', ['name' => 'Brouillon'])->assertCreated();
+        $this->assertSame([$this->family->id], Album::where('name', 'Noël 2026')->sole()->households()->pluck('households.id')->all());
+        $this->assertSame(0, Album::where('name', 'Brouillon')->sole()->households()->count());
+
+        $this->actingAs($this->stranger)->postJson('/albums', ['name' => 'Intrus', 'share_household_id' => $this->family->id])->assertForbidden();
+        $this->assertFalse(Album::where('name', 'Intrus')->exists());
+    }
 }

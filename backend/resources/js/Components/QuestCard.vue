@@ -290,7 +290,7 @@
                   @click="answerPerson(s.person.id)"
                 >
                   {{ s.person.name }}
-                  <span class="text-xs text-surface-400 ml-1">{{ Math.round(s.score * 100) }}%</span>
+                  <span class="text-xs text-surface-400 ml-1">· {{ scoreLabel(s.score) }}</span>
                 </button>
               </div>
               <div class="max-w-md">
@@ -440,6 +440,7 @@
 </template>
 
 <script setup>
+import { scoreLabel } from '@/utils/faceScore';
 import { ref, computed, onMounted, onUnmounted, watch, defineAsyncComponent } from 'vue';
 import PhotoDateInput from '@/Components/PhotoDateInput.vue';
 import PhotoDateFix from '@/Components/PhotoDateFix.vue';

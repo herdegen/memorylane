@@ -1,6 +1,6 @@
 <template>
   <!-- Lettre du dimanche (e-mail hebdomadaire, édition famille ou amis) -->
-  <div class="bg-white overflow-hidden shadow-xs sm:rounded-lg">
+  <div class="bg-white overflow-hidden shadow-xs rounded-2xl">
     <div class="p-6 space-y-4">
       <h3 class="text-lg font-semibold text-surface-900">{{ $t('E-mails') }}</h3>
       <ToggleSwitch

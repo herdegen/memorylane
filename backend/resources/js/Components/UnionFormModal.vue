@@ -3,12 +3,12 @@
        l'union elle-même (fiche, arbre), journalisée sur les deux fiches. -->
   <BaseModal :title="$t('Modifier le mariage')" @close="$emit('close')">
     <div class="p-6">
-      <form class="space-y-4" @submit.prevent="save">
+      <form id="union-form" class="space-y-4" @submit.prevent="save">
         <p class="text-sm font-medium text-surface-700">{{ item.title }}</p>
 
         <div>
-          <label class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Date') }}</label>
-          <input v-model="form.start_date" type="date" class="form-input" />
+          <label for="union-form-modal-1" class="block text-sm font-medium text-surface-700 mb-1">{{ $t('Date') }}</label>
+          <input id="union-form-modal-1" v-model="form.start_date" type="date" class="form-input" />
         </div>
 
         <div>
@@ -31,13 +31,13 @@
         </div>
 
         <p class="text-xs text-surface-500">{{ $t('La date et le lieu changent aussi dans les fiches et dans l’arbre.') }}</p>
-
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('Annuler') }}</button>
-          <button type="submit" class="btn-primary" :disabled="saving">{{ saving ? $t('Enregistrement…') : $t('Enregistrer') }}</button>
-        </div>
       </form>
     </div>
+
+    <template #footer>
+      <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('Annuler') }}</button>
+      <button type="submit" form="union-form" class="btn-primary" :disabled="saving">{{ saving ? $t('Enregistrement…') : $t('Enregistrer') }}</button>
+    </template>
 
     <PhotoPicker
       :open="pickerOpen"

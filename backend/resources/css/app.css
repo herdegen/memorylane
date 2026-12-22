@@ -325,7 +325,7 @@
   }
 
   .btn-sm {
-    @apply px-3 py-1.5 text-xs;
+    @apply px-3 py-1.5 text-xs max-sm:min-h-10 max-sm:text-sm;
   }
 
   .btn-full {
@@ -552,4 +552,12 @@
   .pswp .pswp__button--info,
   .pswp .pswp__button--edit { display: none !important; }
   .pswp .pswp__mobile-bar { display: flex; }
+}
+
+/* iPhone : Safari agrandit la page dès qu'on touche un champ de moins de 16 px
+   (et la laisse agrandie). Hors couche : l'emporte sur les classes text-sm. */
+@media (max-width: 639px) {
+  :is(input, select, textarea):is(.text-sm, .text-xs, [class*='text-[1']) {
+    font-size: 16px;
+  }
 }

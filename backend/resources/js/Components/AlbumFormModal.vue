@@ -12,10 +12,10 @@
       />
 
       <div>
-        <label class="block text-sm font-medium text-surface-700 mb-2">
+        <label for="album-form-modal-1" class="block text-sm font-medium text-surface-700 mb-2">
           {{ $t('Description') }}
         </label>
-        <textarea
+        <textarea id="album-form-modal-1"
           v-model="form.description"
           rows="3"
           class="w-full px-4 py-2.5 border border-surface-300 rounded-lg shadow-xs focus:outline-hidden focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
@@ -64,9 +64,13 @@
         <p v-if="form.errors.theme" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ form.errors.theme }}</p>
       </fieldset>
 
-      <p class="text-xs text-surface-500">
-        {{ $t('L\'album est privé à sa création ; partagez-le ensuite avec un cercle ou des personnes depuis sa page.') }}
-      </p>
+      <label v-if="!album && circle" class="flex items-start gap-3 rounded-xl border border-surface-200 px-4 py-3 cursor-pointer">
+        <input v-model="shareWithCircle" type="checkbox" class="mt-0.5 h-5 w-5 rounded border-surface-300 text-brand-600 focus:ring-brand-500" />
+        <span>
+          <span class="block text-sm font-medium text-surface-900">{{ $t('Partager avec « :name »', { name: circle.name }) }}</span>
+          <span class="block text-sm text-surface-500">{{ $t('Sinon l’album reste privé ; vous pourrez le partager plus tard depuis sa page.') }}</span>
+        </span>
+      </label>
 
       <!-- Album intelligent -->
       <div class="border-t border-surface-200 pt-4">
@@ -245,6 +249,7 @@ import FormField from '@/Components/Forms/FormField.vue';
 import FormButton from '@/Components/Forms/FormButton.vue';
 import { usePeopleDirectory } from '@/Composables/usePeopleDirectory';
 import { useTags } from '@/Composables/useTags';
+import { useCircle } from '@/Composables/useCircle';
 import { useToast } from '@/Composables/useToast';
 import { ALBUM_THEMES, themeKey, themeEmoji, themeLabel } from '@/utils/albumThemes';
 import { t } from '@/i18n';
@@ -257,6 +262,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close', 'saved']);
+const { current: circle } = useCircle();
+const shareWithCircle = ref(false);
 
 const toast = useToast();
 const people = ref([]);
@@ -421,6 +428,7 @@ const submit = () => {
   form.transform((data) => ({
     ...data,
     smart_rules: data.is_smart ? cleanRules() : null,
+    share_household_id: !props.album && shareWithCircle.value ? circle.value?.id : undefined,
     smart_removal: props.album?.is_smart && !data.is_smart ? data.smart_removal : undefined,
   }));
 

@@ -1,6 +1,6 @@
 <template>
-  <div class="bg-white rounded-xl border border-surface-200 shadow-xs p-6 mb-6">
-    <h3 class="text-lg font-semibold text-surface-900 mb-4">{{ $t('Partage') }}</h3>
+  <!-- Du plus courant (la famille) au plus ouvert (lien public). -->
+  <div class="px-6 py-2">
 
     <!-- Erreur d'action de partage -->
     <div v-if="errorMessage" class="mb-3 px-3 py-2 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-500/10 rounded-lg flex items-start justify-between gap-2">
@@ -8,89 +8,8 @@
       <button type="button" class="text-red-500 hover:text-red-700 dark:hover:text-red-200" @click="errorMessage = null">✕</button>
     </div>
 
-    <!-- Share Link Section (lien anonyme — propriétaire uniquement) -->
-    <div v-if="isOwner" class="py-4">
-      <p class="text-sm font-medium text-surface-700 mb-2">{{ $t('Lien de partage') }}</p>
-      <p class="text-xs text-surface-500 mb-3">
-        {{ $t('Partagez ce lien pour permettre à n\'importe qui de voir l\'album') }}
-      </p>
-
-      <div v-if="shareUrl" class="space-y-3">
-        <!-- Share URL Display -->
-        <div class="flex items-center gap-2">
-          <input
-            type="text"
-            :value="shareUrl"
-            readonly
-            class="flex-1 px-3 py-2 text-sm border border-surface-300 rounded-lg bg-surface-50"
-          />
-          <button
-            type="button"
-            class="px-4 py-2 text-sm font-medium text-brand-600 bg-brand-50 rounded-lg hover:bg-brand-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500"
-            @click="copyLink"
-          >
-            {{ copied ? $t('Copié !') : $t('Copier') }}
-          </button>
-        </div>
-
-        <!-- Revoke Button -->
-        <button
-          type="button"
-          class="text-sm text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200"
-          @click="revokeLink"
-        >
-          {{ $t('Révoquer le lien') }}
-        </button>
-      </div>
-
-      <div v-else>
-        <button
-          type="button"
-          class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 focus:outline-hidden focus:ring-2 focus:ring-brand-500"
-          :disabled="generating"
-          @click="generateLink"
-        >
-          <svg
-            v-if="generating"
-            class="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <circle
-              class="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              stroke-width="4"
-            />
-            <path
-              class="opacity-75"
-              fill="currentColor"
-              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-            />
-          </svg>
-          <svg
-            v-else
-            class="-ml-1 mr-2 h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"
-            />
-          </svg>
-          {{ $t('Générer un lien') }}
-        </button>
-      </div>
-    </div>
-
     <!-- Partage avec un cercle entier (membres actuels et futurs) -->
-    <div v-if="circlesShared.length || circlesAvailable.length || circlesRequested.length" class="py-4 border-t border-surface-200">
+    <div v-if="circlesShared.length || circlesAvailable.length || circlesRequested.length" class="py-4">
       <p class="text-sm font-medium text-surface-700 mb-2">{{ $t('Cercles') }}</p>
       <p class="text-xs text-surface-500 mb-3">
         {{ $t('Tous les membres du cercle voient l\'album, y compris ceux qui le rejoindront plus tard.') }}
@@ -107,7 +26,7 @@
           <button
             v-if="c.can_revoke"
             type="button"
-            class="w-6 h-6 rounded-full hover:bg-black/10"
+            class="w-8 h-8 rounded-full hover:bg-black/10"
             :aria-label="$t('Ne plus partager avec :name', { name: c.name })"
             @click="unshareCircle(c)"
           >×</button>
@@ -149,10 +68,10 @@
         <span
           v-for="b in branches"
           :key="b.id"
-          class="inline-flex items-center gap-1.5 h-9 pl-3 pr-1.5 rounded-full text-sm font-semibold border border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200"
+          class="inline-flex items-center gap-1.5 min-h-9 py-1 pl-3 pr-1.5 rounded-2xl text-sm font-semibold border border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200"
         >
           {{ $t('Branche de :name', { name: b.person.name }) }}<span v-if="b.include_spouses" class="font-normal">{{ $t(' + conjoints') }}</span>
-          <button type="button" class="w-6 h-6 rounded-full hover:bg-black/10" :aria-label="$t('Ne plus partager avec la branche de :name', { name: b.person.name })" @click="removeBranch(b)">×</button>
+          <button type="button" class="w-8 h-8 rounded-full hover:bg-black/10" :aria-label="$t('Ne plus partager avec la branche de :name', { name: b.person.name })" @click="removeBranch(b)">×</button>
         </span>
       </div>
       <div v-if="addingBranch" class="space-y-3">
@@ -204,6 +123,7 @@
           v-model="search"
           type="text"
           :placeholder="$t('Ajouter un membre (nom ou email)…')"
+          :aria-label="$t('Ajouter un membre (nom ou email)…')"
           class="w-full px-3 py-2 text-sm border border-surface-300 rounded-lg focus:ring-brand-500 focus:border-brand-500"
           @input="searchCandidates"
         />
@@ -271,7 +191,7 @@
           <button
             v-if="a.origin === 'granted'"
             type="button"
-            class="text-xs text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200"
+            class="min-h-10 px-2 text-sm text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200"
             @click="revoke(a)"
           >
             {{ $t('Retirer') }}
@@ -279,7 +199,7 @@
           <button
             v-else-if="a.origin === 'tagged'"
             type="button"
-            class="text-xs font-semibold text-brand-700 dark:text-brand-400 hover:underline"
+            class="min-h-10 px-2 text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline"
             @click="grant({ id: a.user_id })"
           >
             {{ $t('Donner accès') }}
@@ -289,6 +209,87 @@
           </span>
         </li>
       </ul>
+    </div>
+
+    <!-- Share Link Section (lien anonyme — propriétaire uniquement) -->
+    <div v-if="isOwner" class="py-4 border-t border-surface-200">
+      <p class="text-sm font-medium text-surface-700 mb-2">{{ $t('Lien public') }}</p>
+      <p class="text-xs text-surface-500 mb-3">
+        {{ $t('Toute personne qui a ce lien voit l’album, même sans compte. À réserver aux proches qui n’ont pas MemoryLane.') }}
+      </p>
+
+      <div v-if="shareUrl" class="space-y-3">
+        <!-- Share URL Display -->
+        <div class="flex items-center gap-2">
+          <input
+            type="text"
+            :value="shareUrl"
+            readonly
+            class="flex-1 px-3 py-2 text-sm border border-surface-300 rounded-lg bg-surface-50"
+          />
+          <button
+            type="button"
+            class="px-4 py-2 text-sm font-medium text-brand-600 bg-brand-50 rounded-lg hover:bg-brand-100 focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+            @click="copyLink"
+          >
+            {{ copied ? $t('Copié !') : $t('Copier') }}
+          </button>
+        </div>
+
+        <!-- Revoke Button -->
+        <button
+          type="button"
+          class="text-sm text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200"
+          @click="revokeLink"
+        >
+          {{ $t('Révoquer le lien') }}
+        </button>
+      </div>
+
+      <div v-else>
+        <button
+          type="button"
+          class="btn-secondary"
+          :disabled="generating"
+          @click="generateLink"
+        >
+          <svg
+            v-if="generating"
+            class="animate-spin -ml-1 mr-2 h-4 w-4 "
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle
+              class="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              stroke-width="4"
+            />
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            />
+          </svg>
+          <svg
+            v-else
+            class="-ml-1 mr-2 h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"
+            />
+          </svg>
+          {{ $t('Générer un lien') }}
+        </button>
+      </div>
     </div>
   </div>
 </template>

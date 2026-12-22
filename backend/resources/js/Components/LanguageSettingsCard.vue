@@ -1,6 +1,6 @@
 <template>
   <!-- Langue de l'interface (préférence du membre ; vide = langue du site) -->
-  <div class="bg-white overflow-hidden shadow-xs sm:rounded-lg">
+  <div class="bg-white overflow-hidden shadow-xs rounded-2xl">
     <div class="p-6 space-y-3">
       <h3 class="text-lg font-semibold text-surface-900">{{ $t('Langue') }}</h3>
       <label for="ui-locale" class="block text-sm text-surface-600">

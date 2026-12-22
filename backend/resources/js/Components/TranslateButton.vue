@@ -3,7 +3,7 @@
   <div v-if="tr.enabled.value" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
     <button
       type="button"
-      class="inline-flex items-center gap-1.5 rounded-full border border-surface-200 bg-white px-3 py-1 font-semibold text-surface-700 hover:border-brand-400 hover:text-brand-700 disabled:opacity-60 dark:bg-surface-50"
+      class="inline-flex items-center gap-1.5 rounded-full border border-surface-200 bg-white px-3 py-1 max-sm:min-h-10 font-semibold text-surface-700 hover:border-brand-400 hover:text-brand-700 disabled:opacity-60 dark:bg-surface-50"
       :disabled="tr.loading.value"
       :aria-pressed="tr.shown.value"
       @click="tr.toggle()"

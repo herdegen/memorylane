@@ -1,10 +1,10 @@
 <template>
   <Head :title="$t('Import Google Takeout')" />
   <AppLayout>
-    <div class="py-12">
-      <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
+    <div class="py-6 sm:py-12">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="mb-6">
-          <h1 class="text-display text-4xl text-surface-900">{{ $t('Importer une archive Google Takeout') }}</h1>
+          <h1 class="text-display text-3xl sm:text-4xl text-surface-900">{{ $t('Importer une archive Google Takeout') }}</h1>
           <p class="mt-2 text-surface-600">
             <Trans text="La seule façon de récupérer vos photos Google :geo : Google la retire des téléchargements classiques, mais la conserve dans les exports Takeout.">
               <template #geo><strong>{{ $t('avec leur géolocalisation') }}</strong></template>

@@ -1,20 +1,18 @@
 <template>
   <Head :title="$t('Mon profil')" />
   <AppLayout>
-    <div class="py-12">
-      <div class="max-w-3xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="py-6 sm:py-12">
+      <div class="max-w-3xl mx-auto max-sm:px-3 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
         <!-- En-tête -->
-        <div class="bg-white overflow-hidden shadow-xs sm:rounded-lg">
-          <div class="p-6">
-            <h1 class="text-display text-2xl text-surface-900">{{ $t('Mon profil') }}</h1>
-            <p class="mt-1 text-sm text-surface-500">
-              {{ $t('Membre depuis le :date', { date: formatLongDate(user.created_at) }) }}
-            </p>
-          </div>
+        <div class="max-sm:px-1">
+          <h1 class="text-display text-3xl sm:text-4xl text-surface-900">{{ $t('Mon profil') }}</h1>
+          <p class="mt-1 text-sm text-surface-500">
+            {{ $t('Membre depuis le :date', { date: formatLongDate(user.created_at) }) }}
+          </p>
         </div>
 
         <!-- Informations du profil -->
-        <div class="bg-white overflow-hidden shadow-xs sm:rounded-lg">
+        <div class="bg-white overflow-hidden shadow-xs rounded-2xl">
           <div class="p-6">
             <h2 class="text-lg font-medium text-surface-900 mb-4">
               {{ $t('Informations du profil') }}
@@ -86,7 +84,7 @@
         <LanguageSettingsCard />
 
         <!-- Mot de passe -->
-        <div class="bg-white overflow-hidden shadow-xs sm:rounded-lg">
+        <div class="bg-white overflow-hidden shadow-xs rounded-2xl">
           <div class="p-6">
             <h2 class="text-lg font-medium text-surface-900 mb-4">
               {{ $t('Modifier le mot de passe') }}
@@ -142,7 +140,7 @@
         </div>
 
         <!-- Mes données : tous mes originaux, en archives ZIP envoyées par mail -->
-        <div class="bg-white overflow-hidden shadow-xs sm:rounded-lg">
+        <div class="bg-white overflow-hidden shadow-xs rounded-2xl">
           <div class="p-6 space-y-3">
             <div>
               <h2 class="text-lg font-medium text-surface-900">{{ $t('Mes photos') }}</h2>
@@ -153,7 +151,7 @@
         </div>
 
         <!-- Quitter l'application : page dédiée (récapitulatif, choix, 30 jours) -->
-        <div class="bg-white overflow-hidden shadow-xs sm:rounded-lg">
+        <div class="bg-white overflow-hidden shadow-xs rounded-2xl">
           <div class="p-6 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 class="text-lg font-medium text-surface-900">{{ $t('Quitter MemoryLane') }}</h2>
