@@ -1212,8 +1212,8 @@ const deleteMedia = async () => {
 <style>
 .ml-fact {
   display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; max-width: 100%;
-  padding: 0 .85rem; border-radius: 999px; border: 1px solid var(--color-surface-200);
-  background: var(--color-white); color: var(--color-surface-800); font-size: 14px; font-weight: 600;
+  padding: 0 .85rem; border-radius: 3px; border: 1px solid var(--color-surface-200);
+  background: transparent; color: var(--color-surface-800); font-size: 14px; font-weight: 600;
 }
 a.ml-fact:hover, button.ml-fact:hover { border-color: var(--color-brand-500); }
 .ml-fact.is-missing { border-style: dashed; border-color: var(--color-surface-400); color: var(--color-brand-800); }

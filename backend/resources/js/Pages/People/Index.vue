@@ -113,7 +113,7 @@
             </PhotoPrint>
             <h3 class="mt-3 font-display text-lg font-semibold leading-snug text-surface-900 group-hover:underline">{{ personLabel(person) }}</h3>
             <p v-if="person.birth_date" class="mt-1 font-hand text-[22px] leading-none text-surface-700">{{ String(person.birth_date).slice(0, 4) }}{{ person.death_date ? ` – ${String(person.death_date).slice(0, 4)}` : '' }}</p>
-            <p class="mt-1 text-sm text-surface-500">{{ personMeta(person) }}</p>
+            <p class="mt-1 text-sm text-surface-500">{{ personMeta(person, false) }}</p>
           </Link>
         </div>
 
@@ -273,11 +273,11 @@ watch([query, sortBy, sortDir], () => { shown.value = PAGE; });
 
 // Sous-titre d'une ligne (téléphone) : « Moi » / parenté, années, photos.
 const capitalize = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const personMeta = (person) => {
+const personMeta = (person, years = true) => {
   const parts = [];
   if (person.is_self) parts.push(t('Moi'));
   else if (person.relation_label) parts.push(capitalize(person.relation_label));
-  if (person.birth_date) {
+  if (years && person.birth_date) {
     const birth = String(person.birth_date).slice(0, 4);
     parts.push(person.death_date ? `${birth} – ${String(person.death_date).slice(0, 4)}` : birth);
   }

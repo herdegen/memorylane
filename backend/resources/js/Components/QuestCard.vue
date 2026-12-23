@@ -1,6 +1,6 @@
 <template>
   <div v-if="question || completedCount > 0" class="space-y-4">
-    <div class="flex items-center justify-between">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4">
       <h2 class="font-display text-xl sm:text-2xl font-semibold text-surface-900">{{ isFriends ? $t('Complétez vos souvenirs communs') : $t('Complétez la mémoire familiale') }}</h2>
       <span
         v-if="completedCount > 0"

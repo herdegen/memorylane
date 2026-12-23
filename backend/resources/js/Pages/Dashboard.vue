@@ -247,7 +247,7 @@ const allCelebrations = ref(false);
 const shownCelebrations = computed(() => (allCelebrations.value ? props.celebrations : props.celebrations.slice(0, celebrationsShown.value)));
 
 const formattedToday = computed(() =>
-  new Date().toLocaleDateString(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  new Date().toLocaleDateString(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
 );
 
 // Phrase de la personne du jour : cercle famille / amis, et année de la
