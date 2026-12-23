@@ -34,7 +34,7 @@
              photo dans le tirage de son époque ============ -->
         <div v-if="prints.length" class="sm:order-first" data-tour="today">
           <h2 class="sr-only">{{ $t('Vos souvenirs du jour') }}</h2>
-          <div class="flex items-end gap-6 sm:gap-10 overflow-x-auto sm:flex-wrap sm:overflow-visible snap-x -mx-4 px-6 sm:mx-0 sm:px-2 pt-3 pb-3 [scrollbar-width:none]">
+          <div class="flex items-end gap-6 sm:gap-8 overflow-x-auto sm:flex-wrap sm:overflow-visible snap-x -mx-4 px-6 sm:mx-0 sm:px-2 pt-3 pb-3 [scrollbar-width:none]">
             <button
               v-for="(p, i) in prints"
               :key="p.media.id"
@@ -50,9 +50,9 @@
                 :date="p.media.taken_at"
                 corners
                 :eager="i === 0"
-                img-class="block h-52 sm:h-72 w-auto min-w-28 max-w-full object-cover"
+                img-class="block h-52 w-auto min-w-28 max-w-full sm:max-w-64 object-cover"
               />
-              <span v-else class="block w-44 h-52 sm:h-72 bg-surface-200"></span>
+              <span v-else class="block w-44 h-52 bg-surface-200"></span>
               <span class="mt-3 block text-center font-hand text-2xl leading-none text-surface-900">
                 {{ p.year }}, {{ $tc('il y a :count an|il y a :count ans', p.years_ago) }}
               </span>
@@ -85,7 +85,7 @@
                   :date="p.taken_at"
                   corners
                   :eager="i === 0"
-                  img-class="block h-44 sm:h-56 w-auto min-w-24 max-w-full object-cover"
+                  img-class="block h-44 sm:h-52 w-auto min-w-24 max-w-full sm:max-w-64 object-cover"
                 />
                 <span class="mt-3 block text-center font-hand text-2xl leading-none text-surface-900">{{ String(p.taken_at).slice(0, 4) }}</span>
               </Link>

@@ -63,7 +63,7 @@ const drawing = computed(() => {
   const idx = kept.value;
   const last = idx.length - 1;
   const names = idx.map((i) => props.line.steps[i].name);
-  const textWidth = (s) => s.length * 9.5 + 8;
+  const textWidth = (s) => s.length * 11 + 10;
   // Hauteur dessinée : un tronçon abrégé compte pour une seule marche.
   const h = [0];
   for (let k = 1; k <= last; k++) h.push(h[k - 1] + Math.sign(levels.value[idx[k]] - levels.value[idx[k - 1]]));
@@ -72,7 +72,7 @@ const drawing = computed(() => {
   const y = h.map((v) => 34 + (top - v) * step);
   const x = [12];
   for (let k = 1; k <= last; k++) x.push(x[k - 1] + Math.max(84, (textWidth(names[k - 1]) + textWidth(names[k])) / 2));
-  const width = x[last] + Math.max(14, textWidth(names[last]) / 2);
+  const width = x[last] + Math.max(16, textWidth(names[last]) / 2 + 4);
 
   const nodes = idx.map((_, k) => {
     const rises = k > 0 && h[k] > h[k - 1];
