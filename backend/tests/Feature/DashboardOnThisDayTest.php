@@ -33,11 +33,11 @@ class DashboardOnThisDayTest extends TestCase
      */
     public function test_dashboard_shows_memories_from_same_day_in_previous_years(): void
     {
-        $threeYearsAgo = Media::factory()->create([
+        $threeYearsAgo = Media::factory()->photo()->create([
             'user_id'  => $this->user->id,
             'taken_at' => now()->subYears(3)->setTime(14, 30),
         ]);
-        $oneYearAgo = Media::factory()->create([
+        $oneYearAgo = Media::factory()->photo()->create([
             'user_id'  => $this->user->id,
             'taken_at' => now()->subYear()->setTime(10, 0),
         ]);
@@ -59,7 +59,7 @@ class DashboardOnThisDayTest extends TestCase
      */
     public function test_dashboard_excludes_media_from_other_days(): void
     {
-        Media::factory()->create([
+        Media::factory()->photo()->create([
             'user_id'  => $this->user->id,
             'taken_at' => now()->subYear()->subDays(10),
         ]);
@@ -76,7 +76,7 @@ class DashboardOnThisDayTest extends TestCase
      */
     public function test_dashboard_excludes_media_taken_today(): void
     {
-        Media::factory()->create([
+        Media::factory()->photo()->create([
             'user_id'  => $this->user->id,
             'taken_at' => now(),
         ]);
@@ -92,7 +92,7 @@ class DashboardOnThisDayTest extends TestCase
      */
     public function test_dashboard_ignores_media_without_taken_at(): void
     {
-        Media::factory()->create([
+        Media::factory()->photo()->create([
             'user_id'  => $this->user->id,
             'taken_at' => null,
         ]);
@@ -147,7 +147,7 @@ class DashboardOnThisDayTest extends TestCase
     public function test_personne_du_jour_est_le_repli_sans_souvenir(): void
     {
         $person = Person::factory()->create(['user_id' => $this->user->id]);
-        $media = Media::factory()->create(['user_id' => $this->user->id, 'taken_at' => null]);
+        $media = Media::factory()->photo()->create(['user_id' => $this->user->id, 'taken_at' => null]);
         $person->media()->attach($media->id);
 
         $response = $this->actingAs($this->user)->get('/dashboard');
@@ -156,7 +156,7 @@ class DashboardOnThisDayTest extends TestCase
             ->where('personOfTheDay.id', $person->id));
 
         // Avec un souvenir du jour : pas de personne du jour.
-        Media::factory()->create([
+        Media::factory()->photo()->create([
             'user_id' => $this->user->id,
             'taken_at' => now()->subYears(2),
         ]);
@@ -232,5 +232,15 @@ class DashboardOnThisDayTest extends TestCase
         $props = $this->actingAs($this->user->fresh())->get('/dashboard')->viewData('page')['props']['celebrations'];
         $this->assertSame(['Père Cent', 'Mère Vingt', 'Moi', 'Lointain'], collect($props)->pluck('title')->all());
         $this->assertSame('Aurait 100 ans dans 4 jours', collect($props)[0]['sub']);
+    }
+
+    /** Un document ou une page de texte photographiée n'est pas un « souvenir du jour ». */
+    public function test_ni_document_ni_registre_dans_les_souvenirs_du_jour(): void
+    {
+        $day = ['user_id' => $this->user->id, 'taken_at' => now()->subYears(10)];
+        Media::factory()->document()->create($day);
+        Media::factory()->photo()->create($day + ['transcription' => 'L’an mil huit cent vingt-huit…']);
+
+        $this->actingAs($this->user)->get('/dashboard')->assertInertia(fn ($page) => $page->has('onThisDay', 0));
     }
 }
