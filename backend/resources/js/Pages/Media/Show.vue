@@ -9,7 +9,7 @@
         <div class="mb-3 sm:mb-6 flex items-center gap-3">
           <a
             :href="back.href"
-            class="inline-flex items-center text-sm text-surface-600 hover:text-surface-900 transition min-w-0"
+            class="max-sm:min-h-10 inline-flex items-center text-sm text-surface-600 hover:text-surface-900 transition min-w-0"
             @click.prevent="goBack"
           >
             <svg class="w-4 h-4 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -505,7 +505,7 @@
                   <button
                     v-if="canAddToMoment"
                     type="button"
-                    class="text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline"
+                    class="max-sm:min-h-10 text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline"
                     data-tour="add-to-moment"
                     @click="showAddToMoment = true"
                   >
@@ -514,7 +514,7 @@
                   <button
                     v-if="canMakeMoment && media.type === 'photo'"
                     type="button"
-                    class="text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline"
+                    class="max-sm:min-h-10 text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline"
                     @click="showMakeMoment = true"
                   >
                     {{ $t('+ En faire un moment') }}

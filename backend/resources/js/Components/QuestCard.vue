@@ -55,7 +55,7 @@
             <Link
               v-if="question.person"
               :href="`/people/${question.person.id}`"
-              class="text-xs text-surface-400 hover:text-brand-700 hover:underline"
+              class="max-sm:min-h-9 text-xs text-surface-500 hover:text-brand-700 hover:underline"
             >
               {{ question.person.birth_year ? $t('Voir sa fiche — né·e en :year', { year: question.person.birth_year }) : $t('Voir sa fiche') }}
             </Link>
@@ -83,7 +83,7 @@
             <button
               v-if="fullPhotoUrl"
               type="button"
-              class="text-xs text-surface-400 hover:text-brand-700 hover:underline"
+              class="max-sm:min-h-9 text-xs text-surface-500 hover:text-brand-700 hover:underline"
               @click="showLightbox = true"
             >
               {{ $t('Voir la photo entière pour mieux distinguer les détails') }}
@@ -359,7 +359,7 @@
             <span class="flex-1"></span>
             <button
               type="button"
-              class="text-sm font-medium text-surface-500 hover:text-surface-700 px-2 py-1"
+              class="text-sm font-medium text-surface-600 hover:text-surface-800 px-2 py-1 max-sm:min-h-11"
               :disabled="sending"
               @click="answer('dont_know')"
             >
@@ -367,7 +367,7 @@
             </button>
             <button
               type="button"
-              class="text-sm font-medium text-surface-400 hover:text-surface-600 px-2 py-1"
+              class="text-sm font-medium text-surface-500 hover:text-surface-700 px-2 py-1 max-sm:min-h-11"
               :disabled="sending"
               @click="answer('skipped')"
             >

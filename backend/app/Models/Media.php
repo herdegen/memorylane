@@ -367,6 +367,16 @@ class Media extends Model
         return $query->where('media.is_source', false);
     }
 
+    /**
+     * Ni document, ni page de texte photographiée (registre, lettre) : ce qu'on
+     * peut mettre en vedette dans un souvenir du jour ou un diaporama.
+     */
+    public function scopeNotAText($query)
+    {
+        return $query->where('media.type', '!=', 'document')->where('media.is_document', false)
+            ->where(fn ($q) => $q->whereNull('media.transcription')->orWhere('media.transcription', ''));
+    }
+
     public function scopeInContext($query, User $user)
     {
         // Une vidéo découpée en clips ne s'affiche plus dans les listes : ses

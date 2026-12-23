@@ -536,7 +536,8 @@ function lifespanLabel(d) {
   if (d.death_date) return yearSpan(d.birth_date, d.death_date);
   if (d.birth_date) {
     const age = ageBetween(d.birth_date, null);
-    return age === null ? d.birth_date.substring(0, 4) : tc(':count an|:count ans', age);
+    // Décès non renseigné : au-delà de 105 ans, on ne dit pas « 242 ans ».
+    return age === null || age > 105 ? d.birth_date.substring(0, 4) : tc(':count an|:count ans', age);
   }
   return null;
 }

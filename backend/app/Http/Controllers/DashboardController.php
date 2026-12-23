@@ -133,6 +133,7 @@ class DashboardController extends Controller
             )
             ->whereNotNull('taken_at')
             ->exactDate()
+            ->notAText()
             ->whereRaw('EXTRACT(MONTH FROM taken_at) = ?', [$today->month])
             ->whereRaw('EXTRACT(DAY FROM taken_at) = ?', [$today->day])
             ->whereRaw('EXTRACT(YEAR FROM taken_at) < ?', [$today->year])

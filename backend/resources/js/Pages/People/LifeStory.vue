@@ -18,7 +18,7 @@
             v-for="(c, i) in chapters"
             :key="c.key"
             type="button"
-            class="shrink-0 inline-flex items-center gap-1 h-8 px-3 rounded-full text-xs font-semibold border transition-colors"
+            class="shrink-0 inline-flex items-center gap-1 h-8 max-sm:h-10 px-3 rounded-full text-xs font-semibold border transition-colors"
             :class="i === index
               ? 'bg-brand-600 border-brand-600 text-white'
               : (answers[c.key]?.status === 'done' ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200'
@@ -68,7 +68,7 @@
               :years="chapter.years"
               @remove="removeRow(row)"
             />
-            <button type="button" class="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 dark:text-brand-300" @click="addRow(type)">
+            <button type="button" class="inline-flex items-center gap-1.5 min-h-10 text-sm font-semibold text-brand-700 dark:text-brand-300" @click="addRow(type)">
               <span aria-hidden="true">＋</span> {{ rowTypes[type].add }}
             </button>
           </div>
@@ -84,7 +84,7 @@
               :years="chapter.years"
               @remove="removeRow(row)"
             />
-            <button type="button" class="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 dark:text-brand-300" @click="addRow('residence')">
+            <button type="button" class="inline-flex items-center gap-1.5 min-h-10 text-sm font-semibold text-brand-700 dark:text-brand-300" @click="addRow('residence')">
               <span aria-hidden="true">＋</span> {{ rowTypes.residence.add }}
             </button>
           </div>

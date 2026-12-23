@@ -1,8 +1,8 @@
 <template>
   <Head :title="$t('Import GEDCOM')" />
   <AppLayout :title="$t('Import GEDCOM')">
-    <div class="py-12">
-      <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
+    <div class="py-6 sm:py-12">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <Link
           href="/family-tree"
           class="inline-flex items-center text-sm text-surface-500 hover:text-surface-700 mb-6"

@@ -3,7 +3,7 @@
   <AppLayout>
     <div class="max-w-3xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8 pb-48 sm:pb-32 flex flex-col gap-8">
       <div class="flex items-center justify-between gap-3 text-sm">
-        <Link :href="story.id ? `/stories/${story.id}` : '/stories'" class="text-surface-500 hover:text-brand-700">← {{ story.id ? $t('Retour à l’histoire') : $t('Histoires') }}</Link>
+        <Link :href="story.id ? `/stories/${story.id}` : '/stories'" class="max-sm:min-h-10 inline-flex items-center text-surface-600 hover:text-brand-700">← {{ story.id ? $t('Retour à l’histoire') : $t('Histoires') }}</Link>
         <span class="flex items-center gap-3">
           <Link v-if="story.id" :href="`/stories/${story.id}/history`" class="text-surface-500 hover:text-brand-700">
             🕘 {{ $tc('Historique (:count version)|Historique (:count versions)', versionsCount) }}
@@ -90,7 +90,7 @@
               <input v-model="mainId" type="radio" name="story-main" :value="p.id" class="text-brand-600 focus:ring-brand-500" />
               {{ $t('Personnage principal') }}
             </label>
-            <button type="button" class="text-surface-400 hover:text-red-600 p-1" :aria-label="$t('Retirer :name', { name: p.name })" @click="removePerson(i)">✕</button>
+            <button type="button" class="text-surface-500 hover:text-red-600 p-1 max-sm:w-10 max-sm:h-10" :aria-label="$t('Retirer :name', { name: p.name })" @click="removePerson(i)">✕</button>
           </li>
         </ul>
         <div class="relative">
@@ -173,7 +173,7 @@
                 </div>
               </div>
             </div>
-            <MoveButtons :first="bi === 0" :last="bi === c.blocks.length - 1" @up="move(c.blocks, bi, -1)" @down="move(c.blocks, bi, 1)" @remove="c.blocks.splice(bi, 1)" />
+            <MoveButtons :first="bi === 0" :last="bi === c.blocks.length - 1" @up="move(c.blocks, bi, -1)" @down="move(c.blocks, bi, 1)" @remove="removeBlock(c, bi)" />
           </div>
 
           <div class="flex flex-wrap gap-2 pt-1">
@@ -197,7 +197,7 @@
           <span class="form-label !mb-0">{{ $t('Ce qu’on ignore encore : la famille pourra répondre') }}</span>
           <div v-for="(q, qi) in form.questions" :key="q.key" class="flex items-center gap-2">
             <input :id="`question-${q.key}`" v-model="q.text" type="text" maxlength="500" class="form-input text-sm" :placeholder="$t('Où et quand est-il mort ?')" :aria-label="$t('Question')" />
-            <button type="button" class="text-surface-400 hover:text-red-600 p-1" :aria-label="$t('Retirer la question')" @click="form.questions.splice(qi, 1)">✕</button>
+            <button type="button" class="text-surface-500 hover:text-red-600 p-1 max-sm:w-10 max-sm:h-10" :aria-label="$t('Retirer la question')" @click="form.questions.splice(qi, 1)">✕</button>
           </div>
           <button type="button" class="self-start btn-secondary btn-sm" @click="form.questions.push({ key: uid(), id: null, text: '' })">+ {{ $t('Question') }}</button>
         </div>
@@ -332,7 +332,18 @@ const move = (list, i, d) => {
   [list[i], list[j]] = [list[j], list[i]];
 };
 const addChapter = () => form.chapters.push({ key: uid(), title: '', when_label: '', blocks: withKeys([{ type: 'text' }]) });
-const removeChapter = (i) => form.chapters.splice(i, 1);
+// Un chapitre ou un paragraphe déjà écrit ne disparaît pas d'un doigt qui glisse.
+const isWritten = (v) => (typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : false);
+const blockWritten = (b) => Object.entries(b || {}).some(([k, v]) => !['key', 'type', 'id', 'kind'].includes(k) && isWritten(v));
+const removeAfterAsking = async (list, i, written, title) => {
+  if (written && !(await confirm({ title, message: t('Ce qui y est écrit sera perdu.'), confirmLabel: t('Retirer'), danger: true }))) return;
+  list.splice(i, 1);
+};
+const removeChapter = (i) => {
+  const c = form.chapters[i];
+  removeAfterAsking(form.chapters, i, isWritten(c.title) || (c.blocks || []).some(blockWritten), t('Retirer ce chapitre ?'));
+};
+const removeBlock = (c, i) => removeAfterAsking(c.blocks, i, blockWritten(c.blocks[i]), t('Retirer ce passage ?'));
 const addBlock = (c, type) => c.blocks.push(...withKeys([{ type }]));
 const pickFor = ref(null);
 const addMedia = (selected) => {

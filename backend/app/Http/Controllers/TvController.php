@@ -943,8 +943,7 @@ class TvController extends Controller
         $today = today();
         $media = $this->onThisDayQuery($user, $today)->where('type', 'photo')
             // Un registre ou une lettre du jour se lit, il ne s'affiche pas en grand.
-            ->where('is_document', false)
-            ->where(fn ($q) => $q->whereNull('transcription')->orWhere('transcription', ''))
+            ->notAText()
             ->with(['conversions', 'albums' => fn ($q) => $q->accessibleBy($user)])
             ->withCount(['detectedFaces as named_faces' => fn ($q) => $q->whereNotNull('person_id')])
             ->orderByDesc('taken_at')->limit(200)->get();

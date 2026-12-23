@@ -4,7 +4,7 @@
       <h2 class="text-lg font-semibold text-surface-900">{{ $t('Personnes') }}</h2>
       <button
         @click="showCreateModal = true"
-        class="text-sm text-brand-600 hover:text-brand-800"
+        class="max-sm:min-h-10 text-sm font-semibold text-brand-700 dark:text-brand-300 hover:underline"
       >
         {{ $t('+ Nouvelle personne') }}
       </button>
@@ -15,18 +15,19 @@
       <span
         v-for="person in mediaPeople"
         :key="person.id"
-        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium bg-brand-100 text-brand-700"
+        class="inline-flex items-center gap-2 px-3 py-0.5 min-h-9 rounded-full text-sm font-medium bg-brand-100 text-brand-700"
       >
         <PersonAvatar :person="person" :size="5" fallback-class="bg-brand-200 text-brand-800 font-bold" />
         <span :title="person.restricted ? $t('Fiche d\'un autre cercle') : undefined">{{ personLabel(person) }}</span>
         <button
           v-if="!person.restricted"
           @click="removePerson(person)"
-          class="ml-1 hover:text-red-600 dark:hover:text-red-400 transition"
+          class="-mr-2 w-8 h-8 rounded-full flex items-center justify-center hover:text-red-600 dark:hover:text-red-400 hover:bg-black/5 transition"
+          :aria-label="$t('Retirer cette personne')"
           type="button"
           :title="$t('Retirer cette personne')"
         >
-          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
