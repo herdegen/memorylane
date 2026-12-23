@@ -20,7 +20,7 @@
         v-if="canManage"
         data-tour="tell-life"
         :href="`/people/${personId}/recit`"
-        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 max-sm:min-h-11 rounded-full bg-brand-50 border border-brand-200 text-sm font-medium text-brand-800 hover:bg-brand-100 transition dark:bg-brand-500/10 dark:border-brand-500/30 dark:text-brand-200"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 max-sm:min-h-11 rounded-full bg-brand-50 border border-brand-200 text-sm font-medium text-brand-800 hover:bg-brand-100 transition dark:bg-brand-500/10 dark:border-brand-500/30 dark:text-brand-300"
       >
         ✍️ {{ $t('Raconter sa vie') }}
       </Link>

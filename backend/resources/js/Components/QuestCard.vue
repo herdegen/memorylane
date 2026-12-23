@@ -231,7 +231,7 @@
                   type="button"
                   class="h-10 px-4 rounded-full text-sm font-semibold border-2 transition-colors"
                   :class="form.context === 'friend' && form.via_person_id === question.how_met.via.id
-                    ? 'border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-200'
+                    ? 'border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300'
                     : 'border-surface-200 bg-white text-surface-700 hover:border-surface-300'"
                   @click="pickContext('friend', question.how_met.via.id)"
                 >
@@ -243,7 +243,7 @@
                   type="button"
                   class="h-10 px-4 rounded-full text-sm font-semibold border transition-colors"
                   :class="form.context === c.key && !(c.key === 'friend' && form.via_person_id)
-                    ? 'border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-200'
+                    ? 'border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300'
                     : 'border-surface-200 bg-white text-surface-700 hover:border-surface-300'"
                   @click="pickContext(c.key)"
                 >

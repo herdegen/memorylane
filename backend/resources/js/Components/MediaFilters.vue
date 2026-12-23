@@ -131,7 +131,7 @@
       <span
         v-for="chip in chips"
         :key="chip.key"
-        class="inline-flex items-center gap-1.5 rounded-full bg-brand-50 dark:bg-brand-500/15 border border-brand-200 dark:border-brand-500/30 pl-3 pr-1.5 py-1 text-sm text-brand-800 dark:text-brand-200"
+        class="inline-flex items-center gap-1.5 rounded-full bg-brand-50 dark:bg-brand-500/15 border border-brand-200 dark:border-brand-500/30 pl-3 pr-1.5 py-1 text-sm text-brand-800 dark:text-brand-300"
       >
         {{ chip.label }}
         <button
@@ -318,12 +318,12 @@ const chips = computed(() => {
 const pillClass = (active) => [
   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition max-w-[16rem]',
   active
-    ? 'bg-brand-50 dark:bg-brand-500/15 border-brand-300 dark:border-brand-500/40 text-brand-800 dark:text-brand-200'
+    ? 'bg-brand-50 dark:bg-brand-500/15 border-brand-300 dark:border-brand-500/40 text-brand-800 dark:text-brand-300'
     : 'bg-white border-surface-300 text-surface-700 hover:border-surface-400',
 ];
 const panelClass = 'absolute left-0 right-0 sm:right-auto top-full mt-2 z-30 sm:w-72 rounded-xl bg-white p-3 shadow-warm-lg ring-1 ring-surface-200';
 const optionClass = (active) => [
   'w-full flex items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-sm transition',
-  active ? 'bg-brand-50 dark:bg-brand-500/15 text-brand-800 dark:text-brand-200 font-medium' : 'text-surface-700 hover:bg-surface-50',
+  active ? 'bg-brand-50 dark:bg-brand-500/15 text-brand-800 dark:text-brand-300 font-medium' : 'text-surface-700 hover:bg-surface-50',
 ];
 </script>

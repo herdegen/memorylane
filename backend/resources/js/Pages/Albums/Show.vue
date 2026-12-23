@@ -702,12 +702,12 @@ onMounted(async () => {
   // reliées en pointillé dans l'ordre ; un clic montre les médias d'une étape.
   if (travels.value) {
     const pts = places.value.map((p) => [p.latitude, p.longitude]);
-    L.polyline(pts, { color: '#f59e0b', weight: 3, opacity: 0.9, dashArray: '6 8', interactive: false }).addTo(heroMap);
+    L.polyline(pts, { color: '#a9521f', weight: 3, opacity: 0.9, dashArray: '6 8', interactive: false }).addTo(heroMap);
     for (const place of places.value) {
       L.marker([place.latitude, place.longitude], {
         icon: L.divIcon({
           className: 'journey-stop',
-          html: `<div style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:15px;background:#f59e0b;color:#fff;font-weight:700;font-size:14px;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);cursor:pointer;">${place.index}</div>`,
+          html: `<div style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:15px;background:#f4c93c;color:#17181a;font-weight:700;font-size:14px;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);cursor:pointer;">${place.index}</div>`,
           iconSize: [30, 30],
           iconAnchor: [15, 15],
         }),
@@ -725,7 +725,7 @@ onMounted(async () => {
 
   // Marqueur-vignette, même langage visuel que la page Carte.
   const badge = count > 1
-    ? `<div style="position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#f59e0b;color:#fff;font-size:11px;font-weight:600;line-height:18px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.3);">${count}</div>`
+    ? `<div style="position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#f4c93c;color:#17181a;font-size:11px;font-weight:600;line-height:18px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.3);">${count}</div>`
     : '';
   const thumb = props.album.cover_url
     ? `<img src="${escapeHtml(props.album.cover_url)}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none'" />`

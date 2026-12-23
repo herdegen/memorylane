@@ -1,7 +1,8 @@
 <template>
   <div
     ref="containerRef"
-    class="relative inline-block w-full"
+    class="relative block w-full mx-auto"
+    :style="fit"
     :class="drawMode ? 'cursor-crosshair select-none' : ''"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
@@ -11,9 +12,9 @@
     <img
       :src="imageUrl"
       :alt="alt"
-      class="w-full h-auto max-h-[70vh] object-contain mx-auto"
+      class="block w-full h-auto"
       draggable="false"
-      @load="imageLoaded = true"
+      @load="onImageLoad"
     />
 
     <!-- Face bounding boxes -->
@@ -86,6 +87,14 @@ const props = defineProps({
 const emit = defineEmits(['face-click', 'region-drawn']);
 
 const imageLoaded = ref(false);
+// Les cadres sont en % du conteneur : il épouse donc exactement la photo
+// (70 % de la hauteur d'écran au plus), sinon ils se décalent.
+const ratio = ref(null);
+const fit = computed(() => (ratio.value ? { width: `min(100%, calc(70vh * ${ratio.value}))` } : { width: '100%', maxHeight: '70vh', overflow: 'hidden' }));
+const onImageLoad = (e) => {
+  ratio.value = e.target.naturalWidth / e.target.naturalHeight || null;
+  imageLoaded.value = true;
+};
 const containerRef = ref(null);
 const drawing = ref(false);
 const draft = ref(null);

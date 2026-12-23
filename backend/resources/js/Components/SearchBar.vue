@@ -38,7 +38,7 @@
           class="w-full px-4 py-2.5 text-left hover:bg-surface-50 transition flex items-center gap-3"
           @click="go(`/map?lieu=${encodeURIComponent(place.query)}`)"
         >
-          <span class="w-7 h-7 shrink-0 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/15 dark:text-brand-200 flex items-center justify-center" aria-hidden="true">
+          <span class="w-7 h-7 shrink-0 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300 flex items-center justify-center" aria-hidden="true">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 21s7-6.3 7-11.5a7 7 0 10-14 0C5 14.7 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
           </span>
           <span class="min-w-0">

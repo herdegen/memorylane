@@ -22,7 +22,7 @@
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-xl font-semibold text-surface-900">{{ $t('Arbre généalogique') }}</h2>
           <div class="inline-flex rounded-full border border-surface-200 p-0.5 text-xs font-semibold max-md:hidden">
-            <span class="px-3 py-1 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-200">{{ $t('Arbre') }}</span>
+            <span class="px-3 py-1 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300">{{ $t('Arbre') }}</span>
             <Link href="/network" class="px-3 py-1 rounded-full text-surface-600 hover:text-surface-900">{{ $t('Réseau') }}</Link>
           </div>
           <button
@@ -267,7 +267,7 @@
           class="md:hidden absolute top-3 right-3 z-10 inline-flex rounded-full border border-surface-200
                  bg-white/90 backdrop-blur p-0.5 text-xs font-semibold shadow-warm-sm dark:bg-surface-100/90"
         >
-          <span class="px-4 py-2 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-200">{{ $t('Arbre') }}</span>
+          <span class="px-4 py-2 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300">{{ $t('Arbre') }}</span>
           <Link href="/network" class="px-4 py-2 rounded-full text-surface-600 hover:text-surface-900">{{ $t('Réseau') }}</Link>
         </div>
 

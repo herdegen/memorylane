@@ -70,36 +70,39 @@
 
         <!-- ============ Personne du jour (repli sans souvenir daté) ============ -->
         <div v-if="!prints.length && personOfTheDay" class="space-y-4 sm:order-first" data-tour="today">
-          <h2 class="text-sm font-semibold uppercase tracking-wider text-surface-400">{{ $t('La personne du jour') }}</h2>
-          <div class="flex flex-col sm:flex-row bg-white border border-surface-200 rounded-2xl overflow-hidden shadow-warm-md">
-            <!-- Avatar, sinon la première photo où la personne apparaît. -->
-            <PersonAvatar
-              :name="personOfTheDay.name"
-              :src="personOfTheDay.avatar_url || (personOfTheDay.photos[0] && thumbnailUrl(personOfTheDay.photos[0]))"
-              shape="none"
-              eager
-              class="sm:w-72 h-52 sm:h-auto bg-brand-100"
-              fallback-class="text-6xl font-bold text-brand-700"
-            />
-            <div class="flex-1 p-6 sm:p-7 flex flex-col justify-center gap-2">
-              <div class="text-xs font-semibold uppercase tracking-widest text-brand-700">{{ $t('Personne du jour') }}</div>
-              <div class="font-display text-3xl font-semibold text-surface-900">{{ personOfTheDay.name }}</div>
-              <p class="text-sm text-surface-500">
-                {{ personOfTheDayLine }}
-              </p>
-              <div v-if="personOfTheDay.photos.length" class="flex gap-1.5 mt-1.5">
-                <Link
-                  v-for="p in personOfTheDay.photos"
-                  :key="p.id"
-                  :href="`/media/${p.id}`"
-                  class="w-14 h-14 rounded-lg overflow-hidden bg-surface-100 hover:ring-2 hover:ring-brand-400 transition"
-                >
-                  <img v-if="thumbnailUrl(p)" :src="thumbnailUrl(p)" class="w-full h-full object-cover" loading="lazy" decoding="async" />
-                </Link>
-              </div>
-              <div class="mt-3">
-                <Link :href="`/people/${personOfTheDay.id}`" class="btn-primary btn-sm">{{ $t('Voir sa fiche') }}</Link>
-              </div>
+          <h2 class="font-hand text-[28px] leading-none text-surface-900">{{ $t('La personne du jour') }}</h2>
+          <div class="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-12">
+            <div class="flex items-end gap-6 sm:gap-9 overflow-x-auto lg:overflow-visible snap-x -mx-4 px-6 sm:mx-0 sm:px-2 pt-2 pb-3 [scrollbar-width:none]">
+              <Link
+                v-for="(p, i) in personOfTheDay.photos.filter((x) => thumbnailUrl(x))"
+                :key="p.id"
+                :href="`/media/${p.id}`"
+                class="shrink-0 snap-center max-w-[72vw] transition hover:-translate-y-1"
+                :style="{ rotate: `${TILTS[i % TILTS.length]}deg` }"
+              >
+                <PhotoPrint
+                  :src="conversionUrl(p, 'medium') || thumbnailUrl(p)"
+                  :date="p.taken_at"
+                  corners
+                  :eager="i === 0"
+                  img-class="block h-44 sm:h-56 w-auto min-w-24 max-w-full object-cover"
+                />
+                <span class="mt-3 block text-center font-hand text-2xl leading-none text-surface-900">{{ String(p.taken_at).slice(0, 4) }}</span>
+              </Link>
+              <PersonAvatar
+                v-if="!personOfTheDay.photos.length"
+                :name="personOfTheDay.name"
+                :src="personOfTheDay.avatar_url"
+                shape="none"
+                eager
+                class="w-40 aspect-[3/4] bg-surface-100"
+                fallback-class="font-display text-6xl font-semibold text-surface-400"
+              />
+            </div>
+            <div class="lg:max-w-xs">
+              <p class="font-display text-2xl sm:text-3xl font-semibold text-surface-900">{{ personOfTheDay.name }}</p>
+              <p class="mt-2 text-surface-600">{{ personOfTheDayLine }}</p>
+              <Link :href="`/people/${personOfTheDay.id}`" class="btn-primary mt-4 min-h-11">{{ $t('Voir sa fiche') }}</Link>
             </div>
           </div>
         </div>

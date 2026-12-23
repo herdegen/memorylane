@@ -94,7 +94,7 @@
               <button
                 type="button"
                 class="rounded-full border px-2 py-0.5"
-                :class="i === walk.length - 1 ? 'border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-200 font-semibold' : 'border-surface-200 text-surface-700 hover:bg-surface-100'"
+                :class="i === walk.length - 1 ? 'border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300 font-semibold' : 'border-surface-200 text-surface-700 hover:bg-surface-100'"
                 @click="walk = walk.slice(0, i + 1)"
               >{{ i === 0 ? $t('Toi') : (byId.get(id)?.first_name || byId.get(id)?.name) }}</button>
             </template>
@@ -140,7 +140,7 @@
           <button
             v-if="me && docked"
             type="button"
-            class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-brand-300 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-100 dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-brand-200"
+            class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-brand-300 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-100 dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-brand-300"
             @click="startWalk"
           >🧭 {{ $t('Remonter le fil, de parent en parent') }}</button>
           <!-- Côté : tout, ou seulement les ancêtres de mon père / de ma mère -->
@@ -159,7 +159,7 @@
           </div>
 
           <!-- Téléphone : une branche touchée sur la carte, et de quoi en sortir -->
-          <button v-if="!docked && branch" type="button" class="mt-2 inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-brand-500 bg-brand-50 px-3 text-sm font-semibold text-brand-800 dark:bg-brand-500/15 dark:text-brand-200" @click="branch = null">
+          <button v-if="!docked && branch" type="button" class="mt-2 inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-brand-500 bg-brand-50 px-3 text-sm font-semibold text-brand-800 dark:bg-brand-500/15 dark:text-brand-300" @click="branch = null">
             <span class="truncate">{{ $t('Branche de :name', { name: byId.get(branch)?.name || '' }) }}</span><span aria-hidden="true">✕</span>
           </button>
 
@@ -1242,7 +1242,7 @@ onBeforeUnmount(() => {
 .ml-origins-glide .leaflet-overlay-pane, .ml-origins-glide .leaflet-marker-pane, .ml-origins-glide .leaflet-tooltip-pane, .ml-origins-glide .leaflet-popup-pane { opacity: 0; }
 /* Lieu où l'on vient d'arriver en suivant un fil. */
 .ml-origins-halo { background: none; border: 0; }
-.ml-origins-halo i { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; border-radius: 50%; border: 4px solid #f59e0b; animation: ml-origins-halo 1.5s ease-out infinite; }
+.ml-origins-halo i { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; border-radius: 50%; border: 4px solid #f4c93c; animation: ml-origins-halo 1.5s ease-out infinite; }
 @keyframes ml-origins-halo { from { transform: scale(.35); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ml-origins-halo i { animation: none; } }
 .ml-origins-chevron { background: none; border: 0; pointer-events: none; }

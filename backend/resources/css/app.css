@@ -57,8 +57,13 @@
   --color-surface-800: #232a26;
   --color-surface-900: #161b18;
 
-  --radius-card: 4px;
-  --radius-modal: 6px;
+  /* Papier : coins presque droits. Les pastilles (rounded-full) restent rondes. */
+  --radius-lg: 5px;
+  --radius-xl: 7px;
+  --radius-2xl: 9px;
+  --radius-3xl: 12px;
+  --radius-card: 5px;
+  --radius-modal: 9px;
 
   --shadow-warm-sm: 0 1px 2px rgba(22, 27, 24, 0.06);
   --shadow-warm-md: 0 4px 12px rgba(22, 27, 24, 0.08);

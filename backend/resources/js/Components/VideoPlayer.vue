@@ -77,7 +77,7 @@ defineExpose({
 <style>
 /* Harmonise Plyr avec la palette brand/surface */
 :root {
-  --plyr-color-main: #f59e0b; /* brand-400 */
+  --plyr-color-main: #f4c93c; /* brand-400 */
   --plyr-video-control-color: #fafaf9; /* stone-50 */
   --plyr-video-background: #000;
   --plyr-font-family: inherit;

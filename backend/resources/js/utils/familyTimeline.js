@@ -582,7 +582,7 @@ export function createGlowLayer(L) {
           // Longueur bornée à l'écran : une queue de comète, pas un trait
           // à travers l'océan pour un départ lointain.
           ctx.lineCap = 'round';
-          ctx.strokeStyle = this._dark ? '#fcd34d' : '#d97706';
+          ctx.strokeStyle = this._dark ? '#f4c93c' : '#984616';
           let prev = p;
           let length = 0;
           for (const ll of d.trail) {
@@ -608,7 +608,7 @@ export function createGlowLayer(L) {
         if (d.flash !== null) {
           // Éclair bref et net : une photo prise là.
           ctx.globalAlpha = (1 - d.flash) * d.alpha;
-          ctx.strokeStyle = this._dark ? '#ffffff' : '#92400e';
+          ctx.strokeStyle = this._dark ? '#ffffff' : '#6d2e0d';
           ctx.lineWidth = 1.5;
           ctx.beginPath();
           ctx.arc(p.x, p.y, 6 + 12 * easeOutCubic(d.flash), 0, Math.PI * 2);
@@ -617,7 +617,7 @@ export function createGlowLayer(L) {
         if (d.ring !== null) {
           // Onde qui s'élargit à l'apparition (naissance).
           ctx.globalAlpha = (1 - d.ring) * 0.85 * d.alpha;
-          ctx.strokeStyle = this._dark ? '#fcd34d' : '#d97706';
+          ctx.strokeStyle = this._dark ? '#f4c93c' : '#984616';
           ctx.lineWidth = 2 * (1 - d.ring) + 0.5;
           ctx.beginPath();
           ctx.arc(p.x, p.y, 4 + 20 * easeOutCubic(d.ring), 0, Math.PI * 2);

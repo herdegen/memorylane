@@ -80,7 +80,7 @@
               <h1 class="text-display text-2xl text-surface-900" :class="!isFriends && canSeeFamily ? 'max-sm:sr-only' : 'max-sm:text-lg max-sm:px-3'">{{ contextName ? $t('Réseau · :name', { name: contextName }) : $t('Réseau') }}</h1>
               <div v-if="!isFriends && canSeeFamily" class="inline-flex rounded-full border border-surface-200 p-0.5 text-xs font-semibold">
                 <Link href="/family-tree" class="px-3 py-1 max-sm:px-4 max-sm:py-2 rounded-full text-surface-600 hover:text-surface-900">{{ $t('Arbre') }}</Link>
-                <span class="px-3 py-1 max-sm:px-4 max-sm:py-2 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-200">{{ $t('Réseau') }}</span>
+                <span class="px-3 py-1 max-sm:px-4 max-sm:py-2 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300">{{ $t('Réseau') }}</span>
               </div>
             </div>
             <p class="text-xs text-surface-500 mt-1 max-sm:hidden">
@@ -167,7 +167,7 @@
               type="button"
               class="flex-1 min-w-max px-3.5 h-9 rounded-full text-xs font-semibold border transition-colors"
               :class="yearLimit === y.value
-                ? 'border-brand-500 bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-200'
+                ? 'border-brand-500 bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300'
                 : 'border-surface-200 bg-white text-surface-600 hover:text-surface-900'"
               :aria-pressed="yearLimit === y.value"
               @click="yearLimit = y.value"

@@ -22,7 +22,7 @@
         <nav class="flex flex-wrap gap-2 mb-10" :aria-label="$t('Sommaire du guide')">
           <a
             href="#pas-a-pas"
-            class="px-3.5 py-1.5 rounded-full text-[13px] font-semibold bg-brand-50 border border-brand-300 text-brand-800 hover:bg-brand-100 transition dark:bg-brand-900/30 dark:text-brand-200 dark:border-brand-700"
+            class="px-3.5 py-1.5 rounded-full text-[13px] font-semibold bg-brand-50 border border-brand-300 text-brand-800 hover:bg-brand-100 transition dark:bg-brand-900/30 dark:text-brand-300 dark:border-brand-500/40"
           >
             📅 {{ $t('Dater une photo, nommer quelqu’un') }}
           </a>
@@ -76,7 +76,7 @@
              Le chemin à expliquer aux néophytes : ouvrir la photo, crayon ✎
              (fiche ouverte en modification ; « Détails » sur téléphone). Captures ordinateur +
              téléphone, bouton entouré (scripts/guide-captures.mjs, tuto-*). -->
-        <section id="pas-a-pas" class="scroll-mt-20 mb-14 rounded-2xl border border-brand-200 dark:border-brand-800 bg-brand-50/40 dark:bg-brand-900/10 p-5 sm:p-7">
+        <section id="pas-a-pas" class="scroll-mt-20 mb-14 rounded-2xl border border-brand-200 dark:border-brand-500/30 bg-brand-50/40 dark:bg-brand-900/10 p-5 sm:p-7">
           <h2 class="font-display text-2xl font-semibold text-surface-900">📅 {{ $t('Dater une photo, nommer quelqu’un') }}</h2>
           <p class="mt-2 text-sm text-surface-600 leading-relaxed max-w-2xl">
             {{ $t('Le chemin à connaître pour corriger la date d’une photo ou mettre un nom sur un visage, sur ordinateur comme sur téléphone.') }}

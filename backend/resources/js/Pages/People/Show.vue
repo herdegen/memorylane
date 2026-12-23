@@ -86,7 +86,7 @@
         </div>
       </div>
 
-      <div class="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left gap-3 sm:gap-7 px-4 sm:px-8 pt-14 sm:pt-9 pb-5 sm:pb-8">
+      <div class="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left gap-3 sm:gap-7 px-4 sm:px-8 pt-14 sm:pt-20 xl:pt-14 pb-5 sm:pb-8">
         <Link
           href="/people"
           class="hidden sm:inline-flex items-center justify-center w-11 h-11 rounded-full bg-white border border-surface-200 text-surface-600 shadow-warm-sm hover:bg-surface-50 transition shrink-0"

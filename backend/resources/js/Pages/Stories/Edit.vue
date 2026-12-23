@@ -216,7 +216,7 @@
             v-for="u in editorCandidates"
             :key="u.id"
             class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm cursor-pointer select-none"
-            :class="form.editors.includes(u.id) ? 'border-brand-400 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-200' : 'border-surface-200 text-surface-700'"
+            :class="form.editors.includes(u.id) ? 'border-brand-400 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300' : 'border-surface-200 text-surface-700'"
           >
             <input v-model="form.editors" type="checkbox" :value="u.id" class="rounded border-surface-300 text-brand-600" />
             {{ u.name }}

@@ -41,9 +41,9 @@ const ensureMap = async () => {
     boxZoom: false, keyboard: false, touchZoom: false,
   });
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
-  trail = L.polyline([], { color: '#f59e0b', weight: 3, opacity: 0.85, dashArray: '6 8' }).addTo(map);
-  segment = L.polyline([], { color: '#f59e0b', weight: 4 }).addTo(map);
-  marker = L.circleMarker([0, 0], { radius: 9, color: '#fff', weight: 3, fillColor: '#f59e0b', fillOpacity: 1 });
+  trail = L.polyline([], { color: '#a9521f', weight: 3, opacity: 0.85, dashArray: '6 8' }).addTo(map);
+  segment = L.polyline([], { color: '#a9521f', weight: 4 }).addTo(map);
+  marker = L.circleMarker([0, 0], { radius: 9, color: '#fff', weight: 3, fillColor: '#f4c93c', fillOpacity: 1 });
 };
 
 /**

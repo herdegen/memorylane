@@ -105,7 +105,7 @@
               role="radio"
               :aria-checked="invitePolicy === opt.value"
               class="px-3.5 py-1.5 rounded-full transition-colors"
-              :class="invitePolicy === opt.value ? 'bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-200' : 'text-surface-600 hover:text-surface-900'"
+              :class="invitePolicy === opt.value ? 'bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300' : 'text-surface-600 hover:text-surface-900'"
               @click="setInvitePolicy(opt.value)"
             >{{ opt.label }}</button>
           </div>

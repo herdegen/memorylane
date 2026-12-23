@@ -250,7 +250,7 @@ const PATH_MAX_MS = 2800;
 const PATH_MIN_MS = 350;
 const PATH_MS_PER_PX = 5;
 const MAX_ZOOM = 12; // cadrage initial : une vie dans une seule ville reste au zoom ville
-const TRAIL_COLOR = '#f59e0b';
+const TRAIL_COLOR = '#a9521f';
 
 const currentEvent = computed(() => props.events[chapterIndex.value] || null);
 
@@ -727,7 +727,7 @@ defineExpose({ start });
   width: 18px;
   height: 18px;
   border-radius: 999px;
-  background: #f59e0b;
+  background: #f4c93c;
   border: 3px solid #ffffff;
   box-shadow: 0 0 0 rgba(245, 158, 11, 0.5);
   animation: life-story-pulse 1.8s infinite;
