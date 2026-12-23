@@ -263,7 +263,9 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'saved']);
 const { current: circle } = useCircle();
-const shareWithCircle = ref(false);
+// Coché d'office : un album oublié en privé reste
+// introuvable pour les autres. La case est visible, on peut la décocher.
+const shareWithCircle = ref(true);
 
 const toast = useToast();
 const people = ref([]);
