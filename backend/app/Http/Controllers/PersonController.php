@@ -303,7 +303,11 @@ class PersonController extends Controller
         $everyone = collect([$person, $father, $mother])->filter()
             ->concat($siblings)->concat($children)->concat($spouses);
         $facePositions = $this->avatarPositions->forPeople($everyone);
-        $everyone->each(fn ($p) => $p->avatar_position = $facePositions[$p->id] ?? null);
+        $everyone->each(function ($p) use ($facePositions) {
+            $p->avatar_position = $facePositions[$p->id] ?? null;
+            // Année du portrait : la forme de son tirage.
+            $p->avatar_date = $p->avatar?->taken_at?->toDateString();
+        });
 
         // Médias de la personne visibles PAR LE VISITEUR uniquement (la galerie
         // reste privée : ne pas fuiter les photos privées via la fiche, surtout

@@ -3,22 +3,20 @@
   <div v-if="circles.length > 1" class="relative" ref="rootRef">
     <button
       type="button"
-      class="flex items-center gap-2 h-9 pl-1 pr-2.5 rounded-full border border-brand-300 bg-brand-100 text-sm font-semibold text-surface-900
-             hover:bg-brand-200 dark:border-brand-500/40 dark:bg-brand-500/15 dark:hover:bg-brand-500/25
+      class="flex items-center gap-1.5 h-10 pr-1 rounded-chip text-sm font-semibold text-surface-900
+             hover:underline underline-offset-4 decoration-brand-500 decoration-2
              focus:outline-hidden focus:ring-2 focus:ring-brand-500 transition-colors max-w-full xl:max-w-44 min-[1400px]:max-w-56"
       :aria-expanded="sheet ? undefined : open"
       :aria-haspopup="sheet ? 'dialog' : 'menu'"
       @click="sheet ? $emit('open') : (open = !open)"
     >
-      <span class="w-7 h-7 shrink-0 rounded-full bg-action text-white flex items-center justify-center">
-        <CircleKindIcon :kind="current?.kind" class="w-4 h-4" />
-      </span>
+      <CircleKindIcon :kind="current?.kind" class="w-4.5 h-4.5 shrink-0 text-brand-600" />
       <span class="truncate">{{ current?.name }}</span>
       <IconChevron class="w-4 h-4 shrink-0 text-surface-500 transition-transform" :class="{ 'rotate-180': open }" />
     </button>
 
     <div v-show="open && !sheet" role="menu" class="absolute left-0 mt-2 w-80 bg-white border border-surface-200 rounded-2xl shadow-warm-lg p-2 z-50">
-      <div class="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-surface-500">{{ $t('Mes cercles') }}</div>
+      <div class="px-3 pt-2 pb-1 text-sm font-semibold text-surface-500">{{ $t('Mes cercles') }}</div>
       <button
         v-for="c in circles"
         :key="c.id"
@@ -43,7 +41,7 @@
 
       <template v-if="canManage || canCreate">
         <hr class="my-2 border-surface-200" />
-        <div v-if="canManage" class="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-surface-500">{{ $t('Administration') }}</div>
+        <div v-if="canManage" class="px-3 pb-1 text-sm font-semibold text-surface-500">{{ $t('Administration') }}</div>
         <Link href="/households" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-surface-700 hover:bg-surface-50" @click="open = false">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           {{ canManage ? $t('Créer et gérer les cercles') : $t("Créer un cercle d'amis") }}

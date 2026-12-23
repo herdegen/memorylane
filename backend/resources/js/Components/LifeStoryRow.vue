@@ -1,6 +1,6 @@
 <template>
   <!-- Un élément daté du récit de vie (école, métier, lieu de vie…) -->
-  <div v-if="row.editable" class="rounded-xl border border-surface-200 bg-white p-3">
+  <div v-if="row.editable" class="leaf py-5">
     <div class="flex items-start gap-2">
       <div class="flex-1 grid gap-2" :class="def.place_only ? '' : 'sm:grid-cols-2'">
         <input

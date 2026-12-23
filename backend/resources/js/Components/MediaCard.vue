@@ -106,14 +106,14 @@
           <span
             v-for="tag in media.tags.slice(0, 3)"
             :key="tag.id"
-            class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
+            class="inline-flex items-center px-2 py-0.5 rounded-chip text-xs font-medium"
             :style="{ backgroundColor: tag.color || '#0D9488' }"
           >
             {{ tag.name }}
           </span>
           <span
             v-if="media.tags.length > 3"
-            class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-700 text-surface-200"
+            class="inline-flex items-center px-2 py-0.5 rounded-chip text-xs font-medium bg-surface-700 text-surface-200"
           >
             +{{ media.tags.length - 3 }}
           </span>

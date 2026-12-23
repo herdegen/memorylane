@@ -15,31 +15,31 @@
         <!-- Recherche, rangement, filtres -->
         <div class="flex flex-col gap-3">
           <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
-            <label class="sm:flex-1 flex items-center gap-2.5 h-11 shrink-0 px-4 rounded-full bg-white border border-surface-300 text-surface-500 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100">
+            <label class="sm:flex-1 flex items-center gap-2.5 h-11 shrink-0 px-4 border-b border-surface-400 text-surface-500 focus-within:border-brand-500">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M21 21l-5-5m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
               <span class="sr-only">{{ $t('Chercher une histoire') }}</span>
               <input v-model="query" type="search" :placeholder="$t('Une personne, un lieu, un mot…')" class="w-full border-0 bg-transparent p-0 text-base sm:text-sm text-surface-900 focus:ring-0" />
             </label>
-            <div class="grid grid-cols-2 p-1 rounded-full bg-surface-100 gap-1 shrink-0" role="group" :aria-label="$t('Rangement')">
+            <div class="flex gap-5 shrink-0" role="group" :aria-label="$t('Rangement')">
               <button
                 v-for="v in views"
                 :key="v.key"
                 type="button"
                 :aria-pressed="view === v.key"
-                class="h-9 px-4 rounded-full text-sm transition-colors"
-                :class="view === v.key ? 'bg-white shadow-sm font-semibold text-surface-900' : 'text-surface-600 hover:text-surface-900'"
+                class="tab"
+                :class="view === v.key ? 'tab--on' : ''"
                 @click="view = v.key"
               >{{ v.label }}</button>
             </div>
           </div>
-          <div class="flex gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap text-sm">
+          <div class="flex gap-5 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
             <button
               v-for="e in epochs"
               :key="e.key"
               type="button"
               :aria-pressed="epoch === e.key"
-              class="shrink-0 h-8 px-3.5 rounded-full border transition-colors"
-              :class="epoch === e.key ? 'bg-surface-900 border-surface-900 text-white dark:bg-surface-100 dark:text-surface-900' : 'bg-white border-surface-300 text-surface-700 hover:border-surface-400'"
+              class="tab shrink-0"
+              :class="epoch === e.key ? 'tab--on' : ''"
               @click="epoch = e.key"
             >{{ e.label }}<span v-if="e.count !== null" class="opacity-70"> · {{ e.count }}</span></button>
             <span class="shrink-0 w-px h-6 self-center bg-surface-300 mx-1" aria-hidden="true"></span>
@@ -47,16 +47,16 @@
               v-if="unreadCount && unreadCount < stories.length"
               type="button"
               :aria-pressed="onlyUnread"
-              class="shrink-0 h-8 px-3.5 rounded-full border transition-colors"
-              :class="onlyUnread ? 'bg-surface-900 border-surface-900 text-white dark:bg-surface-100 dark:text-surface-900' : 'bg-white border-surface-300 text-surface-700 hover:border-surface-400'"
+              class="tab shrink-0"
+              :class="onlyUnread ? 'tab--on' : ''"
               @click="onlyUnread = !onlyUnread"
             >{{ $t('Pas encore lues') }} · {{ unreadCount }}</button>
             <button
               v-if="draftCount"
               type="button"
               :aria-pressed="onlyDrafts"
-              class="shrink-0 h-8 px-3.5 rounded-full border border-dashed transition-colors"
-              :class="onlyDrafts ? 'bg-surface-900 border-surface-900 text-white dark:bg-surface-100 dark:text-surface-900' : 'bg-white border-surface-400 text-surface-700'"
+              class="tab shrink-0"
+              :class="onlyDrafts ? 'tab--on' : ''"
               @click="onlyDrafts = !onlyDrafts"
             >{{ $t('Mes brouillons') }} · {{ draftCount }}</button>
           </div>
@@ -66,16 +66,16 @@
         <Link
           v-if="nextStory && !filtering"
           :href="`/stories/${nextStory.id}`"
-          class="group flex flex-col sm:flex-row rounded-2xl bg-white border border-surface-200 overflow-hidden hover:border-brand-400 transition"
+          class="group flex flex-col sm:flex-row gap-5 sm:gap-10 pl-1.5"
         >
-          <div class="sm:w-80 shrink-0 h-32 sm:h-auto relative flex flex-col justify-between p-5" :style="coverStyle(nextStory)">
-            <img v-if="nextStory.cover?.url" :src="nextStory.cover.url" alt="" class="absolute inset-0 w-full h-full object-cover object-top" loading="lazy" />
-            <span class="relative text-xs font-bold tracking-widest uppercase" :class="nextStory.cover?.url ? 'self-start px-2 py-0.5 rounded bg-black/55 text-white' : ''">{{ $t('À lire ensuite') }}</span>
-            <span v-if="!nextStory.cover?.url && nextStory.years" class="relative font-display text-4xl sm:text-5xl font-bold leading-none">{{ nextStory.years[0] }}<br class="hidden sm:block" /> – {{ nextStory.years[1] }}</span>
-          </div>
-          <div class="p-5 sm:p-7 flex flex-col gap-2 min-w-0">
+          <PhotoPrint corners :date="nextStory.years?.[1]" class="w-full sm:w-96 shrink-0 self-start sm:-rotate-1" image-class="h-48 sm:h-64 bg-surface-100">
+            <img v-if="nextStory.cover?.url" :src="nextStory.cover.url" alt="" class="w-full h-full object-cover object-top" loading="lazy" />
+            <span v-else-if="nextStory.years" class="h-full grid place-items-center font-display text-5xl font-semibold text-surface-500 text-center">{{ nextStory.years[0] }}<br />{{ nextStory.years[1] }}</span>
+          </PhotoPrint>
+          <div class="py-1 flex flex-col gap-2.5 min-w-0 sm:self-center">
+            <span class="font-hand text-[26px] leading-none text-brand-700">{{ $t('À lire ensuite') }}</span>
             <StoryBadges :story="nextStory" />
-            <h2 class="font-display text-2xl sm:text-3xl font-bold text-surface-900 leading-tight">{{ nextStory.title }}</h2>
+            <h2 class="font-display text-2xl sm:text-4xl font-semibold text-surface-900 leading-tight group-hover:underline">{{ nextStory.title }}</h2>
             <p v-if="nextStory.summary" class="text-[15px] text-surface-600 line-clamp-3">{{ nextStory.summary }}</p>
             <p class="mt-auto pt-1 text-sm text-surface-500">
               <template v-if="nextStory.main">{{ nextStory.main.name }}<template v-if="nextStory.main.relation"> · <span class="font-semibold text-surface-800">{{ nextStory.main.relation }}</span></template> · </template>
@@ -85,17 +85,16 @@
         </Link>
 
         <!-- Par grand-parent -->
-        <div v-if="view === 'family'" class="grid gap-5 lg:grid-cols-2 min-w-0">
+        <div v-if="view === 'family'" class="grid gap-x-12 gap-y-10 lg:grid-cols-2 min-w-0">
           <section
             v-for="sec in shownSections"
             :key="sec.key"
-            class="min-w-0 rounded-2xl bg-white border border-surface-200 p-4 sm:p-6 flex flex-col gap-4"
+            class="leaf min-w-0 py-5 flex flex-col gap-4"
             :class="sec.wide ? 'lg:col-span-2' : ''"
           >
             <div class="flex items-center gap-3">
-              <span class="w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-bold" :style="tintStyle(sec)">{{ sec.initial }}</span>
               <div class="min-w-0">
-                <h2 class="font-display text-xl font-bold text-surface-900">{{ sec.title }}</h2>
+                <h2 class="font-display text-2xl font-semibold text-surface-900">{{ sec.title }}</h2>
                 <p class="text-sm text-surface-500">
                   {{ sec.sub }}<template v-if="sec.items.length"><template v-if="sec.sub"> · </template>{{ $tc(':count histoire|:count histoires', sec.items.length) }}</template>
                 </p>
@@ -106,7 +105,7 @@
               <Link href="/stories/create" class="text-sm font-semibold text-brand-700 dark:text-brand-300 hover:underline">{{ $t('Écrire la première') }}</Link>
             </div>
             <!-- Téléphone : une rangée qui défile ; ordinateur : une grille. -->
-            <div v-else class="flex gap-3 overflow-x-auto snap-x -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:gap-4 sm:overflow-visible" :class="sec.wide ? 'sm:grid-cols-2 xl:grid-cols-3' : ''">
+            <div v-else class="flex gap-6 overflow-x-auto snap-x -mx-4 px-5 pt-1.5 pb-1 sm:mx-0 sm:px-1.5 sm:pb-0 sm:grid sm:gap-8 sm:overflow-visible" :class="sec.wide ? 'sm:grid-cols-2 xl:grid-cols-3' : ''">
               <StoryCard v-for="s in sec.items" :key="s.id" :story="s" :tint="tintStyle(sec)" />
             </div>
           </section>
@@ -114,7 +113,7 @@
 
         <!-- Par époque : la frise -->
         <div v-else class="flex flex-col gap-5">
-          <section class="rounded-2xl bg-white border border-surface-200 p-4 sm:p-6 overflow-x-auto" :aria-label="$t('Frise des histoires')">
+          <section class="leaf py-5 overflow-x-auto" :aria-label="$t('Frise des histoires')">
             <div class="relative min-w-[720px]" :style="{ height: `${frise.height}px` }">
               <template v-for="tk in frise.ticks" :key="tk.year">
                 <div class="absolute top-0 bottom-7 border-l border-surface-200" :class="tk.dashed ? 'border-dashed' : ''" :style="{ left: `${tk.x}%` }"></div>
@@ -156,6 +155,7 @@
 <script setup>
 import { computed, ref, h } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
+import PhotoPrint from '@/Components/PhotoPrint.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { storyKindLabel as kindLabel } from '@/utils/stories';
 import { t, tc } from '@/i18n';
@@ -267,10 +267,10 @@ const frise = computed(() => {
 // ---- Cartes -------------------------------------------------------------------
 const StoryBadges = (p) => {
   const s = p.story;
-  const badges = [h('span', { class: 'px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300 font-semibold' }, kindLabel(s.kind))];
-  if (!s.published) badges.push(h('span', { class: 'px-2 py-0.5 rounded-full border border-dashed border-surface-400 text-surface-600 font-semibold' }, t('Brouillon')));
-  if (s.uncertain) badges.push(h('span', { class: 'px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-200 font-semibold' }, t('En partie non prouvée')));
-  return h('div', { class: 'flex flex-wrap gap-1.5 text-xs' }, badges);
+  const badges = [h('span', { class: 'font-medium text-brand-700' }, kindLabel(s.kind))];
+  if (!s.published) badges.push(h('span', { class: 'font-medium text-surface-600' }, t('Brouillon')));
+  if (s.uncertain) badges.push(h('span', { class: 'font-medium text-surface-600' }, t('En partie non prouvée')));
+  return h('div', { class: 'flex flex-wrap gap-x-3 gap-y-1 text-sm' }, badges);
 };
 StoryBadges.props = ['story'];
 
@@ -280,21 +280,18 @@ const StoryCard = (p) => {
   const years = s.years ? h('span', { class: 'font-display text-2xl font-bold leading-tight' }, [String(s.years[0]), h('br'), `– ${s.years[1]}`]) : null;
   return h(Link, {
     href: `/stories/${s.id}`,
-    class: ['group w-64 shrink-0 snap-start sm:w-auto flex flex-col rounded-2xl border border-surface-200 bg-white overflow-hidden hover:border-brand-400 transition', s.read ? 'opacity-75' : ''],
+    class: ['group w-60 shrink-0 snap-start sm:w-auto flex flex-col'],
   }, () => [
-    h('div', { class: 'relative h-28 flex items-start justify-between p-4', style: cover ? {} : p.tint }, [
-      cover ? h('img', { src: cover.url, alt: '', class: 'absolute inset-0 w-full h-full object-cover object-top', loading: 'lazy' }) : years,
-      s.read ? h('span', { class: 'relative ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white text-green-800 text-xs font-bold shadow-sm' }, [
-        h('svg', { class: 'w-3 h-3', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 3, 'aria-hidden': 'true' }, [h('path', { d: 'M5 12l5 5L20 7', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })]),
-        t('Lu'),
-      ]) : null,
+    h(PhotoPrint, { small: true, corners: true, date: s.years?.[1], imageClass: 'h-36 bg-surface-100', class: 'transition group-hover:-translate-y-1' }, () => [
+      cover ? h('img', { src: cover.url, alt: '', class: 'w-full h-full object-cover object-top', loading: 'lazy' }) : h('span', { class: 'h-full grid place-items-center text-center text-surface-500' }, [years]),
     ]),
-    h('div', { class: 'p-4 flex flex-col gap-1.5 flex-1' }, [
+    h('div', { class: 'pt-3.5 flex flex-col gap-1 flex-1' }, [
       h(StoryBadges, { story: s }),
       h('h3', { class: 'font-display text-lg font-bold text-surface-900 leading-snug group-hover:underline' }, s.title),
       s.main ? h('p', { class: 'text-sm text-surface-600' }, [s.main.name, s.main.relation ? [' · ', h('span', { class: 'font-semibold text-surface-800' }, s.main.relation)] : null]) : null,
       h('p', { class: 'text-xs text-surface-500' }, [
         tc(':count chapitre|:count chapitres', s.chapters_count), ' · ', t(':count min de lecture', { count: s.minutes }),
+        s.read ? ` · ${t('Lu')}` : '',
         s.questions_count ? ` · ${tc(':count question ouverte|:count questions ouvertes', s.questions_count)}` : '',
       ]),
     ]),

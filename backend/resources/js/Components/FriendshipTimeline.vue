@@ -31,7 +31,7 @@
       >
         <img :src="data.first.url" alt="" class="w-full h-36 object-cover" loading="lazy" />
         <div class="p-3">
-          <div class="text-xs font-semibold uppercase tracking-wider text-brand-700">{{ $t('Première photo') }}</div>
+          <div class="text-sm font-semibold text-brand-700">{{ $t('Première photo') }}</div>
           <div class="text-sm font-semibold text-surface-900 mt-0.5">{{ longDate(data.first.date) }}</div>
         </div>
       </Link>
@@ -72,7 +72,7 @@
       >
         <img :src="data.last.url" alt="" class="w-full h-36 object-cover" loading="lazy" />
         <div class="p-3">
-          <div class="text-xs font-semibold uppercase tracking-wider text-brand-700">{{ $t('Dernière photo') }}</div>
+          <div class="text-sm font-semibold text-brand-700">{{ $t('Dernière photo') }}</div>
           <div class="text-sm font-semibold text-surface-900 mt-0.5">{{ longDate(data.last.date) }}</div>
         </div>
       </Link>

@@ -1,5 +1,5 @@
 <template>
-  <div v-if="people.length" class="bg-white rounded-lg shadow-xs p-6">
+  <div v-if="people.length" class="leaf py-5">
     <h2 class="text-lg font-semibold text-surface-900">{{ $t('Sur les fiches') }}</h2>
     <p class="mt-1 text-sm text-surface-500">
       {{ $t('Sur la fiche d’une personne, ce média est visible par tous ceux qui voient sa fiche. Si elle a un compte, elle valide d’abord.') }}

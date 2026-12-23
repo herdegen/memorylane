@@ -2,7 +2,7 @@
   <!-- Historique des corrections d'une photo (date, lieu, visages) : qui a
        changé quoi, et « Annuler » pour l'auteur de la photo, l'admin ou la
        personne qui a fait la correction. Replié par défaut. -->
-  <div class="bg-white rounded-xl border border-surface-200 shadow-xs p-4 sm:p-6">
+  <div class="leaf py-5">
     <button type="button" class="w-full flex items-center justify-between text-left" :aria-expanded="open" @click="open = !open">
       <h2 class="text-lg font-semibold text-surface-900">
         {{ $t('Historique des corrections') }}

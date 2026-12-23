@@ -43,7 +43,7 @@
           v-for="c in contexts"
           :key="c.key"
           type="button"
-          class="h-8 px-3 rounded-full text-xs font-semibold border transition-colors"
+          class="h-8 px-3 rounded-chip text-xs font-semibold border transition-colors"
           :class="form.context === c.key
             ? 'border-brand-500 bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300'
             : 'border-surface-200 bg-white text-surface-700 hover:border-surface-300'"

@@ -75,12 +75,12 @@
 
         <!-- En-tête flottant -->
         <div class="absolute top-4 left-4 right-4 flex flex-wrap items-start justify-between gap-3 pointer-events-none">
-          <div class="pointer-events-auto bg-white/90 backdrop-blur rounded-2xl border border-surface-200 shadow-warm-sm px-4 py-3 max-sm:p-1 max-sm:rounded-full max-w-md">
+          <div class="pointer-events-auto bg-white/90 backdrop-blur rounded-2xl border border-surface-200 shadow-warm-sm px-4 py-3 max-sm:p-1 max-sm:rounded-chip max-w-md">
             <div class="flex items-center gap-3">
               <h1 class="text-display text-2xl text-surface-900" :class="!isFriends && canSeeFamily ? 'max-sm:sr-only' : 'max-sm:text-lg max-sm:px-3'">{{ contextName ? $t('Réseau · :name', { name: contextName }) : $t('Réseau') }}</h1>
               <div v-if="!isFriends && canSeeFamily" class="inline-flex rounded-full border border-surface-200 p-0.5 text-xs font-semibold">
-                <Link href="/family-tree" class="px-3 py-1 max-sm:px-4 max-sm:py-2 rounded-full text-surface-600 hover:text-surface-900">{{ $t('Arbre') }}</Link>
-                <span class="px-3 py-1 max-sm:px-4 max-sm:py-2 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300">{{ $t('Réseau') }}</span>
+                <Link href="/family-tree" class="px-3 py-1 max-sm:px-4 max-sm:py-2 rounded-chip text-surface-600 hover:text-surface-900">{{ $t('Arbre') }}</Link>
+                <span class="px-3 py-1 max-sm:px-4 max-sm:py-2 rounded-chip bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300">{{ $t('Réseau') }}</span>
               </div>
             </div>
             <p class="text-xs text-surface-500 mt-1 max-sm:hidden">
@@ -112,7 +112,7 @@
             </div>
             <button
               type="button"
-              class="inline-flex items-center gap-2 h-10 pl-2 pr-4 rounded-full border border-surface-200 bg-white text-sm font-semibold text-surface-700"
+              class="inline-flex items-center gap-2 h-10 pl-2 pr-4 rounded-chip border border-surface-200 bg-white text-sm font-semibold text-surface-700"
               :aria-pressed="showAlbumLinks"
               @click="showAlbumLinks = !showAlbumLinks"
             >
@@ -132,7 +132,7 @@
             v-for="g in groups.slice(0, 6)"
             :key="g.id"
             type="button"
-            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 border border-surface-200 text-xs font-semibold text-surface-700 hover:bg-white hover:border-surface-400"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-chip bg-white/90 border border-surface-200 text-xs font-semibold text-surface-700 hover:bg-white hover:border-surface-400"
             @click="select(g.lead, true)"
           >
             <span class="w-2.5 h-2.5 rounded-full" :style="{ background: g.color }"></span>
@@ -141,7 +141,7 @@
           <div
             v-for="c in otherCircleLegend"
             :key="c.id"
-            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 border border-dashed border-surface-400 text-xs font-semibold text-surface-700"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-chip bg-white/90 border border-dashed border-surface-400 text-xs font-semibold text-surface-700"
           >
             <span class="w-2.5 h-2.5 rounded-full border-2 border-dashed" :style="{ borderColor: c.color }"></span>
             {{ c.label }}
@@ -165,7 +165,7 @@
               v-for="y in yearSteps"
               :key="y.value ?? 'now'"
               type="button"
-              class="flex-1 min-w-max px-3.5 h-9 rounded-full text-xs font-semibold border transition-colors"
+              class="flex-1 min-w-max px-3.5 h-9 rounded-chip text-xs font-semibold border transition-colors"
               :class="yearLimit === y.value
                 ? 'border-brand-500 bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300'
                 : 'border-surface-200 bg-white text-surface-600 hover:text-surface-900'"

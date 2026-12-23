@@ -17,7 +17,7 @@
           <div class="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              class="sm:hidden h-9 px-3.5 rounded-full border text-sm font-semibold"
+              class="sm:hidden h-9 px-3.5 rounded-chip border text-sm font-semibold"
               :class="selectionMode ? 'bg-action border-action text-white' : 'bg-white border-surface-300 text-surface-900'"
               @click="toggleSelectionMode"
             >
@@ -171,7 +171,7 @@
               v-model="searchQuery"
               type="text"
               :placeholder="$t('Rechercher dans vos médias...')"
-              class="block w-full pl-10 pr-3 py-2 border border-surface-300 rounded-full sm:rounded-md leading-5 bg-white placeholder-surface-500 focus:outline-hidden focus:placeholder-surface-400 focus:ring-1 focus:ring-brand-500 focus:border-brand-500 sm:text-sm"
+              class="block w-full pl-10 pr-3 py-2 border border-surface-300 rounded-chip sm:rounded-md leading-5 bg-white placeholder-surface-500 focus:outline-hidden focus:placeholder-surface-400 focus:ring-1 focus:ring-brand-500 focus:border-brand-500 sm:text-sm"
               @input="debouncedSearch"
             />
           </div>

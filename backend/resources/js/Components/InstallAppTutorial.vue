@@ -39,7 +39,7 @@
             <!-- Menu ⋮ de Chrome -->
             <div v-else-if="step.art === 'dots'" class="w-[86%]">
               <div class="flex items-center gap-2 rounded-lg bg-surface-100 px-2 py-2">
-                <span class="flex-1 h-4 rounded-full bg-white text-[8px] text-surface-400 px-2 leading-4 truncate">{{ siteHost }}</span>
+                <span class="flex-1 h-4 rounded-chip bg-white text-[8px] text-surface-400 px-2 leading-4 truncate">{{ siteHost }}</span>
                 <span class="w-6 h-6 rounded-full ring-2 ring-brand-500 bg-brand-50 flex items-center justify-center text-surface-700 font-bold leading-none">⋮</span>
               </div>
             </div>
@@ -59,7 +59,7 @@
             </div>
           </div>
           <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-brand-700">{{ $t('Étape :n', { n: i + 1 }) }}</p>
+            <p class="text-sm font-semibold text-brand-700">{{ $t('Étape :n', { n: i + 1 }) }}</p>
             <p class="mt-1 text-sm text-surface-800 leading-relaxed" v-html="step.text"></p>
           </div>
         </li>

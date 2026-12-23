@@ -26,11 +26,11 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>{{ $t('Histoires') }}
           </Link>
           <div v-if="canEdit" class="flex items-center gap-2">
-            <span v-if="!story.published" class="px-2.5 py-1 rounded-full bg-surface-100 text-surface-700 text-xs font-semibold">{{ $t('Brouillon') }}</span>
+            <span v-if="!story.published" class="px-2.5 py-1 rounded-chip bg-surface-100 text-surface-700 text-xs font-semibold">{{ $t('Brouillon') }}</span>
             <Link :href="`/stories/${story.id}/history`" class="w-10 h-10 inline-flex items-center justify-center rounded-full" :class="cover ? 'bg-black/45 text-snow hover:bg-black/60' : 'text-surface-600 hover:bg-surface-100'" :aria-label="$t('Historique des versions')" :title="$t('Historique des versions')">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 108.5-8.5A9 9 0 005 6.5M3.5 3v4h4M12 7.5V12l3 2" /></svg>
             </Link>
-            <Link :href="`/stories/${story.id}/edit`" class="h-10 px-4 inline-flex items-center rounded-full font-semibold" :class="cover ? 'bg-snow/95 text-ink hover:bg-snow' : 'border border-surface-300 text-surface-800 hover:bg-surface-100'">{{ $t('Modifier') }}</Link>
+            <Link :href="`/stories/${story.id}/edit`" class="h-10 px-4 inline-flex items-center rounded-chip font-semibold" :class="cover ? 'bg-snow/95 text-ink hover:bg-snow' : 'border border-surface-300 text-surface-800 hover:bg-surface-100'">{{ $t('Modifier') }}</Link>
           </div>
         </div>
 
@@ -70,14 +70,14 @@
           {{ $t('Cette histoire évoque des faits douloureux. Elle est racontée avec les documents de l’époque.') }}
         </p>
 
-        <button v-if="resumeAt" type="button" class="self-start min-h-11 rounded-full bg-action text-white px-5 text-sm font-semibold max-w-full truncate" @click="goTo(resumeAt)">
+        <button v-if="resumeAt" type="button" class="self-start min-h-11 rounded-chip bg-action text-white px-5 text-sm font-semibold max-w-full truncate" @click="goTo(resumeAt)">
           {{ $t('Reprendre : :chapter', { chapter: tr.text(story.chapters[resumeAt].title) }) }}
         </button>
       </div>
 
       <!-- Chapitres -->
       <section v-for="(c, n) in story.chapters" :id="`ch-${c.id}`" :key="c.id" data-chapter class="flex flex-col gap-5 scroll-mt-28" :class="n ? 'mt-12 pt-10 border-t border-surface-200' : 'pt-10'">
-        <span v-if="c.when_label" class="text-xs font-semibold uppercase tracking-widest text-brand-600">{{ tr.text(c.when_label) }}</span>
+        <span v-if="c.when_label" class="text-sm font-semibold text-brand-600">{{ tr.text(c.when_label) }}</span>
         <h2 class="font-display text-2xl sm:text-3xl font-bold text-surface-900 text-balance">{{ tr.text(c.title) }}</h2>
         <template v-for="(b, i) in c.blocks" :key="i">
           <p v-if="b.type === 'text'" class="ml-read text-surface-800 whitespace-pre-line" :class="{ 'ml-dropcap': n === 0 && i === firstText }">{{ tr.text(b.text) }}</p>
@@ -115,7 +115,7 @@
           <div v-for="q in story.questions" :key="q.id" class="py-3 border-t border-sky-100 dark:border-sky-900 first-of-type:border-0 flex flex-col gap-2">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <span class="flex-1 min-w-[14rem] text-[15px] text-surface-800">{{ tr.text(q.text) }}</span>
-              <button v-if="story.published && answering !== q.id" type="button" class="shrink-0 rounded-full border border-sky-700 dark:border-sky-300 text-sky-800 dark:text-sky-300 bg-white px-3 py-1 text-[13px] font-semibold" @click="openAnswer(q.id)">
+              <button v-if="story.published && answering !== q.id" type="button" class="shrink-0 rounded-chip border border-sky-700 dark:border-sky-300 text-sky-800 dark:text-sky-300 bg-white px-3 py-1 text-[13px] font-semibold" @click="openAnswer(q.id)">
                 {{ $t('Je sais quelque chose') }}
               </button>
             </div>

@@ -51,7 +51,7 @@
           </div>
 
           <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-brand-700">{{ $t('Étape :n', { n: i + 1 }) }}</p>
+            <p class="text-sm font-semibold text-brand-700">{{ $t('Étape :n', { n: i + 1 }) }}</p>
             <p class="mt-1 text-sm text-surface-800 leading-relaxed" v-html="step.text"></p>
           </div>
         </li>

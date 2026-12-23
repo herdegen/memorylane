@@ -62,10 +62,11 @@
   --radius-xl: 7px;
   --radius-2xl: 9px;
   --radius-3xl: 12px;
+  --radius-chip: 3px;
   --radius-card: 5px;
   --radius-modal: 9px;
 
-  --shadow-warm-sm: 0 1px 2px rgba(22, 27, 24, 0.06);
+  --shadow-warm-sm: 0 0 #0000;
   --shadow-warm-md: 0 4px 12px rgba(22, 27, 24, 0.08);
   --shadow-warm-lg: 0 12px 32px rgba(22, 27, 24, 0.14);
 }
@@ -165,7 +166,7 @@
   color-scheme: dark;
 
   /* Ombres chaudes → plus profondes sur fond sombre */
-  --shadow-warm-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-warm-sm: 0 0 #0000;
   --shadow-warm-md: 0 4px 12px rgba(0, 0, 0, 0.45);
   --shadow-warm-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
@@ -208,13 +209,13 @@
    ============================================================================= */
 @utility btn {
   @apply inline-flex items-center justify-center gap-2 px-4 py-2 border border-transparent
-         text-sm font-semibold rounded-lg transition ease-in-out duration-150
-         focus:outline-hidden focus:ring-2 focus:ring-offset-2
+         text-sm font-semibold rounded-chip transition ease-in-out duration-150
+         focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-offset-page
          disabled:opacity-50 disabled:cursor-not-allowed;
 }
 
 @utility form-input {
-  @apply w-full px-4 py-2.5 border border-surface-300 rounded-lg bg-white
+  @apply w-full px-4 py-2.5 border border-surface-400 rounded-chip bg-white
          text-surface-900 placeholder-surface-400
          focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 focus:outline-hidden
          transition sm:text-sm;
@@ -225,7 +226,7 @@
 }
 
 @utility badge {
-  @apply inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-full;
+  @apply inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-chip;
 }
 
 /* =============================================================================
@@ -361,7 +362,7 @@
   }
 
   .btn-secondary {
-    @apply btn text-surface-700 bg-white border-surface-300
+    @apply btn text-surface-900 bg-transparent border-surface-400
            hover:bg-surface-100 hover:text-surface-900 focus:ring-brand-500;
   }
 
@@ -635,6 +636,18 @@
 .print--sm .print-year { display: none; }
 .print--sm.print--mount .print-sheet, .print--sm.print--border .print-sheet { padding: 4%; }
 .print--sm.print--deckle .print-sheet { padding: 5%; }
+.print--sm.print--corners::after { inset: -4px; background-size: 16px 16px; }
+/* Une rubrique posée sur la page : un filet, jamais une boîte. */
+@layer components {
+  .leaf { @apply border-t border-surface-300 pt-5; }
+  /* Choix d'un filtre : du texte souligné au crayon, pas une pastille. */
+  .tab { @apply h-10 px-0.5 text-[15px] font-medium whitespace-nowrap border-b-2 border-transparent text-surface-500 hover:text-surface-900 transition; }
+  .tab--on { @apply border-brand-500 text-surface-900 font-semibold; }
+}
+/* Cartes : dessinées sur la même page que le reste (craie sur papier noir). */
+.leaflet-container { background: var(--color-page); }
+.leaflet-tile-pane { filter: grayscale(0.9) sepia(0.1) contrast(0.92); mix-blend-mode: multiply; }
+[data-theme='dark'] .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(0.92) contrast(0.86); mix-blend-mode: lighten; }
 /* Quatre coins collés */
 .print--corners::after {
   content: ''; position: absolute; inset: -5px; z-index: 2; pointer-events: none;

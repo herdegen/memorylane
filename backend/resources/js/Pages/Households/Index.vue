@@ -13,7 +13,7 @@
         <!-- Créer un cercle : sa famille ou un groupe d'amis (on en devient responsable) -->
         <form
           v-if="canManage"
-          class="mb-8 bg-white rounded-2xl border border-surface-200 shadow-warm-sm p-5 flex flex-col gap-4"
+          class="leaf mb-8 py-5 flex flex-col gap-4"
           @submit.prevent="createHousehold"
         >
           <div class="text-sm font-semibold text-surface-900">{{ $t('Nouveau cercle') }}</div>
@@ -74,7 +74,7 @@
             <div class="flex items-start justify-between gap-2">
               <h2 class="text-lg font-semibold text-surface-900">{{ h.name }}</h2>
               <span
-                class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold"
+                class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-chip text-xs font-semibold"
                 :class="h.kind === 'friends' ? 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'"
               >
                 <CircleKindIcon :kind="h.kind" class="w-3.5 h-3.5" />
@@ -89,7 +89,7 @@
           </Link>
         </div>
 
-        <div v-else class="text-center py-16 bg-white rounded-2xl border border-surface-200">
+        <div v-else class="leaf text-center py-16">
           <h3 class="text-lg font-medium text-surface-900">{{ $t('Aucun cercle') }}</h3>
           <p class="mt-2 text-surface-500">
             {{ $t("Créez votre groupe d'amis pour partager vos souvenirs ensemble.") }}

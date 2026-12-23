@@ -11,7 +11,7 @@
           <span
             v-for="p in selected"
             :key="p.id"
-            class="inline-flex items-center gap-1.5 h-8 pl-3 pr-1.5 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300 text-sm font-semibold"
+            class="inline-flex items-center gap-1.5 h-8 pl-3 pr-1.5 rounded-chip bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300 text-sm font-semibold"
           >
             {{ p.name }}
             <button

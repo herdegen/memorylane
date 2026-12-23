@@ -16,7 +16,7 @@
 
       <template v-else>
         <!-- Ce que vous laissez -->
-        <section class="bg-white rounded-2xl border border-surface-200 p-5 mb-5">
+        <section class="leaf py-5 mb-5">
           <h2 class="text-base font-semibold text-surface-900 mb-3">{{ $t('Ce que vous avez apporté') }}</h2>
           <ul class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
             <li v-for="item in counts" :key="item.label" class="rounded-xl bg-surface-50 px-3 py-2">
@@ -30,7 +30,7 @@
         </section>
 
         <!-- Avant de partir : récupérer ses originaux -->
-        <section v-if="summary.photos" class="bg-white rounded-2xl border border-surface-200 p-5 mb-5 space-y-3">
+        <section v-if="summary.photos" class="leaf py-5 mb-5 space-y-3">
           <h2 class="text-base font-semibold text-surface-900">{{ $t('Avant de partir : gardez vos photos') }}</h2>
           <p class="text-sm text-surface-600">{{ $t('Tous vos originaux, rangés par année, en archives ZIP envoyées par mail (liens valables 7 jours).') }}</p>
           <ExportMediaButton />
@@ -42,7 +42,7 @@
 
         <form v-else class="space-y-5" @submit.prevent="submit">
           <!-- Photos -->
-          <fieldset class="bg-white rounded-2xl border border-surface-200 p-5 space-y-2">
+          <fieldset class="leaf py-5 space-y-2">
             <legend class="text-base font-semibold text-surface-900 mb-2">{{ $t('Vos photos et albums') }}</legend>
             <label v-for="opt in photoOptions" :key="opt.value" class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer" :class="form.photos === opt.value ? 'border-brand-400 bg-brand-50 dark:bg-brand-500/10' : 'border-surface-200'">
               <input v-model="form.photos" type="radio" :value="opt.value" class="mt-1" />
@@ -51,14 +51,14 @@
           </fieldset>
 
           <!-- Souvenirs racontés -->
-          <fieldset v-if="summary.voice_notes" class="bg-white rounded-2xl border border-surface-200 p-5 space-y-2">
+          <fieldset v-if="summary.voice_notes" class="leaf py-5 space-y-2">
             <legend class="text-base font-semibold text-surface-900 mb-2">{{ $tc('Votre souvenir raconté (votre voix)|Vos :count souvenirs racontés (votre voix)', summary.voice_notes) }}</legend>
             <label class="flex items-center gap-3 text-sm"><input v-model="form.voice_notes" type="radio" value="keep" /> {{ $t('Les laisser à la famille') }}</label>
             <label class="flex items-center gap-3 text-sm"><input v-model="form.voice_notes" type="radio" value="remove" /> {{ $t('Les retirer') }}</label>
           </fieldset>
 
           <!-- Identifications -->
-          <fieldset v-if="summary.tagged_photos" class="bg-white rounded-2xl border border-surface-200 p-5">
+          <fieldset v-if="summary.tagged_photos" class="leaf py-5">
             <legend class="text-base font-semibold text-surface-900 mb-2">{{ $t('Votre nom sur les photos des autres') }}</legend>
             <label class="flex items-start gap-3 text-sm">
               <input v-model="form.untag_me" type="checkbox" class="mt-1" />
@@ -67,7 +67,7 @@
           </fieldset>
 
           <!-- Groupes créés : qui les reprend -->
-          <fieldset v-if="summary.created_circles.length" class="bg-white rounded-2xl border border-surface-200 p-5 space-y-3">
+          <fieldset v-if="summary.created_circles.length" class="leaf py-5 space-y-3">
             <legend class="text-base font-semibold text-surface-900 mb-1">{{ $t('Les groupes que vous avez créés') }}</legend>
             <div v-for="c in summary.created_circles" :key="c.id">
               <label class="block text-sm font-medium text-surface-800 mb-1">{{ $t('« :name »', { name: c.name }) }}</label>

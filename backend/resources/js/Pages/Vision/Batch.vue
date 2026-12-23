@@ -3,7 +3,7 @@
   <AppLayout>
     <div class="py-6 sm:py-12">
       <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="bg-white rounded-lg shadow-xs p-6">
+        <div class="leaf py-5">
           <h1 class="text-xl font-semibold text-surface-900 mb-2">{{ $t('Détection des visages en lot') }}</h1>
           <p class="text-sm text-surface-500 mb-6">
             <template v-if="serverMode">

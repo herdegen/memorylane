@@ -62,7 +62,8 @@ const SIZES = {
 };
 
 const SHAPES = {
-  circle: 'rounded-full',
+  // Une photo d'identité, pas une pastille.
+  circle: 'rounded-[3px]',
   rounded: 'rounded-xl',
   none: '',
 };

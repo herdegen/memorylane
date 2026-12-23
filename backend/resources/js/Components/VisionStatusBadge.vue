@@ -1,5 +1,5 @@
 <template>
-  <div v-if="currentStatus" class="bg-white rounded-lg shadow-xs p-4">
+  <div v-if="currentStatus" class="leaf py-5">
     <!-- Processing -->
     <div v-if="currentStatus === 'pending' || currentStatus === 'processing'" class="flex items-center gap-3">
       <svg class="animate-spin h-5 w-5 text-brand-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">

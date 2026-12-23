@@ -3,7 +3,7 @@
        Arbre, Réseau et Carte vivent dans « Proches » (segmenté) ; en mode
        amis l'onglet s'appelle « Amis ». -->
   <nav
-    class="sm:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t border-surface-200
+    class="sm:hidden fixed inset-x-0 bottom-0 z-40 paper bg-page border-t border-surface-300
            grid grid-cols-5 pb-[env(safe-area-inset-bottom)]"
     :aria-label="$t('Navigation principale')"
     data-tour="tabbar"
@@ -22,7 +22,7 @@
       <span>{{ $t('Histoires') }}</span>
     </Link>
     <button type="button" class="flex items-center justify-center" :aria-label="$t('Ajouter des photos')" data-tour="add" @click="$emit('add')">
-      <span class="w-14 h-14 -mt-6 rounded-full bg-action text-white flex items-center justify-center shadow-[0_10px_24px_-8px_rgba(0,0,0,.7)] dark:shadow-none">
+      <span class="w-14 h-14 -mt-5 rounded-[4px] -rotate-2 bg-action text-white flex items-center justify-center">
         <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
       </span>
     </button>

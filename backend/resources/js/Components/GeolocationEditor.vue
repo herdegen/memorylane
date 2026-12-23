@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white rounded-xl border border-surface-200 shadow-xs p-4 sm:p-6">
+  <div class="leaf py-5">
     <h2 class="text-lg font-semibold text-surface-900">{{ $t('Lieu') }}</h2>
     <p class="mt-1 text-[15px]" :class="point ? 'text-surface-800' : 'text-surface-600'">{{ label }}</p>
     <div v-if="point || canEdit" class="mt-3 flex flex-wrap gap-2">

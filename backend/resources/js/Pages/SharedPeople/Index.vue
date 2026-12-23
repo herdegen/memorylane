@@ -11,7 +11,7 @@
           <span
             v-for="f in families"
             :key="f.name"
-            class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200"
+            class="inline-flex items-center gap-1.5 h-8 px-3 rounded-chip text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200"
           >
             <CircleKindIcon kind="family" class="w-3.5 h-3.5" />
             {{ $tc(':count fiche avec :family|:count fiches avec :family', f.count, { family: f.name }) }}
@@ -21,7 +21,7 @@
         <section v-if="toDecide.length" class="mt-8">
           <h2 class="text-lg font-semibold text-surface-900 mb-3">
             {{ $t('À examiner') }}
-            <span class="ml-1 inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-action text-white text-xs font-bold align-middle">{{ toDecide.length }}</span>
+            <span class="ml-1 inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-chip bg-action text-white text-xs font-bold align-middle">{{ toDecide.length }}</span>
           </h2>
           <div class="space-y-3">
             <SharedProposalCard v-for="p in toDecide" :key="p.id" :proposal="p" @changed="reload" />
@@ -40,8 +40,8 @@
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-x-2">
                     <Link :href="`/people/${c.person.id}`" class="font-semibold text-surface-900 hover:underline">{{ c.person.name }}</Link>
-                    <span v-if="c.is_new" class="rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">{{ $t('Nouveau') }}</span>
-                    <span v-if="c.reverted" class="rounded-full bg-surface-100 px-2 py-0.5 text-[11px] font-semibold text-surface-600">{{ $t('Contesté') }}</span>
+                    <span v-if="c.is_new" class="rounded-chip bg-brand-100 px-2 py-0.5 text-sm font-bold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">{{ $t('Nouveau') }}</span>
+                    <span v-if="c.reverted" class="rounded-chip bg-surface-100 px-2 py-0.5 text-[11px] font-semibold text-surface-600">{{ $t('Contesté') }}</span>
                   </div>
                   <p class="text-xs text-surface-500">
                     {{ c.family ? $t(':name (:family)', { name: c.by || $t('Quelqu’un'), family: c.family }) : (c.by || $t('Quelqu’un')) }} · {{ formatDate(c.at) }}

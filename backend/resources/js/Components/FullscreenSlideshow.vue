@@ -113,10 +113,10 @@
           v-if="currentItem && currentItem.type !== 'card'"
           class="absolute inset-x-0 bottom-0 px-5 pt-20 pb-[calc(2rem+env(safe-area-inset-bottom))] bg-linear-to-t from-black/80 to-transparent flex flex-col gap-2.5 pointer-events-none text-snow"
         >
-          <span v-if="currentItem.chapter" class="self-start px-2.5 py-1 rounded-full bg-snow/20 text-xs font-bold tracking-[.06em] uppercase">{{ currentItem.chapter }}</span>
+          <span v-if="currentItem.chapter" class="self-start px-2.5 py-1 rounded-chip bg-snow/20 text-xs font-bold tracking-[.06em] uppercase">{{ currentItem.chapter }}</span>
           <div v-if="storyCaption" class="font-display text-[26px] leading-[1.15] [text-shadow:0_2px_10px_rgba(0,0,0,.5)] line-clamp-3">{{ storyCaption }}</div>
           <div v-if="currentItem.people?.length" class="flex flex-wrap gap-2">
-            <span v-for="name in currentItem.people.slice(0, 4)" :key="name" class="inline-flex items-center gap-1.5 h-7 pl-1 pr-2.5 rounded-full bg-snow/20 text-[13px] font-semibold">
+            <span v-for="name in currentItem.people.slice(0, 4)" :key="name" class="inline-flex items-center gap-1.5 h-7 pl-1 pr-2.5 rounded-chip bg-snow/20 text-[13px] font-semibold">
               <span class="w-[22px] h-[22px] rounded-full bg-action text-[10px] font-bold flex items-center justify-center">{{ initials(name) }}</span>{{ name.split(/\s+/)[0] }}
             </span>
           </div>
@@ -132,7 +132,7 @@
         v-if="bigCaptions && !isMobile && currentItem && currentItem.type !== 'card' && (currentItem.chapter || storyCaption)"
         class="absolute inset-x-0 bottom-0 h-1/2 flex flex-col items-start justify-end pl-10 pb-24 bg-linear-to-t from-black/70 to-transparent pointer-events-none text-snow"
       >
-        <span v-if="currentItem.chapter" class="inline-block px-3.5 py-1 rounded-full bg-snow/20 backdrop-blur-sm text-base font-bold tracking-wide">{{ currentItem.chapter }}</span>
+        <span v-if="currentItem.chapter" class="inline-block px-3.5 py-1 rounded-chip bg-snow/20 backdrop-blur-sm text-base font-bold tracking-wide">{{ currentItem.chapter }}</span>
         <div v-if="storyCaption" class="mt-2 font-display text-6xl leading-none [text-shadow:0_2px_14px_rgba(0,0,0,.6)]">{{ storyCaption }}</div>
       </div>
 

@@ -78,7 +78,7 @@
             @details="scrollToDetails"
           />
           <h2 id="doc-details" class="mt-8 mb-4 font-display text-2xl font-semibold text-surface-900 scroll-mt-20">{{ $t('À propos de ce document') }}</h2>
-          <div v-if="stories.length" class="mb-6 rounded-xl border border-surface-200 bg-white p-4">
+          <div v-if="stories.length" class="leaf mb-6 py-5">
             <p class="text-sm font-semibold text-surface-900 mb-2">{{ $t('Cité dans les histoires') }}</p>
             <ul class="space-y-1">
               <li v-for="s in stories" :key="s.id">
@@ -113,7 +113,7 @@
 
           <!-- Media preview (left side - 2 columns) -->
           <div v-if="!reader" class="order-1 lg:order-none lg:col-span-2 min-w-0">
-            <div class="bg-white rounded-lg shadow-xs overflow-hidden">
+            <div class="leaf">
               <!-- Image with face detection overlay -->
               <div v-if="media.type === 'photo'" class="relative bg-black" data-tour="faces">
                 <!-- Photo retouchée : on bascule vers le scan d'origine et retour. -->
@@ -228,7 +228,7 @@
             </div>
 
             <!-- Détection de visages sur l'image extraite (vidéos) -->
-            <div v-if="media.type === 'video'" class="mt-4 bg-white rounded-lg shadow-xs overflow-hidden">
+            <div v-if="media.type === 'video'" class="leaf mt-4">
               <div class="px-4 py-3 border-b border-surface-100 flex items-center justify-between">
                 <h2 class="text-sm font-semibold text-surface-900">{{ $t("Visages sur l'image du clip") }}</h2>
                 <div v-if="canEditFaces" class="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
@@ -295,13 +295,13 @@
                 {{ $tc('Vidéo découpée en :count clip : c’est lui qu’on retrouve dans les albums et sur les fiches.|Vidéo découpée en :count clips : ce sont eux qu’on retrouve dans les albums et sur les fiches.', media.clips.length) }}
               </p>
               <div v-if="clipPeople.length" class="mt-2.5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-surface-400 mb-1.5">{{ $t('Dans les clips') }}</p>
+                <p class="text-sm font-semibold text-surface-400 mb-1.5">{{ $t('Dans les clips') }}</p>
                 <div class="flex flex-wrap gap-1.5">
                   <Link
                     v-for="p in clipPeople"
                     :key="p.id"
                     :href="`/people/${p.id}`"
-                    class="inline-flex items-center gap-1.5 rounded-full bg-white border border-surface-200 py-0.5 pl-0.5 pr-2.5 text-sm text-surface-800 hover:border-brand-400"
+                    class="inline-flex items-center gap-1.5 rounded-chip bg-white border border-surface-200 py-0.5 pl-0.5 pr-2.5 text-sm text-surface-800 hover:border-brand-400"
                   >
                     <PersonAvatar :person="p" :size="6" />
                     {{ p.name }}
@@ -322,7 +322,7 @@
             </div>
 
             <!-- Clips déjà découpés à partir de cette vidéo -->
-            <div v-if="media.clips && media.clips.length" class="mt-4 bg-white rounded-lg shadow-xs p-6">
+            <div v-if="media.clips && media.clips.length" class="leaf mt-4 py-5">
               <h2 class="text-lg font-semibold text-surface-900 mb-4">{{ $t('Clips (:count)', { count: media.clips.length }) }}</h2>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <Link
@@ -364,24 +364,24 @@
             <MediaInfoEditor ref="info" data-tour="info" class="order-6 ml-more" :media="media" :can-edit="canEditFaces" :edit-on-open="editOnOpen" @updated="handleMediaUpdated" />
 
             <!-- Albums où se trouve ce média -->
-            <div class="order-6 bg-white rounded-xl border border-surface-200 shadow-xs p-4 ml-more">
+            <div class="leaf order-6 py-5 ml-more">
               <p class="text-sm font-semibold text-surface-900 mb-2">{{ $t('Dans les albums') }}</p>
               <ul v-if="albums.length" class="flex flex-wrap gap-2">
                 <li v-for="a in albums" :key="a.id">
-                  <Link :href="`/albums/${a.id}`" class="inline-flex items-center gap-1 rounded-full bg-surface-100 px-3 py-1 text-sm font-medium text-surface-800 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-500/15 dark:hover:text-brand-300">📁 {{ a.name }}</Link>
+                  <Link :href="`/albums/${a.id}`" class="inline-flex items-center gap-1 rounded-chip bg-surface-100 px-3 py-1 text-sm font-medium text-surface-800 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-500/15 dark:hover:text-brand-300">📁 {{ a.name }}</Link>
                 </li>
               </ul>
               <p v-else class="text-sm text-surface-500">{{ $t('Dans aucun album.') }}</p>
             </div>
 
             <!-- Partagé avec une branche de l'arbre (propriétaire) -->
-            <div v-if="branchList.length" class="order-6 bg-white rounded-xl border border-surface-200 shadow-xs p-4 ml-more">
+            <div v-if="branchList.length" class="leaf order-6 py-5 ml-more">
               <p class="text-sm font-semibold text-surface-900 mb-2">{{ $t('Partagé avec') }}</p>
               <div class="flex flex-wrap gap-2">
                 <span
                   v-for="b in branchList"
                   :key="b.id"
-                  class="inline-flex items-center gap-1.5 h-8 pl-3 pr-1 rounded-full text-sm font-semibold border border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200"
+                  class="inline-flex items-center gap-1.5 h-8 pl-3 pr-1 rounded-chip text-sm font-semibold border border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200"
                 >
                   {{ $t('Branche de :name', { name: b.person.name }) }}<span v-if="b.include_spouses" class="font-normal">{{ $t(' + conjoints') }}</span>
                   <button type="button" class="w-6 h-6 rounded-full hover:bg-black/10" :aria-label="$t('Ne plus partager avec la branche de :name', { name: b.person.name })" @click="removeBranch(b)">×</button>
@@ -399,7 +399,7 @@
             />
 
             <!-- Tags -->
-            <div class="order-4 bg-white rounded-lg shadow-xs p-4 sm:p-6 ml-more">
+            <div class="leaf order-4 py-5 ml-more">
               <h2 class="text-lg font-semibold text-surface-900 mb-4">{{ $t('Tags') }}</h2>
               <TagInput :media-id="media.id" :initial-tags="media.tags || []" />
             </div>
@@ -407,7 +407,7 @@
             <!-- Détection de visages (100% navigateur, face-api.js) -->
             <div
               v-if="supportsFaces && canEditFaces && (detecting || detectError || notScanned)"
-              class="order-7 bg-white rounded-lg shadow-xs p-4 ml-more"
+              class="leaf order-7 py-5 ml-more"
             >
               <div v-if="detecting" class="flex items-center gap-3">
                 <svg class="animate-spin h-5 w-5 text-brand-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -510,7 +510,7 @@
                  « En faire un moment » (pour qui, puis formulaire pré-rempli). -->
             <div
               v-if="(media.type === 'photo' || media.type === 'document') && (moments.length || canMakeMoment || canAddToMoment)"
-              class="order-2 bg-white rounded-xl border border-surface-200 shadow-xs p-4 sm:p-6"
+              class="leaf order-2 py-5"
             >
               <div class="flex items-center justify-between gap-3" :class="moments.length ? 'mb-3' : ''">
                 <h2 class="text-lg font-semibold text-surface-900">{{ $t('Moments') }}</h2>
@@ -574,7 +574,7 @@
             <MediaHistory v-if="history.length" class="order-8 ml-more" :changes="history" />
 
             <!-- Actions -->
-            <div class="order-9 bg-white rounded-lg shadow-xs p-4 sm:p-6 ml-more">
+            <div class="leaf order-9 py-5 ml-more">
               <h2 class="text-lg font-semibold text-surface-900 mb-4">{{ $t('Actions') }}</h2>
               <div class="space-y-2">
                 <a

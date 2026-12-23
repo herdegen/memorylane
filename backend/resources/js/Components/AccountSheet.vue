@@ -15,7 +15,7 @@
     <div class="flex flex-col gap-4">
       <!-- Cercles -->
       <section v-if="circles.length || canCreate">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-surface-500 mb-2">{{ $t('Mes cercles') }}</h3>
+        <h3 class="text-sm font-bold text-surface-500 mb-2">{{ $t('Mes cercles') }}</h3>
         <div class="flex flex-col gap-1.5">
           <button
             v-for="c in circles"
@@ -48,7 +48,7 @@
 
       <!-- Compte -->
       <section>
-        <h3 class="text-xs font-bold uppercase tracking-wider text-surface-500 mb-2">{{ $t('Mon compte') }}</h3>
+        <h3 class="text-sm font-bold text-surface-500 mb-2">{{ $t('Mon compte') }}</h3>
         <div class="bg-white border border-surface-200 rounded-2xl overflow-hidden divide-y divide-surface-100">
           <Link v-if="user?.person_id" :href="`/people/${user.person_id}`" :class="ROW" @click="$emit('close')">
             <svg class="w-5 h-5 text-surface-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0116 0" /></svg>{{ $t('Ma fiche') }}<span class="ml-auto text-surface-400">›</span>
@@ -64,7 +64,7 @@
           </button>
           <Link v-if="sharedVisible" href="/shared-people" :class="ROW" @click="$emit('close')">
             <CircleKindIcon kind="family" class="w-5 h-5 text-surface-500" />{{ $t('Fiches communes') }}
-            <span v-if="sharedBadge" class="ml-auto inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-action text-white text-xs font-bold">{{ sharedBadge }}</span>
+            <span v-if="sharedBadge" class="ml-auto inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-chip bg-action text-white text-xs font-bold">{{ sharedBadge }}</span>
             <span v-else class="ml-auto text-surface-400">›</span>
           </Link>
           <Link href="/tags" :class="ROW" @click="$emit('close')">

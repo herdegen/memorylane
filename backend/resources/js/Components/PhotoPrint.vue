@@ -1,7 +1,7 @@
 <template>
   <!-- Une photo dans le tirage de son époque (cf. utils/printEra). Sans `src`,
        le contenu vient du slot (couverture qui défile…). -->
-  <span class="print" :class="[`print--${era}`, { 'print--sm': small, 'print--corners': corners && era !== 'plain' && era !== 'round' }]">
+  <span class="print" :class="[`print--${era}`, { 'print--sm': small, 'print--corners': corners }]">
     <span class="print-sheet">
       <span class="print-image" :class="imageClass">
         <slot>

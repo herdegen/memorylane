@@ -3,15 +3,15 @@
        amis) — Personnes · Arbre (Réseau) · Carte. Les pages Arbre, Réseau et
        Carte sont pleine hauteur : voir `.app-viewport` dans app.css. -->
   <div class="xl:hidden h-13 px-4 py-2 bg-page">
-    <div class="grid h-9 p-0.5 rounded-full bg-surface-200/80 sm:max-w-md sm:mx-auto" role="tablist" :class="segments.length > 2 ? 'grid-cols-3' : 'grid-cols-2'">
+    <div class="grid h-10 border-b border-surface-300 sm:max-w-md sm:mx-auto" role="tablist" :class="segments.length > 2 ? 'grid-cols-3' : 'grid-cols-2'">
       <Link
         v-for="s in segments"
         :key="s.href"
         :href="s.href"
         role="tab"
         :aria-selected="s.active"
-        class="flex items-center justify-center rounded-full text-[13px] font-bold transition"
-        :class="s.active ? 'bg-white text-surface-900 shadow-warm-sm' : 'text-surface-600'"
+        class="flex items-center justify-center -mb-px border-b-2 text-[15px] font-semibold transition"
+        :class="s.active ? 'border-brand-500 text-surface-900' : 'border-transparent text-surface-500'"
       >
         {{ s.label }}
       </Link>

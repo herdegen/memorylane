@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white rounded-lg shadow-xs p-6 space-y-4">
+  <div class="leaf py-5 space-y-4">
     <div class="flex items-center justify-between gap-3">
       <h2 class="text-lg font-semibold text-surface-900">{{ $t('Souvenirs racontés') }}</h2>
       <span v-if="notes.length" class="text-sm text-surface-500">{{ notes.length }}</span>

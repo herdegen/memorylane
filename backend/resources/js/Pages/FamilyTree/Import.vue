@@ -13,7 +13,7 @@
         <h1 class="text-display text-4xl text-surface-900 mb-6">{{ $t('Importer un fichier GEDCOM') }}</h1>
 
         <!-- Step 1: Upload -->
-        <div v-if="step === 'upload'" class="bg-white rounded-lg shadow-md p-6">
+        <div v-if="step === 'upload'" class="leaf py-5">
           <p class="text-surface-600 mb-4">
             {{ $t('Sélectionnez un fichier GEDCOM (.ged) exporté depuis Geneanet ou un autre logiciel de généalogie.') }}
           </p>
@@ -71,7 +71,7 @@
         </div>
 
         <!-- Step 2: Match review -->
-        <div v-if="step === 'matching'" class="bg-white rounded-lg shadow-md p-6">
+        <div v-if="step === 'matching'" class="leaf py-5">
           <div class="flex justify-between items-center mb-6">
             <div>
               <h2 class="text-lg font-semibold">{{ $t('Vérification des correspondances') }}</h2>
@@ -175,7 +175,7 @@
         </div>
 
         <!-- Step 3: Results -->
-        <div v-if="step === 'results'" class="bg-white rounded-lg shadow-md p-6 text-center">
+        <div v-if="step === 'results'" class="leaf py-5 text-center">
           <svg class="mx-auto h-16 w-16 text-green-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
           </svg>

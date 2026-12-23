@@ -16,22 +16,25 @@
       <section v-if="themes.length" class="mt-8 sm:mt-10">
         <h2 class="font-display text-xl sm:text-2xl font-semibold text-surface-900">{{ $t('À travers le temps') }}</h2>
         <p class="mt-1 mb-4 text-sm text-surface-600">{{ $t('Ce que la famille refait, d’année en année. Chaque nouvelle photo y prend place toute seule.') }}</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8 px-1.5">
           <button
             v-for="r in themes"
             :key="r.key"
             type="button"
-            class="group relative aspect-[16/9] rounded-2xl overflow-hidden bg-ink text-left shadow-warm-sm hover:shadow-warm-md transition"
+            class="group text-left"
             @click="player?.play(r)"
           >
-            <img v-if="r.avatar_url" :src="r.avatar_url" alt="" class="absolute inset-0 w-full h-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105" loading="lazy" />
-            <span class="absolute inset-0 bg-linear-to-t from-black/80 via-black/25 to-transparent"></span>
-            <span v-if="fresh(r)" class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-amber-400 text-ink text-xs font-bold">{{ $tc(':count nouvelle photo|:count nouvelles photos', r.new) }}</span>
-            <span class="absolute left-4 right-14 bottom-3.5 text-snow">
-              <span class="block font-display text-xl sm:text-2xl font-bold leading-tight">{{ r.title }}</span>
-              <span class="block text-sm text-snow/85 mt-0.5">{{ r.subtitle }} · {{ $tc(':count photo|:count photos', r.photos) }}</span>
+            <PhotoPrint corners class="transition group-hover:-translate-y-1" image-class="aspect-[3/2] bg-surface-100">
+              <img v-if="r.avatar_url" :src="r.avatar_url" alt="" class="w-full h-full object-cover" loading="lazy" />
+            </PhotoPrint>
+            <span class="mt-3.5 flex items-start gap-3">
+              <span class="min-w-0 flex-1">
+                <span class="block font-display text-xl sm:text-2xl font-semibold leading-tight text-surface-900 group-hover:underline">{{ r.title }}</span>
+                <span class="block text-sm text-surface-500 mt-1">{{ r.subtitle }} · {{ $tc(':count photo|:count photos', r.photos) }}</span>
+                <span v-if="fresh(r)" class="block font-hand text-[23px] leading-none text-brand-700 mt-2">{{ $tc(':count nouvelle photo|:count nouvelles photos', r.new) }}</span>
+              </span>
+              <svg class="w-5 h-5 mt-1 text-surface-700" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
             </span>
-            <span class="absolute bottom-3.5 right-3.5 w-10 h-10 rounded-full bg-snow/95 text-ink grid place-items-center" aria-hidden="true">▶</span>
           </button>
         </div>
       </section>
@@ -40,22 +43,20 @@
       <section v-if="years.length" class="mt-8 sm:mt-10">
         <h2 class="font-display text-xl sm:text-2xl font-semibold text-surface-900">{{ $t('Les années') }}</h2>
         <p class="mt-1 mb-4 text-[13px] text-surface-500">{{ $t('Ce qui est entré dans la mémoire de la famille, année après année.') }}</p>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-8 px-1.5">
           <button
             v-for="r in years"
             :key="r.key"
             type="button"
-            class="group relative aspect-[4/3] rounded-2xl overflow-hidden bg-surface-200 text-left shadow-warm-sm hover:shadow-warm-md transition"
+            class="group text-left"
             @click="player?.play(r)"
           >
-            <img v-if="r.avatar_url" :src="r.avatar_url" alt="" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
-            <span class="absolute inset-0 bg-linear-to-t from-black/75 via-black/20 to-transparent"></span>
-            <span v-if="fresh(r)" class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-amber-400 text-ink text-xs font-bold">{{ $tc(':count nouvelle|:count nouvelles', r.new) }}</span>
-            <span class="absolute left-3 right-3 bottom-3 text-snow">
-              <span class="block font-display text-2xl sm:text-3xl font-bold leading-none">{{ r.year }}</span>
-              <span class="block text-xs text-snow/85 mt-1">{{ r.subtitle }}</span>
-            </span>
-            <span class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-snow/90 text-ink grid place-items-center text-xs" aria-hidden="true">▶</span>
+            <PhotoPrint corners small :date="r.year" class="transition group-hover:-translate-y-1" image-class="aspect-[4/3] bg-surface-100">
+              <img v-if="r.avatar_url" :src="r.avatar_url" alt="" class="w-full h-full object-cover" loading="lazy" />
+            </PhotoPrint>
+            <span class="mt-3 block font-hand text-[32px] leading-none text-surface-900">{{ r.year }}</span>
+            <span class="block text-sm text-surface-500">{{ r.subtitle }}</span>
+            <span v-if="fresh(r)" class="block text-sm font-medium text-brand-700">{{ $tc(':count nouvelle|:count nouvelles', r.new) }}</span>
           </button>
         </div>
       </section>
@@ -69,14 +70,14 @@
             v-for="r in people"
             :key="r.key"
             type="button"
-            class="group flex items-center gap-3 p-2.5 sm:p-3 rounded-2xl bg-white shadow-warm-sm hover:shadow-warm-md text-left transition"
+            class="group flex items-center gap-3 py-2 text-left"
             @click="player?.play(r)"
           >
             <PersonAvatar :person="{ name: r.title, avatar_url: r.avatar_url, avatar_position: r.avatar_position }" :size="12" class="shrink-0" />
             <span class="min-w-0">
               <span class="block text-sm sm:text-[15px] font-semibold text-surface-900 leading-tight line-clamp-2">{{ r.title }}</span>
               <span class="block text-xs text-surface-500 mt-0.5">{{ $tc(':count année|:count années', r.years) }} · {{ r.subtitle }}</span>
-              <span v-if="fresh(r)" class="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-200 text-xs font-semibold">{{ $tc(':count année de plus|:count années de plus', r.new) }}</span>
+              <span v-if="fresh(r)" class="inline-block mt-1 px-2 py-0.5 rounded-chip bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-200 text-xs font-semibold">{{ $tc(':count année de plus|:count années de plus', r.new) }}</span>
             </span>
             <span class="ml-auto shrink-0 w-8 h-8 rounded-full bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 grid place-items-center group-hover:bg-action group-hover:text-white transition" aria-hidden="true">▶</span>
           </button>
@@ -95,6 +96,7 @@
 import { ref, onMounted } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import PhotoPrint from '@/Components/PhotoPrint.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import RecapPlayer from '@/Components/RecapPlayer.vue';
 import RecapStrip from '@/Components/RecapStrip.vue';

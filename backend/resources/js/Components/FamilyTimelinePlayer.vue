@@ -4,7 +4,7 @@
   <div class="pointer-events-none absolute inset-0 z-[1000]">
     <!-- Chargement -->
     <div v-if="state === 'loading'" class="ml-tt-dock absolute inset-x-0 flex justify-center px-3">
-      <div class="inline-flex items-center gap-2 rounded-full border border-surface-200 bg-white/95 px-4 py-2 text-sm font-medium text-surface-700 shadow-warm-md backdrop-blur">
+      <div class="inline-flex items-center gap-2 rounded-chip border border-surface-200 bg-white/95 px-4 py-2 text-sm font-medium text-surface-700 shadow-warm-md backdrop-blur">
         <span class="h-2 w-2 animate-pulse rounded-full bg-brand-500" aria-hidden="true"></span>
         {{ $t('On remonte le temps…') }}
       </div>
@@ -134,7 +134,7 @@
 
             <button
               type="button"
-              class="h-9 min-w-11 shrink-0 rounded-full border border-surface-200 px-2 text-sm font-semibold tabular-nums text-surface-700 transition hover:bg-surface-100"
+              class="h-9 min-w-11 shrink-0 rounded-chip border border-surface-200 px-2 text-sm font-semibold tabular-nums text-surface-700 transition hover:bg-surface-100"
               :aria-label="$t('Vitesse de lecture : :speed', { speed: speedLabel })"
               @click="cycleSpeed"
             >{{ speedLabel }}</button>

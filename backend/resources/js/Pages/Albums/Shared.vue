@@ -23,7 +23,7 @@
     <main class="py-12">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Album Header -->
-        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <div class="leaf py-5 mb-6">
           <h1 class="font-display text-2xl font-semibold text-surface-900">{{ album.name }}</h1>
           <p v-if="album.description" class="mt-2 text-surface-600">{{ album.description }}</p>
           <div class="mt-3 flex items-center gap-4 text-sm text-surface-500">
@@ -105,7 +105,7 @@
         <!-- Empty State -->
         <div
           v-else
-          class="text-center py-16 bg-white rounded-lg shadow-xs"
+          class="leaf text-center py-16"
         >
           <svg
             class="mx-auto h-16 w-16 text-surface-300"

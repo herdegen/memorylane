@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white overflow-hidden shadow-xs rounded-2xl">
+  <div class="leaf">
     <div class="p-6">
       <h2 class="text-lg font-medium text-surface-900 mb-4">{{ $t('Notifications') }}</h2>
       <p class="mt-1 text-sm text-surface-600 mb-6">

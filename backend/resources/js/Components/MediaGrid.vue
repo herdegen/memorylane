@@ -88,7 +88,7 @@
       >
         <!-- En-tête de section, collant juste sous la barre de navigation (h-16) -->
         <div class="sticky top-16 z-10 sm:-mx-6 mb-0.5 sm:mb-4 border-b border-surface-100 bg-page/95 sm:bg-white/95 px-4 sm:px-6 py-2 backdrop-blur-sm">
-          <h2 class="text-sm font-semibold uppercase tracking-wide text-surface-500">
+          <h2 class="text-sm font-semibold text-surface-500">
             {{ grp.label }}
           </h2>
         </div>

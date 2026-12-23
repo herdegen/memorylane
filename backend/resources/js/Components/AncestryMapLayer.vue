@@ -93,7 +93,7 @@
               <span v-if="i" class="text-surface-400" aria-hidden="true">→</span>
               <button
                 type="button"
-                class="rounded-full border px-2 py-0.5"
+                class="rounded-chip border px-2 py-0.5"
                 :class="i === walk.length - 1 ? 'border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300 font-semibold' : 'border-surface-200 text-surface-700 hover:bg-surface-100'"
                 @click="walk = walk.slice(0, i + 1)"
               >{{ i === 0 ? $t('Toi') : (byId.get(id)?.first_name || byId.get(id)?.name) }}</button>
@@ -119,7 +119,7 @@
               :class="opt.person ? 'border-surface-300 hover:border-brand-400 hover:bg-brand-50 dark:hover:bg-brand-500/10' : 'border-dashed border-surface-300'"
               @click="opt.person && (walk = [...walk, opt.person.id])"
             >
-              <span class="block text-[11px] font-semibold uppercase tracking-wide text-surface-500">{{ opt.label }}</span>
+              <span class="block text-sm font-semibold text-surface-500">{{ opt.label }}</span>
               <template v-if="opt.person">
                 <span class="mt-0.5 flex items-center gap-1.5 font-semibold text-surface-900">
                   <span class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ backgroundColor: colorOf(opt.person) }" aria-hidden="true"></span>
@@ -159,7 +159,7 @@
           </div>
 
           <!-- Téléphone : une branche touchée sur la carte, et de quoi en sortir -->
-          <button v-if="!docked && branch" type="button" class="mt-2 inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-brand-500 bg-brand-50 px-3 text-sm font-semibold text-brand-800 dark:bg-brand-500/15 dark:text-brand-300" @click="branch = null">
+          <button v-if="!docked && branch" type="button" class="mt-2 inline-flex h-9 max-w-full items-center gap-2 rounded-chip border border-brand-500 bg-brand-50 px-3 text-sm font-semibold text-brand-800 dark:bg-brand-500/15 dark:text-brand-300" @click="branch = null">
             <span class="truncate">{{ $t('Branche de :name', { name: byId.get(branch)?.name || '' }) }}</span><span aria-hidden="true">✕</span>
           </button>
 
@@ -180,7 +180,7 @@
               <span v-if="i" class="text-surface-400" aria-hidden="true">→</span>
               <button
                 type="button"
-                class="rounded-full border px-2 py-0.5 hover:bg-surface-100"
+                class="rounded-chip border px-2 py-0.5 hover:bg-surface-100"
                 :class="placed(p) ? 'border-surface-200 text-surface-800' : 'border-dashed border-surface-300 text-surface-500'"
                 :title="placed(p) ? p.birth_place : $t('Lieu de naissance inconnu')"
                 @click="focusOn(p)"
@@ -195,7 +195,7 @@
               v-for="s in shownLegend"
               :key="s.key"
               type="button"
-              class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs transition-opacity"
+              class="inline-flex items-center gap-1.5 rounded-chip border px-2 py-0.5 text-xs transition-opacity"
               :class="[surnameFilter && surnameFilter !== s.key ? 'opacity-40' : '', surnameFilter === s.key ? 'border-surface-500' : 'border-surface-200']"
               :title="$t('Ne montrer que la lignée :name', { name: s.label })"
               @click="surnameFilter = surnameFilter === s.key ? null : s.key"

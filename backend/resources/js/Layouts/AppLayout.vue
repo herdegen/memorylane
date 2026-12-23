@@ -3,7 +3,7 @@
     <ImpersonationBanner />
     <!-- Fête d'anniversaire : première visite du jour d'un anniversaire -->
     <BirthdayGreeting />
-    <nav class="bg-white border-b border-surface-200 sticky top-0 z-40">
+    <nav class="paper bg-page border-b border-surface-200 sticky top-0 z-40">
       <!-- Pleine largeur : sur grand écran, le menu ne reste pas serré au
            milieu (cercle tronqué, recherche réduite à quelques lettres). -->
       <div class="px-4 sm:px-6 lg:px-8">
@@ -14,14 +14,14 @@
             <div class="shrink-0 flex items-center">
               <Link href="/dashboard" class="flex items-center gap-2 group" :aria-label="$t('Accueil')">
                 <!-- Logo SVG polaroid -->
-                <span class="w-8 h-8 rounded-lg bg-brand-100 flex items-center justify-center group-hover:bg-brand-200 transition-colors">
-                  <svg class="w-5 h-5 text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <span class="lg:hidden flex items-center justify-center">
+                  <svg class="w-7 h-7 text-surface-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                     <rect x="3" y="3" width="18" height="18" rx="3" ry="3"/>
                     <circle cx="12" cy="10.5" r="3.5"/>
                     <path d="M3 16l4-4 3 3 4-5 4 6"/>
                   </svg>
                 </span>
-                <span class="hidden lg:inline text-display text-lg text-surface-900 group-hover:text-brand-700 transition-colors">
+                <span class="hidden lg:inline font-display text-xl font-semibold text-surface-900">
                   MemoryLane
                 </span>
               </Link>
@@ -113,7 +113,7 @@
                   <Link href="/households" class="dropdown-item" @click="showDropdown = false">{{ $t('Cercles') }}</Link>
                   <Link v-if="sharedVisible" href="/shared-people" class="dropdown-item flex items-center" @click="showDropdown = false">
                     {{ $t('Fiches communes') }}
-                    <span v-if="sharedBadge" class="ml-auto inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-action text-white text-[11px] font-bold">{{ sharedBadge }}</span>
+                    <span v-if="sharedBadge" class="ml-auto inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-chip bg-action text-white text-[11px] font-bold">{{ sharedBadge }}</span>
                   </Link>
                   <Link href="/tags" class="dropdown-item" @click="showDropdown = false">{{ $t('Tags') }}</Link>
                   <Link href="/guide" class="dropdown-item" @click="showDropdown = false">{{ $t("Guide d'utilisation") }}</Link>

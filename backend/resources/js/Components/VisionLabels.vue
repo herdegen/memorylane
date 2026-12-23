@@ -1,11 +1,11 @@
 <template>
-  <div v-if="labels && labels.length > 0" class="bg-white rounded-xl border border-surface-200 shadow-xs p-6">
+  <div v-if="labels && labels.length > 0" class="leaf py-5">
     <h2 class="text-lg font-semibold text-surface-900 mb-4">{{ $t('Labels IA') }}</h2>
     <div class="flex flex-wrap gap-2">
       <span
         v-for="label in labels"
         :key="label.name"
-        class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-violet-100 dark:bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-500/30"
+        class="inline-flex items-center px-2.5 py-1 rounded-chip text-xs font-medium bg-violet-100 dark:bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-500/30"
         :title="$t('Confiance : :percent%', { percent: Math.round(label.score * 100) })"
       >
         <svg class="w-3 h-3 mr-1 text-violet-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">

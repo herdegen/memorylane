@@ -6,7 +6,7 @@
 
         <!-- En-tête -->
         <div class="page-header">
-          <div class="text-xs font-semibold uppercase tracking-widest text-brand-700 mb-2">{{ $t('Bien démarrer') }}</div>
+          <div class="text-sm font-semibold text-brand-700 mb-2">{{ $t('Bien démarrer') }}</div>
           <h1>{{ $t('Guide d\'utilisation') }}</h1>
           <p v-if="isFriends">
             {{ $t('MemoryLane rassemble vos photos entre amis : qui était là, quand, où — et comment vous vous êtes connus.') }}
@@ -22,7 +22,7 @@
         <nav class="flex flex-wrap gap-2 mb-10" :aria-label="$t('Sommaire du guide')">
           <a
             href="#pas-a-pas"
-            class="px-3.5 py-1.5 rounded-full text-[13px] font-semibold bg-brand-50 border border-brand-300 text-brand-800 hover:bg-brand-100 transition dark:bg-brand-900/30 dark:text-brand-300 dark:border-brand-500/40"
+            class="px-3.5 py-1.5 rounded-chip text-[13px] font-semibold bg-brand-50 border border-brand-300 text-brand-800 hover:bg-brand-100 transition dark:bg-brand-900/30 dark:text-brand-300 dark:border-brand-500/40"
           >
             📅 {{ $t('Dater une photo, nommer quelqu’un') }}
           </a>
@@ -30,14 +30,14 @@
             v-for="section in guideSections"
             :key="section.id"
             :href="`#${section.id}`"
-            class="px-3.5 py-1.5 rounded-full text-[13px] font-medium bg-white border border-surface-300 text-surface-600 hover:bg-surface-50 hover:text-surface-900 transition"
+            class="px-3.5 py-1.5 rounded-chip text-[13px] font-medium bg-white border border-surface-300 text-surface-600 hover:bg-surface-50 hover:text-surface-900 transition"
           >
             {{ section.emoji }} {{ section.title }}
           </a>
         </nav>
 
         <!-- ============ Parcours « Vos premiers pas » ============ -->
-        <h2 class="text-sm font-semibold uppercase tracking-wider text-surface-400 mb-4">{{ $t('Vos premiers pas') }}</h2>
+        <h2 class="text-sm font-semibold text-surface-400 mb-4">{{ $t('Vos premiers pas') }}</h2>
         <div class="space-y-4 mb-14">
           <section
             v-for="(step, i) in guideSteps"
@@ -104,7 +104,7 @@
         </section>
 
         <!-- ============ Sections de référence ============ -->
-        <h2 class="text-sm font-semibold uppercase tracking-wider text-surface-400 mb-4">{{ $t('Toutes les fonctionnalités') }}</h2>
+        <h2 class="text-sm font-semibold text-surface-400 mb-4">{{ $t('Toutes les fonctionnalités') }}</h2>
         <div class="space-y-12">
           <section
             v-for="section in guideSections"

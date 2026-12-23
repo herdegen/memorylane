@@ -24,7 +24,7 @@
       </p>
 
       <div v-if="people.length" class="flex flex-col gap-1.5">
-        <span class="text-xs font-bold uppercase tracking-wider text-surface-500">{{ photos.length > 1 ? $t('Sur ces photos') : $t('Sur la photo') }}</span>
+        <span class="text-sm font-bold text-surface-500">{{ photos.length > 1 ? $t('Sur ces photos') : $t('Sur la photo') }}</span>
         <button
           v-for="p in people"
           :key="p.id"
@@ -39,7 +39,7 @@
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <span class="text-xs font-bold uppercase tracking-wider text-surface-500">{{ people.length ? $t('Ou quelqu\'un d\'autre') : $t('Chercher une personne') }}</span>
+        <span class="text-sm font-bold text-surface-500">{{ people.length ? $t('Ou quelqu\'un d\'autre') : $t('Chercher une personne') }}</span>
         <input v-model="q" type="search" class="form-input" :placeholder="$t('Prénom, nom…')" autocomplete="off" />
         <div v-if="q.trim()" class="flex flex-col gap-1 max-h-60 overflow-y-auto">
           <button

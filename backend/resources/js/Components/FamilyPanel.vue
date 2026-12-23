@@ -27,7 +27,7 @@
         :href="`/people/${r.person.id}`"
         class="flex flex-col items-center gap-1.5 w-[72px] shrink-0 text-center"
       >
-        <PersonAvatar :person="r.person" :size="12" class="ring-2 ring-white shadow-warm-sm" fallback-class="font-bold text-brand-700" />
+        <PersonAvatar :person="r.person" :size="12" class="!w-16 !h-20" fallback-class="font-bold text-brand-700" />
         <span class="w-full text-xs font-semibold text-surface-900 truncate">{{ r.person.first_name || personLabel(r.person) }}</span>
         <span class="text-[11px] text-surface-500 -mt-1">{{ r.role }}</span>
       </Link>
@@ -37,7 +37,7 @@
         class="flex flex-col items-center gap-1.5 w-[72px] shrink-0 text-center"
         @click="editing = true"
       >
-        <span class="w-12 h-12 rounded-full border-2 border-dashed border-surface-300 text-surface-400 flex items-center justify-center">
+        <span class="w-16 h-20 rounded-chip border border-dashed border-surface-300 text-surface-400 flex items-center justify-center">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </span>
         <span class="text-xs font-semibold text-surface-500">{{ $t('Ajouter') }}</span>
@@ -49,24 +49,26 @@
     <div class="flex-col items-center py-4" :class="editing ? 'flex' : 'hidden sm:flex'">
 
       <!-- Parents -->
-      <div class="flex flex-wrap justify-center gap-6">
+      <div class="flex flex-wrap justify-center gap-10">
         <template v-for="slot in ['father', 'mother']" :key="slot">
           <div v-if="slot === 'father' ? father : mother" class="relative group">
             <Link
               :href="`/people/${(slot === 'father' ? father : mother).id}`"
-              class="relative block w-36 aspect-[3/4] rounded-xl overflow-hidden bg-brand-100 shadow-warm-sm hover:shadow-warm-md hover:scale-[1.02] transition"
+              class="group/p relative block w-36 self-start text-center"
             >
-              <PersonAvatar
+<PhotoPrint small corners :date="(slot === 'father' ? father : mother).avatar_date" class="transition group-hover/p:-translate-y-1">
+<PersonAvatar
                 :person="slot === 'father' ? father : mother"
                 shape="none"
-                class="absolute inset-0"
-                fallback-class="text-4xl font-bold text-brand-700"
+                class="w-full aspect-[3/4] bg-surface-100"
+                fallback-class="text-4xl font-display font-semibold text-surface-400"
               />
-              <div class="absolute inset-x-1.5 bottom-1.5 rounded-lg bg-white/80 backdrop-blur-sm px-2 py-1.5 text-center">
-                <p class="text-[13px] font-semibold text-surface-900 leading-tight line-clamp-2">{{ personLabel(slot === 'father' ? father : mother) }}</p>
-                <p class="text-[11px] text-surface-600">{{ lifeYears(slot === 'father' ? father : mother) || (slot === 'father' ? $t('père') : $t('mère')) }}</p>
-              </div>
-            </Link>
+</PhotoPrint>
+<span class="mt-2.5 block">
+                <p class="text-sm font-semibold text-surface-900 leading-tight line-clamp-2">{{ personLabel(slot === 'father' ? father : mother) }}</p>
+                <p class="font-hand text-[21px] leading-none mt-1 text-surface-600">{{ lifeYears(slot === 'father' ? father : mother) || (slot === 'father' ? $t('père') : $t('mère')) }}</p>
+              </span>
+</Link>
             <button
               v-if="canManage"
               type="button"
@@ -102,45 +104,51 @@
         <button @click="adding = null" class="text-xs text-surface-400 hover:text-surface-600 mt-1">{{ $t('Annuler') }}</button>
       </div>
 
-      <div v-if="father || mother || canManage" class="w-0.5 h-7 bg-surface-200"></div>
+      <div v-if="father || mother || canManage" class="w-0.5 h-8 bg-surface-500"></div>
 
       <!-- Génération de la personne : fratrie · personne · conjoint(s) -->
-      <div class="flex flex-wrap justify-center items-stretch gap-4">
+      <div class="flex flex-wrap justify-center items-stretch gap-8">
         <Link
           v-for="sibling in siblings"
           :key="sibling.id"
           :href="`/people/${sibling.id}`"
-          class="relative block w-32 aspect-[3/4] rounded-xl overflow-hidden bg-surface-100 shadow-warm-sm opacity-85 hover:opacity-100 hover:shadow-warm-md hover:scale-[1.02] transition self-center"
+          class="group/p relative block w-32 self-start text-center"
         >
-          <PersonAvatar :person="sibling" shape="none" class="absolute inset-0" fallback-class="text-3xl font-bold text-surface-400" />
-          <div class="absolute inset-x-1.5 bottom-1.5 rounded-lg bg-white/80 backdrop-blur-sm px-2 py-1.5 text-center">
-            <p class="text-[13px] font-medium text-surface-900 leading-tight line-clamp-2">{{ personLabel(sibling) }}</p>
-            <p class="text-[11px] text-surface-600">{{ siblingSub(sibling) }}</p>
-          </div>
-        </Link>
+<PhotoPrint small corners :date="(sibling).avatar_date" class="transition group-hover/p:-translate-y-1">
+<PersonAvatar :person="sibling" shape="none" class="w-full aspect-[3/4] bg-surface-100" fallback-class="text-3xl font-display font-semibold text-surface-400" />
+</PhotoPrint>
+<span class="mt-2.5 block">
+            <p class="text-sm font-semibold text-surface-900 leading-tight line-clamp-2">{{ personLabel(sibling) }}</p>
+            <p class="font-hand text-[21px] leading-none mt-1 text-surface-600">{{ siblingSub(sibling) }}</p>
+          </span>
+</Link>
 
         <!-- La personne, mise en avant -->
-        <div class="relative w-40 aspect-[3/4] rounded-xl overflow-hidden bg-brand-100 ring-2 ring-brand-500 shadow-warm-md">
-          <PersonAvatar :person="person" shape="none" class="absolute inset-0" fallback-class="text-5xl font-bold text-brand-700" />
-          <div class="absolute inset-x-1.5 bottom-1.5 rounded-lg bg-white/85 backdrop-blur-sm px-2 py-1.5 text-center">
+        <div class="group/p relative block w-40 self-start text-center">
+<PhotoPrint small corners :date="(person).avatar_date" class="transition group-hover/p:-translate-y-1">
+<PersonAvatar :person="person" shape="none" class="w-full aspect-[3/4] bg-surface-100" fallback-class="text-5xl font-display font-semibold text-surface-400" />
+</PhotoPrint>
+<span class="mt-2.5 block">
             <p class="text-sm font-bold text-surface-900 leading-tight line-clamp-2">{{ personLabel(person) }}</p>
-            <p class="text-[11px] font-medium text-brand-700">{{ lifeYears(person) }}</p>
-          </div>
-        </div>
+            <p class="font-hand text-[21px] leading-none mt-1 text-brand-700">{{ lifeYears(person) }}</p>
+          </span>
+</div>
 
-        <div v-if="spouses.length > 0 || canManage" class="self-center text-surface-300 text-xl px-1">⸺</div>
+        <div v-if="spouses.length > 0 || canManage" class="self-start mt-20 w-10 h-0.5 bg-surface-500"></div>
 
         <div v-for="spouse in spouses" :key="spouse.id" class="relative group">
           <Link
             :href="`/people/${spouse.id}`"
-            class="relative block w-36 aspect-[3/4] rounded-xl overflow-hidden bg-brand-100 shadow-warm-sm hover:shadow-warm-md hover:scale-[1.02] transition"
+            class="group/p relative block w-36 self-start text-center"
           >
-            <PersonAvatar :person="spouse" shape="none" class="absolute inset-0" fallback-class="text-4xl font-bold text-brand-700" />
-            <div class="absolute inset-x-1.5 bottom-1.5 rounded-lg bg-white/80 backdrop-blur-sm px-2 py-1.5 text-center">
-              <p class="text-[13px] font-semibold text-surface-900 leading-tight line-clamp-2">{{ personLabel(spouse) }}</p>
-              <p class="text-[11px] text-surface-600">{{ spouseLabel(spouse) }}</p>
-            </div>
-          </Link>
+<PhotoPrint small corners :date="(spouse).avatar_date" class="transition group-hover/p:-translate-y-1">
+<PersonAvatar :person="spouse" shape="none" class="w-full aspect-[3/4] bg-surface-100" fallback-class="text-4xl font-display font-semibold text-surface-400" />
+</PhotoPrint>
+<span class="mt-2.5 block">
+              <p class="text-sm font-semibold text-surface-900 leading-tight line-clamp-2">{{ personLabel(spouse) }}</p>
+              <p class="font-hand text-[21px] leading-none mt-1 text-surface-600">{{ spouseLabel(spouse) }}</p>
+            </span>
+</Link>
           <button
             v-if="canManage"
             type="button"
@@ -166,7 +174,7 @@
           v-else-if="canManage"
           type="button"
           @click="toggleAdding('spouse')"
-          class="self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-dashed text-xs font-medium transition"
+          class="self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-chip border border-dashed text-xs font-medium transition"
           :class="adding === 'spouse' ? 'border-brand-400 text-brand-600' : 'border-surface-300 text-surface-400 hover:border-brand-300 hover:text-brand-600'"
         >
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
@@ -186,7 +194,7 @@
         <button @click="adding = null" class="text-xs text-surface-400 hover:text-surface-600 mt-1">{{ $t('Annuler') }}</button>
       </div>
 
-      <div class="w-0.5 h-7 bg-surface-200"></div>
+      <div class="w-0.5 h-8 bg-surface-500"></div>
 
       <!-- Enfants -->
       <div class="flex flex-wrap justify-center gap-4">
@@ -194,14 +202,16 @@
           v-for="child in children"
           :key="child.id"
           :href="`/people/${child.id}`"
-          class="relative block w-36 aspect-[3/4] rounded-xl overflow-hidden bg-brand-100 shadow-warm-sm hover:shadow-warm-md hover:scale-[1.02] transition"
+          class="group/p relative block w-36 self-start text-center"
         >
-          <PersonAvatar :person="child" shape="none" class="absolute inset-0" fallback-class="text-4xl font-bold text-brand-700" />
-          <div class="absolute inset-x-1.5 bottom-1.5 rounded-lg bg-white/80 backdrop-blur-sm px-2 py-1.5 text-center">
-            <p class="text-[13px] font-semibold text-surface-900 leading-tight line-clamp-2">{{ personLabel(child) }}</p>
-            <p class="text-[11px] text-surface-600">{{ lifeYears(child) }}</p>
-          </div>
-        </Link>
+<PhotoPrint small corners :date="(child).avatar_date" class="transition group-hover/p:-translate-y-1">
+<PersonAvatar :person="child" shape="none" class="w-full aspect-[3/4] bg-surface-100" fallback-class="text-4xl font-display font-semibold text-surface-400" />
+</PhotoPrint>
+<span class="mt-2.5 block">
+            <p class="text-sm font-semibold text-surface-900 leading-tight line-clamp-2">{{ personLabel(child) }}</p>
+            <p class="font-hand text-[21px] leading-none mt-1 text-surface-600">{{ lifeYears(child) }}</p>
+          </span>
+</Link>
         <button
           v-if="canManage"
           type="button"
@@ -262,6 +272,7 @@
 import { ref, computed } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import RelationshipPicker from '@/Components/RelationshipPicker.vue';
+import PhotoPrint from '@/Components/PhotoPrint.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import axios from 'axios';
 import { useToast } from '@/Composables/useToast';

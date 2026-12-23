@@ -4,7 +4,7 @@
     <PeopleSegments />
     <div class="app-viewport flex relative">
       <!-- Ordinateur : la vue choisie, ses réglages et sa liste. -->
-      <aside class="hidden lg:flex flex-col w-[380px] shrink-0 bg-white border-r border-surface-200">
+      <aside class="hidden lg:flex flex-col w-[380px] shrink-0 bg-page border-r border-surface-300">
         <div class="shrink-0 p-4 pb-3 flex flex-col gap-3">
           <MapViewSwitcher :model-value="view" :friends="isFriends" class="bg-surface-100" @update:model-value="show" />
           <MapSearch v-if="docked && view === 'albums'" :albums="albums" @album="onSearchAlbum" @place="onSearchPlace" />
@@ -317,8 +317,6 @@ function hideHomes() {
    apparaissent entre elles ; sans le mélange de Leaflet, qui éclaircirait
    leur recouvrement. */
 .ml-map .leaflet-tile-pane img.leaflet-tile { width: 256.6px !important; height: 256.6px !important; mix-blend-mode: normal !important; }
-/* Mode sombre : fond adouci (« Dans le temps » et « Origines » ont le leur). */
-[data-theme='dark'] .ml-map .leaflet-container:not(.ml-time-travel) .leaflet-tile-pane { filter: brightness(.78) saturate(.75); }
 .ml-map .leaflet-top.leaflet-right { margin: 8px 8px 0 0; }
 .ml-map .leaflet-control-zoom a { width: 40px; height: 40px; line-height: 40px; font-size: 20px; }
 </style>

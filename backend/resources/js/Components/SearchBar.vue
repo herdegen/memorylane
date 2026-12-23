@@ -12,9 +12,9 @@
         type="search"
         :aria-label="$t('Rechercher')"
         :placeholder="$t('Rechercher…')"
-        class="w-full pl-9 pr-3 py-2 xl:py-1.5 text-base xl:text-sm border border-surface-200 rounded-full bg-surface-50
+        class="w-full pl-9 pr-3 py-2 xl:py-1.5 text-base xl:text-sm border-0 border-b border-surface-400 rounded-none bg-transparent
                placeholder-surface-400 text-surface-900
-               focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-hidden
+               focus:border-brand-500 focus:ring-0 focus:outline-hidden
                transition-colors"
         @focus="query.length >= 2 && (isOpen = true)"
         @keydown.escape="isOpen = false"
@@ -49,7 +49,7 @@
 
         <!-- Personnes -->
         <div v-if="results.people.length > 0">
-          <p class="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-surface-400">{{ $t('Personnes') }}</p>
+          <p class="px-4 pt-2 pb-1 text-sm font-semibold text-surface-400">{{ $t('Personnes') }}</p>
           <button
             v-for="person in results.people"
             :key="`person-${person.id}`"
@@ -66,7 +66,7 @@
 
         <!-- Albums -->
         <div v-if="results.albums.length > 0">
-          <p class="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-surface-400">{{ $t('Albums') }}</p>
+          <p class="px-4 pt-2 pb-1 text-sm font-semibold text-surface-400">{{ $t('Albums') }}</p>
           <button
             v-for="album in results.albums"
             :key="`album-${album.id}`"
@@ -80,7 +80,7 @@
 
         <!-- Histoires -->
         <div v-if="results.stories.length > 0">
-          <p class="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-surface-400">{{ $t('Histoires') }}</p>
+          <p class="px-4 pt-2 pb-1 text-sm font-semibold text-surface-400">{{ $t('Histoires') }}</p>
           <button
             v-for="story in results.stories"
             :key="`story-${story.id}`"
@@ -94,7 +94,7 @@
 
         <!-- Tags -->
         <div v-if="results.tags.length > 0">
-          <p class="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-surface-400">{{ $t('Tags') }}</p>
+          <p class="px-4 pt-2 pb-1 text-sm font-semibold text-surface-400">{{ $t('Tags') }}</p>
           <button
             v-for="tag in results.tags"
             :key="`tag-${tag.id}`"
@@ -108,7 +108,7 @@
 
         <!-- Médias -->
         <div v-if="results.media.length > 0">
-          <p class="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-surface-400">{{ $t('Médias') }}</p>
+          <p class="px-4 pt-2 pb-1 text-sm font-semibold text-surface-400">{{ $t('Médias') }}</p>
           <button
             v-for="media in results.media"
             :key="`media-${media.id}`"
@@ -131,7 +131,7 @@
 
         <!-- Le mot n'est pas dans le nom : on montre où il apparaît -->
         <div v-if="results.mentions.length > 0">
-          <p class="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-surface-400">{{ $t('Mentionné dans') }}</p>
+          <p class="px-4 pt-2 pb-1 text-sm font-semibold text-surface-400">{{ $t('Mentionné dans') }}</p>
           <button
             v-for="m in results.mentions"
             :key="m.url"

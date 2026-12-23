@@ -34,18 +34,18 @@
         class="absolute inset-0 bg-cover bg-center"
         :style="{ backgroundImage: `url(${album.cover_url})` }"
       ></div>
-      <div v-else class="absolute inset-0 bg-linear-to-br from-brand-200 via-brand-50 to-brand-100"></div>
+      <div v-else class="absolute inset-0 bg-linear-to-br from-surface-200 to-page"></div>
 
       <!-- Voile de lisibilité (plus dense en bas, sous le titre) -->
       <div
         class="absolute inset-0 z-10 pointer-events-none bg-linear-to-b"
-        :class="heroLight ? 'from-snow/10 via-transparent to-snow/75' : 'from-black/30 via-black/5 to-black/75'"
+        :class="heroLight ? 'from-page/0 via-page/20 to-page' : 'from-black/30 via-black/5 to-black/75'"
       ></div>
 
       <!-- Retour (téléphone : en haut à gauche, comme une app) -->
       <Link
         href="/albums"
-        class="sm:hidden absolute top-3 left-4 z-20 inline-flex items-center justify-center w-10 h-10 rounded-full bg-snow/90 backdrop-blur text-ink shadow-warm-md"
+        class="sm:hidden absolute top-3 left-4 z-20 inline-flex items-center justify-center w-10 h-10 rounded-chip bg-page/90 backdrop-blur text-surface-900"
         :aria-label="$t('Retour aux albums')"
       >
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19l-7-7 7-7" /></svg>
@@ -60,7 +60,7 @@
         <button
           v-if="canContribute"
           type="button"
-          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-action text-sm font-semibold text-white shadow-warm-md hover:bg-action-hover transition"
+          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-chip bg-action text-sm font-semibold text-white shadow-warm-md hover:bg-action-hover transition"
           @click="showAddMediaModal = true"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M12 5v14M5 12h14" /></svg>
@@ -69,7 +69,7 @@
         <button
           v-if="hasPlayableMedia"
           @click="startSlideshow"
-          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-snow/90 backdrop-blur text-sm font-semibold text-ink shadow-warm-md hover:bg-snow transition"
+          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-chip bg-page/90 backdrop-blur text-sm font-semibold text-surface-900 hover:bg-page transition"
         >
           <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
           {{ $t('Diaporama') }}
@@ -77,14 +77,14 @@
         <Link
           v-if="bookPages > 0"
           :href="`/albums/${album.id}/livre`"
-          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-snow/90 backdrop-blur text-sm font-semibold text-ink shadow-warm-md hover:bg-snow transition"
+          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-chip bg-page/90 backdrop-blur text-sm font-semibold text-surface-900 hover:bg-page transition"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zm0 0V19.5" /></svg>
           {{ $t('Feuilleter l’album') }}
         </Link>
         <Link
           :href="storyHref"
-          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-snow/90 backdrop-blur text-sm font-semibold text-ink shadow-warm-md hover:bg-snow transition"
+          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-chip bg-page/90 backdrop-blur text-sm font-semibold text-surface-900 hover:bg-page transition"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 012-2h5v16H6a2 2 0 00-2 2V5zm16 0a2 2 0 00-2-2h-5v16h5a2 2 0 012 2V5z" /></svg>
           {{ story ? $t('Lire l’histoire') : $t('Raconter l’histoire') }}
@@ -92,7 +92,7 @@
         <button
           v-if="isOwner"
           @click="showSharePanel = !showSharePanel"
-          class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-snow/90 backdrop-blur text-ink shadow-warm-md hover:bg-snow transition"
+          class="inline-flex items-center justify-center w-10 h-10 rounded-chip bg-page/90 backdrop-blur text-surface-900 hover:bg-page transition"
           :title="$t('Partager')"
           :aria-label="$t('Partager')"
         >
@@ -105,7 +105,7 @@
         <div v-if="isOwner || canContribute || hasMedia" class="relative" ref="actionsMenuRef">
           <button
             @click="showActionsMenu = !showActionsMenu"
-            class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-snow/90 backdrop-blur text-ink shadow-warm-md hover:bg-snow transition"
+            class="inline-flex items-center justify-center w-10 h-10 rounded-chip bg-page/90 backdrop-blur text-surface-900 hover:bg-page transition"
             :title="$t('Plus d\'actions')"
             :aria-label="$t('Plus d\'actions')"
           >
@@ -163,7 +163,7 @@
         <Link
           href="/albums"
           class="hidden sm:inline-flex items-center justify-center w-11 h-11 rounded-full border backdrop-blur-sm transition shrink-0"
-          :class="heroLight ? 'bg-snow/70 border-ink/20 text-ink hover:bg-snow' : 'bg-snow/15 border-snow/35 text-snow hover:bg-snow/30'"
+          :class="heroLight ? 'bg-page/70 border-surface-400 text-surface-900 hover:bg-page' : 'bg-snow/15 border-snow/35 text-snow hover:bg-snow/30'"
           :title="$t('Retour aux albums')"
           :aria-label="$t('Retour aux albums')"
         >
@@ -172,21 +172,21 @@
           </svg>
         </Link>
         <div class="min-w-0">
-          <div class="text-xs font-medium uppercase tracking-widest" :class="heroLight ? 'text-ink/65' : 'text-snow/75'">
-            <template v-if="album.theme && album.theme !== 'moment'">{{ themeEmoji(album.theme) }} {{ themeLabel(album.theme) }}</template>
+          <div class="text-sm font-medium" :class="heroLight ? 'text-surface-600' : 'text-snow/75'">
+            <template v-if="album.theme && album.theme !== 'moment'">{{ themeLabel(album.theme) }}</template>
             <template v-else>{{ $t('Albums') }}</template>
           </div>
           <h1
             class="font-display text-[28px] leading-tight sm:text-5xl font-bold line-clamp-2"
-            :class="heroLight ? 'text-ink [text-shadow:0_1px_10px_rgba(255,255,255,0.8)]' : 'text-snow [text-shadow:0_2px_12px_rgba(23,20,15,0.55)]'"
+            :class="heroLight ? 'text-surface-900' : 'text-snow [text-shadow:0_2px_12px_rgba(23,20,15,0.55)]'"
           >
             {{ albumTr.text(album.name) }}
           </h1>
-          <div class="mt-1.5 flex items-center gap-3 text-sm" :class="heroLight ? 'text-ink/80' : 'text-snow/85'">
+          <div class="mt-1.5 flex items-center gap-3 text-sm" :class="heroLight ? 'text-surface-700' : 'text-snow/85'">
             <span>{{ contentText }}</span>
             <span
-              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border"
-              :class="heroLight ? 'bg-snow/70 border-ink/20 text-ink' : 'bg-snow/20 border-snow/30 text-snow'"
+              class="inline-flex items-center px-2.5 py-0.5 rounded-chip text-xs font-medium border"
+              :class="heroLight ? 'bg-page/70 border-surface-400 text-surface-900' : 'bg-snow/20 border-snow/30 text-snow'"
             >
               {{ album.is_owner ? $t('Mon album') : $t('Partagé avec moi') }}
             </span>
@@ -194,7 +194,7 @@
             <TranslateButton :tr="albumTr" class="shrink-0" />
           </div>
           <!-- Dernier ajout ou retrait de photo, ou dernière modification de l'album -->
-          <p v-if="album.content_updated_at" class="mt-1 text-xs" :class="heroLight ? 'text-ink/65' : 'text-snow/75'">
+          <p v-if="album.content_updated_at" class="mt-1 text-xs" :class="heroLight ? 'text-surface-600' : 'text-snow/75'">
             {{ $t('Mis à jour le :date', { date: formatLongDate(album.content_updated_at) }) }}
           </p>
         </div>
@@ -208,7 +208,7 @@
         v-for="m in moments"
         :key="m.id"
         :href="momentUrl(m.person.id, m.id)"
-        class="inline-flex max-w-full items-center gap-1 rounded-full border border-surface-200 bg-white px-3 py-1 text-surface-800 hover:border-brand-300 hover:text-brand-700 dark:hover:text-brand-300"
+        class="inline-flex max-w-full items-center gap-1 rounded-chip border border-surface-200 bg-white px-3 py-1 text-surface-800 hover:border-brand-300 hover:text-brand-700 dark:hover:text-brand-300"
       >
         <span class="truncate">« {{ m.title }} »</span>
         <span class="shrink-0 text-surface-500">— {{ m.person.name }}<template v-if="m.date">, {{ m.date.substring(0, 4) }}</template></span>
@@ -249,7 +249,7 @@
           {{ $t('Lire l’histoire') }}
         </Link>
         <Link v-if="pendingFacesCount > 0" :href="`/quests/faces?album=${album.id}`" class="album-chip">
-          <span class="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full text-[11px] font-bold bg-brand-100 text-brand-800">{{ pendingFacesCount > 999 ? '999+' : pendingFacesCount }}</span>
+          <span class="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-chip text-[11px] font-bold bg-brand-100 text-brand-800">{{ pendingFacesCount > 999 ? '999+' : pendingFacesCount }}</span>
           {{ $t('Qui est-ce ?') }}
         </Link>
         <button v-if="participantsPreview.length || isOwner" type="button" class="album-chip" @click="showParticipants = true">
@@ -457,7 +457,7 @@
       >
         <span
           v-if="isOwner && isPinned(media)"
-          class="absolute top-1.5 right-1.5 z-10 pointer-events-none rounded-full bg-black/55 px-1.5 text-xs text-amber-300"
+          class="absolute top-1.5 right-1.5 z-10 pointer-events-none rounded-chip bg-black/55 px-1.5 text-xs text-amber-300"
           :title="$t('À la une')"
         >★</span>
         <MediaCard
@@ -473,7 +473,7 @@
 
     <!-- Empty State (v-else de la galerie : rien entre les deux) -->
     <div v-else class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div class="text-center py-16 bg-white rounded-lg shadow-xs">
+      <div class="leaf text-center py-16">
         <svg class="mx-auto h-16 w-16 text-surface-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
         </svg>

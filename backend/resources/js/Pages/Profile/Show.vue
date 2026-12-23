@@ -12,7 +12,7 @@
         </div>
 
         <!-- Informations du profil -->
-        <div class="bg-white overflow-hidden shadow-xs rounded-2xl">
+        <div class="leaf">
           <div class="p-6">
             <h2 class="text-lg font-medium text-surface-900 mb-4">
               {{ $t('Informations du profil') }}
@@ -84,7 +84,7 @@
         <LanguageSettingsCard />
 
         <!-- Mot de passe -->
-        <div class="bg-white overflow-hidden shadow-xs rounded-2xl">
+        <div class="leaf">
           <div class="p-6">
             <h2 class="text-lg font-medium text-surface-900 mb-4">
               {{ $t('Modifier le mot de passe') }}
@@ -140,7 +140,7 @@
         </div>
 
         <!-- Mes données : tous mes originaux, en archives ZIP envoyées par mail -->
-        <div class="bg-white overflow-hidden shadow-xs rounded-2xl">
+        <div class="leaf">
           <div class="p-6 space-y-3">
             <div>
               <h2 class="text-lg font-medium text-surface-900">{{ $t('Mes photos') }}</h2>
@@ -151,7 +151,7 @@
         </div>
 
         <!-- Quitter l'application : page dédiée (récapitulatif, choix, 30 jours) -->
-        <div class="bg-white overflow-hidden shadow-xs rounded-2xl">
+        <div class="leaf">
           <div class="p-6 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 class="text-lg font-medium text-surface-900">{{ $t('Quitter MemoryLane') }}</h2>

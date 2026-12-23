@@ -12,7 +12,7 @@
           <p class="mt-1.5 text-sm text-surface-500 hidden sm:block">{{ subtitle }}</p>
         </div>
         <div class="flex items-center gap-3 shrink-0">
-          <label class="hidden sm:flex items-center gap-2 h-10 w-64 lg:w-72 px-3.5 rounded-full bg-white border border-surface-300 text-surface-500 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100">
+          <label class="hidden sm:flex items-center gap-2 h-10 w-64 lg:w-72 px-3.5 border-b border-surface-400 text-surface-500 focus-within:border-brand-500">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M21 21l-5-5m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
             <input v-model="query" type="search" :placeholder="$t('Chercher un album…')" :aria-label="$t('Chercher un album')" class="w-full border-0 bg-transparent p-0 text-sm text-surface-900 focus:ring-0" />
           </label>
@@ -32,17 +32,17 @@
       </div>
 
       <!-- Téléphone : recherche pleine largeur -->
-      <label v-if="albums.length" class="sm:hidden flex items-center gap-2 h-11 px-3.5 mb-1 rounded-full bg-white border border-surface-300 text-surface-500 focus-within:border-brand-500">
+      <label v-if="albums.length" class="sm:hidden flex items-center gap-2 h-11 px-3.5 mb-1 border-b border-surface-400 text-surface-500 focus-within:border-brand-500">
         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M21 21l-5-5m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
         <input v-model="query" type="search" :placeholder="$t('Chercher un album…')" :aria-label="$t('Chercher un album')" class="w-full border-0 bg-transparent p-0 text-[15px] text-surface-900 focus:ring-0" />
       </label>
 
       <!-- Ordinateur : filtre par thème, une ligne -->
-      <div v-if="themeCounts.length > 1" class="hidden lg:flex flex-wrap gap-2 mb-6" role="group" :aria-label="$t('Thèmes')">
+      <div v-if="themeCounts.length > 1" class="hidden lg:flex flex-wrap gap-x-6 mb-8 border-b border-surface-300" role="group" :aria-label="$t('Thèmes')">
         <button
           type="button"
-          class="h-9 px-3.5 rounded-full text-[13.5px] font-semibold border transition"
-          :class="theme === null ? 'bg-surface-900 border-surface-900 text-page' : 'bg-white border-surface-300 text-surface-600 hover:bg-surface-50'"
+          class="tab -mb-px"
+          :class="theme === null ? 'tab--on' : ''"
           :aria-pressed="theme === null"
           @click="theme = null"
         >
@@ -52,29 +52,29 @@
           v-for="th in themeCounts"
           :key="th.key"
           type="button"
-          class="h-9 px-3.5 rounded-full text-[13.5px] font-semibold border transition"
-          :class="theme === th.key ? 'bg-surface-900 border-surface-900 text-page' : 'bg-white border-surface-300 text-surface-600 hover:bg-surface-50'"
+          class="tab -mb-px"
+          :class="theme === th.key ? 'tab--on' : ''"
           :aria-pressed="theme === th.key"
           @click="theme = theme === th.key ? null : th.key"
         >
-          {{ themeEmoji(th.key) }} {{ themePlural(th.key) }} <span class="font-medium opacity-60">{{ th.count }}</span>
+          {{ themePlural(th.key) }} <span class="font-medium opacity-60">{{ th.count }}</span>
         </button>
       </div>
 
       <!-- Téléphone et tablette : thème + époques, collés sous l'en-tête -->
       <div
         v-if="listed.length"
-        class="lg:hidden sticky top-16 z-30 -mx-4 sm:-mx-8 px-4 sm:px-8 py-2 mb-3 bg-page flex gap-1.5 overflow-x-auto [scrollbar-width:none]"
+        class="lg:hidden sticky top-16 z-30 -mx-4 sm:-mx-8 px-4 sm:px-8 mb-4 paper bg-page border-b border-surface-300 flex gap-4 overflow-x-auto [scrollbar-width:none]"
         ref="chipsEl"
       >
         <button
           v-if="themeCounts.length > 1"
           type="button"
-          class="shrink-0 h-9 px-3.5 rounded-full text-[13.5px] font-semibold border whitespace-nowrap"
-          :class="theme ? 'bg-surface-900 border-surface-900 text-page' : 'bg-white border-surface-300 text-surface-600'"
+          class="tab shrink-0"
+          :class="theme ? 'tab--on' : ''"
           @click="theme ? (theme = null) : (showThemes = true)"
         >
-          <template v-if="theme">{{ themeEmoji(theme) }} {{ themePlural(theme) }} ✕</template>
+          <template v-if="theme">{{ themePlural(theme) }} ✕</template>
           <template v-else>{{ $t('Thème') }} ▾</template>
         </button>
         <span v-if="themeCounts.length > 1" class="shrink-0 w-px my-1.5 bg-surface-300" aria-hidden="true"></span>
@@ -83,8 +83,8 @@
           :key="s.key"
           type="button"
           :data-jump="s.key"
-          class="shrink-0 h-9 px-3.5 rounded-full text-[13.5px] font-semibold border whitespace-nowrap transition"
-          :class="activeSec === s.key ? 'bg-action border-action text-white' : 'bg-white border-surface-300 text-surface-600'"
+          class="tab shrink-0"
+          :class="activeSec === s.key ? 'tab--on' : ''"
           @click="jumpTo(s.key)"
         >
           {{ s.short }}
@@ -100,8 +100,8 @@
               {{ $t(':name aimerait partager « :album » avec :circle.', { name: r.requester || $t('Quelqu\'un'), album: r.album.name, circle: r.circle }) }}
             </span>
             <span class="flex gap-2 shrink-0">
-              <button type="button" class="h-8 px-3 rounded-full text-xs font-semibold bg-action text-white disabled:opacity-50" :disabled="deciding === r.id" @click="decide(r, 'accept')">{{ $t('Accepter') }}</button>
-              <button type="button" class="h-8 px-3 rounded-full text-xs font-semibold border border-surface-300 text-surface-700 disabled:opacity-50" :disabled="deciding === r.id" @click="decide(r, 'refuse')">{{ $t('Refuser') }}</button>
+              <button type="button" class="h-8 px-3 rounded-chip text-xs font-semibold bg-action text-white disabled:opacity-50" :disabled="deciding === r.id" @click="decide(r, 'accept')">{{ $t('Accepter') }}</button>
+              <button type="button" class="h-8 px-3 rounded-chip text-xs font-semibold border border-surface-300 text-surface-700 disabled:opacity-50" :disabled="deciding === r.id" @click="decide(r, 'refuse')">{{ $t('Refuser') }}</button>
             </span>
           </li>
         </ul>
@@ -111,9 +111,9 @@
       <Link
         v-if="featured && !filtering"
         :href="`/albums/${featured.id}`"
-        class="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8 p-2 sm:p-2.5 rounded-2xl bg-white shadow-warm-sm hover:shadow-warm-md transition"
+        class="group flex items-center gap-4 sm:gap-6 mb-8 sm:mb-10 pl-1.5"
       >
-        <span class="relative w-20 h-15 sm:w-32 sm:h-20 shrink-0 rounded-xl overflow-hidden bg-surface-100">
+        <PhotoPrint small corners class="w-28 sm:w-44 shrink-0 -rotate-1" image-class="relative aspect-[4/3] bg-surface-100">
           <img
             v-for="(p, k) in featuredFrames"
             :key="p"
@@ -123,28 +123,28 @@
             :class="k === heroIndex ? 'opacity-100' : 'opacity-0'"
             decoding="async"
           />
-        </span>
+        </PhotoPrint>
         <span class="min-w-0">
-          <span class="block text-[11px] font-bold uppercase tracking-wide text-brand-700 dark:text-brand-400">{{ discovery.featured.reason }}</span>
-          <span class="block font-display text-base sm:text-xl font-semibold text-surface-900 leading-tight truncate">{{ featured.name }}</span>
-          <span class="block text-xs text-surface-500 mt-0.5">{{ $tc(':count média|:count médias', featured.media_count) }}</span>
+          <span class="block font-hand text-2xl leading-none text-brand-700">{{ discovery.featured.reason }}</span>
+          <span class="block mt-1.5 font-display text-xl sm:text-3xl font-semibold text-surface-900 leading-tight group-hover:underline">{{ featured.name }}</span>
+          <span class="block text-xs text-surface-500 mt-0.5">{{ $tc(':count photo|:count photos', featured.media_count) }}</span>
         </span>
-        <span class="hidden sm:inline ml-auto mr-3 text-sm font-semibold text-brand-700 dark:text-brand-400 whitespace-nowrap">{{ $t('Ouvrir') }} →</span>
+        
       </Link>
 
       <div v-if="listed.length" class="lg:grid lg:grid-cols-[7.5rem_minmax(0,1fr)] lg:gap-8">
         <!-- Ordinateur : la frise des époques, collée en haut -->
-        <nav class="hidden lg:flex flex-col sticky top-24 self-start border-l-2 border-surface-200" :aria-label="$t('Époques')">
+        <nav class="hidden lg:flex flex-col sticky top-24 self-start" :aria-label="$t('Époques')">
           <button
             v-for="s in jumps"
             :key="s.key"
             type="button"
-            class="-ml-0.5 flex items-baseline justify-between pl-3.5 py-2 border-l-2 text-[15px] font-semibold text-left transition"
-            :class="activeSec === s.key ? 'border-brand-600 text-brand-700 dark:text-brand-400' : 'border-transparent text-surface-500 hover:text-surface-800'"
+            class="flex items-baseline justify-between py-1 font-hand text-[26px] leading-none text-left transition"
+            :class="activeSec === s.key ? 'text-brand-700' : 'text-surface-500 hover:text-surface-900'"
             @click="jumpTo(s.key)"
           >
             <span>{{ s.short }}</span>
-            <span class="text-xs font-medium text-surface-500">{{ s.albums.length }}</span>
+            <span class="font-sans text-xs text-surface-500">{{ s.albums.length }}</span>
           </button>
         </nav>
 
@@ -153,18 +153,18 @@
             v-for="(s, i) in sections"
             :key="s.key"
             :data-sec="s.key"
-            class="mb-8 sm:mb-10 scroll-mt-32 lg:scroll-mt-24"
-            :class="s.key === 'archives' ? '-mx-4 sm:mx-0 px-4 sm:px-5 pt-5 pb-1 sm:rounded-2xl bg-surface-100' : ''"
+            class="mb-10 sm:mb-16 scroll-mt-32 lg:scroll-mt-24"
+            :class="s.key === 'archives' ? '-mx-4 sm:mx-0 px-4 sm:px-0 pt-6 pb-1 border-t border-surface-300' : ''"
           >
             <div class="flex items-baseline flex-wrap gap-x-2.5 gap-y-0.5 mb-3">
-              <h2 class="font-display text-xl sm:text-2xl font-semibold text-surface-900">{{ s.title }}</h2>
+              <h2 class="font-display text-2xl sm:text-[32px] font-semibold text-surface-900">{{ s.title }}</h2>
               <span class="text-[13px] text-surface-500">
-                {{ $tc(':count album|:count albums', s.albums.length) }} · {{ $tc(':count média|:count médias', s.media) }}
+                {{ $tc(':count album|:count albums', s.albums.length) }} · {{ $tc(':count photo|:count photos', s.media) }}
               </span>
               <p v-if="s.hint" class="w-full text-[13px] text-surface-600">{{ s.hint }}</p>
             </div>
             <div
-              class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-5 sm:gap-x-4 sm:gap-y-6"
+              class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-5 gap-y-7 sm:gap-x-7 sm:gap-y-9 px-1"
               :data-tour="i === 0 ? 'albums' : null"
             >
               <AlbumTile
@@ -208,13 +208,13 @@
               </span>
               <svg class="w-5 h-5 text-surface-400 shrink-0 transition-transform" :class="elsewhereShown ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
             </button>
-            <div v-if="elsewhereShown" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-5 sm:gap-x-4 sm:gap-y-6 pb-6">
+            <div v-if="elsewhereShown" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-5 gap-y-7 sm:gap-x-7 sm:gap-y-9 px-1 pb-6">
               <div v-for="album in elsewhereAlbums" :key="album.id" class="flex flex-col gap-2 min-w-0">
                 <AlbumTile :album="album" :owner-name="album.is_owner === false ? album.user?.name : null" />
                 <button
                   v-if="current && album.is_owner"
                   type="button"
-                  class="self-start inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold border border-dashed border-surface-300 text-surface-700 hover:border-brand-400 hover:text-brand-700"
+                  class="self-start inline-flex items-center gap-1.5 h-8 px-3 rounded-chip text-xs font-semibold border border-dashed border-surface-300 text-surface-700 hover:border-brand-400 hover:text-brand-700"
                   :disabled="sharing === album.id"
                   @click="shareWithCurrent(album)"
                 >
@@ -229,7 +229,7 @@
                 <button
                   v-else-if="current && album.user"
                   type="button"
-                  class="self-start inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold border border-dashed border-surface-300 text-surface-700 hover:border-brand-400 hover:text-brand-700"
+                  class="self-start inline-flex items-center gap-1.5 h-8 px-3 rounded-chip text-xs font-semibold border border-dashed border-surface-300 text-surface-700 hover:border-brand-400 hover:text-brand-700"
                   :disabled="sharing === album.id"
                   @click="shareWithCurrent(album)"
                 >
@@ -247,7 +247,7 @@
       </div>
 
       <!-- Aucun album -->
-      <div v-if="albums.length === 0" class="text-center py-16 bg-white rounded-lg shadow-xs">
+      <div v-if="albums.length === 0" class="leaf text-center py-16">
         <svg class="mx-auto h-16 w-16 text-surface-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
         </svg>
@@ -288,6 +288,7 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import PhotoPrint from '@/Components/PhotoPrint.vue';
 import AlbumTile from '@/Components/AlbumTile.vue';
 import AlbumFormModal from '@/Components/AlbumFormModal.vue';
 import BaseModal from '@/Components/BaseModal.vue';

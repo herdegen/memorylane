@@ -9,7 +9,7 @@
       <button
         v-if="hasPlayable"
         @click="playSlideshow"
-        class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 max-sm:min-h-11 rounded-full bg-action text-sm font-medium text-white hover:bg-action-hover transition"
+        class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 max-sm:min-h-11 rounded-chip bg-action text-sm font-medium text-white hover:bg-action-hover transition"
         :title="$t('Lire le récit de sa vie')"
       >
         <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
@@ -20,14 +20,14 @@
         v-if="canManage"
         data-tour="tell-life"
         :href="`/people/${personId}/recit`"
-        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 max-sm:min-h-11 rounded-full bg-brand-50 border border-brand-200 text-sm font-medium text-brand-800 hover:bg-brand-100 transition dark:bg-brand-500/10 dark:border-brand-500/30 dark:text-brand-300"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 max-sm:min-h-11 rounded-chip bg-brand-50 border border-brand-200 text-sm font-medium text-brand-800 hover:bg-brand-100 transition dark:bg-brand-500/10 dark:border-brand-500/30 dark:text-brand-300"
       >
         ✍️ {{ $t('Raconter sa vie') }}
       </Link>
       <button
         v-if="canManage"
         @click="openCreate"
-        class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 max-sm:min-h-11 rounded-full bg-white border border-surface-300 text-sm font-medium text-surface-700 hover:bg-surface-50 transition"
+        class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 max-sm:min-h-11 rounded-chip bg-white border border-surface-300 text-sm font-medium text-surface-700 hover:bg-surface-50 transition"
         :aria-label="$t('Ajouter un moment')"
       >
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
@@ -173,7 +173,7 @@
                   v-for="d in docsOf(item).slice(0, 3)"
                   :key="d.id"
                   :href="`/media/${d.id}`"
-                  class="inline-flex max-w-[210px] items-center gap-1 rounded-full bg-surface-100 px-2 py-0.5 text-[11px] font-medium text-surface-700 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-500/15 dark:hover:text-brand-300"
+                  class="inline-flex max-w-[210px] items-center gap-1 rounded-chip bg-surface-100 px-2 py-0.5 text-[11px] font-medium text-surface-700 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-500/15 dark:hover:text-brand-300"
                   :title="documentName(d) || $t('Document')"
                 >
                   <span aria-hidden="true">📄</span>

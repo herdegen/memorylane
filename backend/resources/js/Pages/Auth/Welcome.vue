@@ -6,7 +6,7 @@
       <!-- Invitation valable -->
       <template v-if="state === 'ok'">
         <div class="bg-linear-to-br from-brand-100 via-brand-50 to-white px-8 pt-8 pb-6 text-center">
-          <div class="text-xs font-semibold uppercase tracking-widest text-brand-700">MemoryLane</div>
+          <div class="text-sm font-semibold text-brand-700">MemoryLane</div>
           <div class="mt-5 flex justify-center">
             <PersonAvatar
               :name="person.first_name"

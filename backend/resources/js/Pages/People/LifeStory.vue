@@ -18,7 +18,7 @@
             v-for="(c, i) in chapters"
             :key="c.key"
             type="button"
-            class="shrink-0 inline-flex items-center gap-1 h-8 max-sm:h-10 px-3 rounded-full text-xs font-semibold border transition-colors"
+            class="shrink-0 inline-flex items-center gap-1 h-8 max-sm:h-10 px-3 rounded-chip text-xs font-semibold border transition-colors"
             :class="i === index
               ? 'bg-action border-action text-white'
               : (answers[c.key]?.status === 'done' ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200'
@@ -32,7 +32,7 @@
         </nav>
 
         <!-- Fin du parcours -->
-        <section v-if="finished" class="mt-6 bg-white rounded-2xl border border-surface-200 p-6 text-center">
+        <section v-if="finished" class="leaf mt-6 py-5 text-center">
           <p class="text-4xl" aria-hidden="true">🎉</p>
           <h2 class="mt-2 font-display text-2xl font-bold text-surface-900">{{ $t('Merci !') }}</h2>
           <p class="mt-2 text-surface-600">{{ $tc(':count moment est sur la frise.|:count moments sont sur la frise.', events.length) }}</p>
@@ -54,7 +54,7 @@
 
           <!-- Ce que l'arbre sait déjà -->
           <div v-if="chapter.facts.length" class="rounded-xl bg-surface-100 px-4 py-3 text-sm text-surface-700">
-            <p class="text-xs font-semibold uppercase tracking-wide text-surface-500 mb-1">{{ $t('Déjà dans l’arbre') }}</p>
+            <p class="text-sm font-semibold text-surface-500 mb-1">{{ $t('Déjà dans l’arbre') }}</p>
             <p v-for="(f, i) in chapter.facts" :key="i">{{ f }}</p>
           </div>
 
@@ -74,7 +74,7 @@
           </div>
 
           <!-- Lieux de vie de la période -->
-          <div v-if="chapter.moves" class="space-y-2 rounded-2xl border border-surface-200 bg-white p-4">
+          <div v-if="chapter.moves" class="leaf space-y-2 py-5">
             <p class="font-semibold text-surface-900">🏠 {{ chapter.moves }}</p>
             <LifeStoryRow
               v-for="row in rowsOf('residence')"
@@ -90,10 +90,10 @@
           </div>
 
           <!-- Le récit : écrit ou à l'oral -->
-          <div class="rounded-2xl border border-surface-200 bg-white p-4 space-y-3">
+          <div class="leaf py-5 space-y-3">
             <p class="font-semibold text-surface-900">✍️ {{ $t('Racontez') }}</p>
             <ul class="flex flex-wrap gap-1.5">
-              <li v-for="(p, i) in chapter.prompts" :key="i" class="rounded-full bg-amber-50 px-2.5 py-1 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">{{ p }}</li>
+              <li v-for="(p, i) in chapter.prompts" :key="i" class="rounded-chip bg-amber-50 px-2.5 py-1 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">{{ p }}</li>
             </ul>
             <textarea
               v-model="body"

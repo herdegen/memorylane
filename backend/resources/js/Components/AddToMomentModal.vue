@@ -36,13 +36,13 @@
 
       <!-- Suggestions (participants de l'album…) pas encore ouvertes -->
       <div v-if="chips.length">
-        <p class="text-xs font-semibold uppercase tracking-wide text-surface-500 mb-1.5">{{ $t('Suggestions') }}</p>
+        <p class="text-sm font-semibold text-surface-500 mb-1.5">{{ $t('Suggestions') }}</p>
         <div class="flex flex-wrap gap-1.5">
           <button
             v-for="c in chips"
             :key="c.id"
             type="button"
-            class="px-3 py-1.5 rounded-full border border-surface-300 bg-white text-sm text-surface-700 hover:bg-surface-50"
+            class="px-3 py-1.5 rounded-chip border border-surface-300 bg-white text-sm text-surface-700 hover:bg-surface-50"
             @click="choose(c)"
           >
             {{ c.name }}

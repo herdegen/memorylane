@@ -27,7 +27,7 @@
               {{ formatDateTime(v.created_at) }}
               <span v-if="v.user" class="font-normal text-surface-600">· {{ v.user }}</span>
             </p>
-            <span v-if="v.current" class="px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300 text-xs font-semibold">{{ $t('Version actuelle') }}</span>
+            <span v-if="v.current" class="px-2 py-0.5 rounded-chip bg-brand-100 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300 text-xs font-semibold">{{ $t('Version actuelle') }}</span>
           </div>
 
           <p class="text-sm text-surface-600">

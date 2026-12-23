@@ -7,7 +7,7 @@
       <p class="text-sm text-surface-500 mt-0.5">{{ $t('Ce que les archives ne disent pas. Si vous savez quelque chose, même un souvenir vague, dites-le.') }}</p>
     </div>
     <div class="grid gap-3 lg:grid-cols-2">
-      <article v-for="q in questions" :key="q.id" class="rounded-2xl bg-white border border-surface-200 px-4 py-4 flex flex-col gap-3">
+      <article v-for="q in questions" :key="q.id" class="leaf py-4 flex flex-col gap-3">
         <div>
           <h3 class="font-display text-lg font-bold text-surface-900 leading-snug">{{ q.question }}</h3>
           <p v-if="q.details" class="text-sm text-surface-600 mt-1 whitespace-pre-line" :class="{ 'line-clamp-4': !expanded[q.id] }">{{ q.details }}</p>

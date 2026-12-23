@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="bg-white rounded-xl border border-surface-200 shadow-xs p-4 sm:p-6">
+  <div ref="root" class="leaf py-5">
     <!-- Téléphone : section repliée par défaut (titre = bouton pour déplier) -->
     <div class="flex items-center justify-between" :class="expanded ? 'mb-4' : 'sm:mb-4'">
       <button
@@ -126,7 +126,7 @@
       <div>
         <dt class="text-sm font-medium text-surface-500">{{ $t('Type') }}</dt>
         <dd class="mt-1">
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-100 text-brand-800">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-chip text-xs font-medium bg-brand-100 text-brand-800">
             {{ formatType(media.type) }}
           </span>
         </dd>
@@ -165,7 +165,7 @@
       <!-- Bloc technique vidéo -->
       <template v-if="media.type === 'video' && hasVideoMetadata">
         <div class="pt-3 mt-1 border-t border-surface-100">
-          <dt class="text-xs font-semibold text-surface-400 uppercase tracking-wide mb-2">{{ $t('Technique') }}</dt>
+          <dt class="text-sm font-semibold text-surface-400 mb-2">{{ $t('Technique') }}</dt>
           <div class="space-y-2">
             <div v-if="media.resolution_label" class="flex justify-between items-center">
               <span class="text-sm text-surface-500">{{ $t('Résolution') }}</span>

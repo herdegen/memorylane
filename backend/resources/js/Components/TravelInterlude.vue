@@ -5,7 +5,7 @@
     <Transition name="fade">
       <div
         v-if="label"
-        class="absolute bottom-24 left-1/2 -translate-x-1/2 max-w-[90vw] truncate rounded-full bg-black/65 px-5 py-2 text-lg font-semibold text-snow shadow-lg"
+        class="absolute bottom-24 left-1/2 -translate-x-1/2 max-w-[90vw] truncate rounded-chip bg-black/65 px-5 py-2 text-lg font-semibold text-snow shadow-lg"
       >
         📍 {{ label }}
       </div>

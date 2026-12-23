@@ -3931,7 +3931,7 @@
     "Abréger": "Abreviar",
     "Voir toutes les générations": "Ver todas las generaciones",
     "il y a :count an|il y a :count ans": "hace :count año|hace :count años",
-    "et :count autre photo|et :count autres photos": "y :count foto más|y :count fotos más",
-    "Ce jour-là, dans vos photos.": "Este mismo día, en tus fotos.",
-    "À souhaiter bientôt": "Para felicitar pronto"
+    "À souhaiter bientôt": "Para felicitar pronto",
+    ":count photo prise ce jour-là, en :from.|:count photos prises ce jour-là, en :from.": ":count foto tomada este mismo día, en :from.|:count fotos tomadas este mismo día, en :from.",
+    ":count photo prise ce jour-là, de :from à :to.|:count photos prises ce jour-là, de :from à :to.": ":count foto tomada este mismo día, de :from a :to.|:count fotos tomadas este mismo día, de :from a :to."
 }

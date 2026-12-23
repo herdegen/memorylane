@@ -9,7 +9,7 @@
           <span
             v-for="c in state.in"
             :key="c.kind + (c.id || '')"
-            class="inline-flex items-center gap-1.5 h-8 pl-2 pr-1.5 rounded-full text-xs font-semibold border"
+            class="inline-flex items-center gap-1.5 h-8 pl-2 pr-1.5 rounded-chip text-xs font-semibold border"
             :class="c.kind === 'friends' ? 'border-teal-300 bg-teal-50 text-teal-800 dark:bg-teal-500/10 dark:text-teal-200' : 'border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200'"
           >
             <CircleKindIcon :kind="c.kind" class="w-3.5 h-3.5" />
@@ -34,7 +34,7 @@
             :key="c.id"
             type="button"
             :disabled="busy"
-            class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold border border-dashed border-surface-300 text-surface-700 hover:border-surface-400 hover:text-surface-900"
+            class="inline-flex items-center gap-1.5 h-8 px-3 rounded-chip text-xs font-semibold border border-dashed border-surface-300 text-surface-700 hover:border-surface-400 hover:text-surface-900"
             @click="add(c)"
           >
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>

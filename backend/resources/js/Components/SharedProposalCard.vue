@@ -1,6 +1,6 @@
 <template>
   <!-- Proposition sur une fiche commune : correction ou désaccord, discussion, décision -->
-  <article class="bg-white rounded-2xl border border-surface-200 shadow-warm-sm p-4 sm:p-5">
+  <article class="leaf py-5">
     <div class="flex items-start gap-3">
       <Link :href="`/people/${proposal.person.id}`" class="shrink-0">
         <PersonAvatar :name="proposal.person.name" :src="proposal.person.avatar" :size="10" />
@@ -17,7 +17,7 @@
           <span class="text-surface-400"> · {{ formatDate(proposal.created_at) }}</span>
         </p>
       </div>
-      <span v-if="proposal.status !== 'pending'" class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold" :class="STATUS_CLASS[proposal.status]">
+      <span v-if="proposal.status !== 'pending'" class="shrink-0 rounded-chip px-2.5 py-1 text-xs font-semibold" :class="STATUS_CLASS[proposal.status]">
         {{ statusLabel }}
       </span>
     </div>

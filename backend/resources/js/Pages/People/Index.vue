@@ -33,7 +33,7 @@
         </div>
 
         <!-- Recherche : un arbre peut compter des milliers de fiches -->
-        <label v-if="people.length > 12" class="flex items-center gap-2.5 h-11 px-4 mb-3 sm:mb-4 sm:max-w-md rounded-full bg-white border border-surface-300 text-surface-500 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20">
+        <label v-if="people.length > 12" class="flex items-center gap-2.5 h-11 px-4 mb-3 sm:mb-4 sm:max-w-md border-b border-surface-400 text-surface-500 focus-within:border-brand-500">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M21 21l-5-5m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
           <span class="sr-only">{{ $t('Chercher une personne') }}</span>
           <input v-model="query" type="search" :placeholder="$t('Un prénom, un nom, un nom de naissance…')" class="w-full border-0 bg-transparent p-0 text-base sm:text-sm text-surface-900 outline-none focus:outline-none focus:ring-0" />
@@ -43,22 +43,20 @@
         <!-- Tri (téléphone : puces sur une ligne qui défile + sens) -->
         <div v-if="people.length > 0" class="flex flex-nowrap sm:flex-wrap items-center gap-2 sm:gap-3 mb-3 sm:mb-6 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 sm:overflow-visible [&>*]:shrink-0">
           <label class="text-sm font-medium text-surface-600 hidden sm:block">{{ $t('Trier par') }}</label>
-          <div class="flex gap-2 sm:inline-flex sm:gap-0 sm:rounded-lg sm:border sm:border-surface-200 sm:bg-white sm:p-0.5">
+          <div class="flex gap-5">
             <button
               v-for="opt in sortOptions"
               :key="opt.value"
               @click="sortBy = opt.value"
-              class="px-3.5 py-1.5 text-[13px] sm:text-sm rounded-full sm:rounded-md border sm:border-0 whitespace-nowrap transition-colors"
-              :class="sortBy === opt.value
-                ? 'bg-action border-action text-white font-semibold'
-                : 'bg-white border-surface-300 sm:bg-transparent text-surface-600 hover:bg-surface-100'"
+              class="tab"
+              :class="sortBy === opt.value ? 'tab--on' : ''"
             >
               {{ opt.label }}
             </button>
           </div>
           <button
             @click="toggleDir"
-            class="inline-flex items-center gap-1 px-3 py-1.5 text-[13px] sm:text-sm rounded-full sm:rounded-lg border border-surface-300 sm:border-surface-200 bg-white text-surface-600 hover:bg-surface-100 transition-colors"
+            class="inline-flex items-center gap-1 px-3 py-1.5 text-[13px] sm:text-sm text-surface-600 hover:text-surface-900 transition-colors"
             :title="sortDir === 'asc' ? $t('Ordre croissant') : $t('Ordre décroissant')"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -76,12 +74,12 @@
         </div>
 
         <!-- Téléphone : liste de lignes (avatar, nom, parenté · photos) -->
-        <div v-if="people.length > 0" class="sm:hidden -mx-4 bg-white border-y border-surface-200 divide-y divide-surface-100">
+        <div v-if="people.length > 0" class="sm:hidden border-t border-surface-300 divide-y divide-surface-200">
           <button
             v-for="person in shownPeople"
             :key="person.id"
             type="button"
-            class="w-full flex items-center gap-3 px-4 h-[68px] text-left active:bg-surface-50"
+            class="w-full flex items-center gap-3.5 h-[72px] text-left active:bg-surface-50"
             @click="goToPerson(person)"
           >
             <PersonAvatar :person="person" :size="12" class="shrink-0" />
@@ -96,45 +94,33 @@
         <!-- People Grid (desktop) -->
         <div
           v-if="people.length > 0"
-          class="hidden sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+          class="hidden sm:grid sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-8 gap-y-10 px-1.5"
         >
-          <div
+          <Link
             v-for="person in shownPeople"
             :key="person.id"
-            class="bg-white rounded-card border border-surface-200 shadow-warm-sm overflow-hidden cursor-pointer hover:shadow-warm-md hover:border-brand-200 hover:scale-[1.01] transition-all duration-200"
-            @click="goToPerson(person)"
+            :href="`/people/${person.id}`"
+            class="group block"
           >
-            <!-- Avatar -->
-            <PersonAvatar
-              :person="person"
-              :alt="person.name"
-              shape="none"
-              class="aspect-square bg-brand-100"
-              fallback-class="text-6xl font-bold text-brand-700"
-            />
-
-            <!-- Info -->
-            <div class="p-4">
-              <h3 class="text-lg font-semibold text-surface-900 truncate">
-                <span v-if="person.gender === 'M'" class="text-surface-400">&#9794;</span>
-                <span v-else-if="person.gender === 'F'" class="text-surface-400">&#9792;</span>
-                {{ personLabel(person) }}
-              </h3>
-              <p class="text-sm text-surface-500 mt-1">
-                {{ $tc(':count média|:count médias', person.media_count) }}
-              </p>
-              <p v-if="person.birth_date" class="text-xs text-surface-400 mt-1">
-                {{ formatLongDate(person.birth_date) }}
-                {{ person.death_date ? ' - ' + formatLongDate(person.death_date) : '' }}
-              </p>
-            </div>
-          </div>
+            <PhotoPrint small corners class="transition group-hover:-translate-y-1">
+              <PersonAvatar
+                :person="person"
+                :alt="person.name"
+                shape="none"
+                class="w-full aspect-[4/5] bg-surface-100"
+                fallback-class="font-display text-6xl font-semibold text-surface-400"
+              />
+            </PhotoPrint>
+            <h3 class="mt-3 font-display text-lg font-semibold leading-snug text-surface-900 group-hover:underline">{{ personLabel(person) }}</h3>
+            <p v-if="person.birth_date" class="mt-1 font-hand text-[22px] leading-none text-surface-700">{{ String(person.birth_date).slice(0, 4) }}{{ person.death_date ? ` – ${String(person.death_date).slice(0, 4)}` : '' }}</p>
+            <p class="mt-1 text-sm text-surface-500">{{ personMeta(person) }}</p>
+          </Link>
         </div>
 
         <!-- Empty State -->
         <div
           v-else
-          class="text-center py-16 bg-white rounded-lg shadow-xs"
+          class="leaf text-center py-16"
         >
           <svg
             class="mx-auto h-16 w-16 text-surface-300"
@@ -181,9 +167,10 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { searchPeople } from '@/utils/personSearch';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, Link } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PersonFormModal from '@/Components/PersonFormModal.vue';
+import PhotoPrint from '@/Components/PhotoPrint.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import PeopleSegments from '@/Components/PeopleSegments.vue';
 import { personLabel } from '@/utils/personName';

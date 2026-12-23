@@ -15,7 +15,7 @@
           v-for="t in tabs"
           :key="t.value"
           type="button"
-          class="px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap border transition"
+          class="px-3.5 py-1.5 rounded-chip text-[13px] font-medium whitespace-nowrap border transition"
           :class="tab === t.value ? 'bg-action border-action text-white font-semibold' : 'bg-white border-surface-300 text-surface-600 hover:bg-surface-50'"
           @click="setTab(t.value)"
         >
@@ -60,7 +60,7 @@
             <span v-if="m.is_document && m.thumbnail_url" class="absolute top-1 right-1 px-1 rounded bg-black/55 text-snow text-[10px]" aria-hidden="true">📄</span>
             <span
               v-if="indexOf(m.id) >= 0"
-              class="absolute top-1 left-1 min-w-6 h-6 px-1.5 rounded-full bg-action text-white text-xs font-bold flex items-center justify-center shadow"
+              class="absolute top-1 left-1 min-w-6 h-6 px-1.5 rounded-chip bg-action text-white text-xs font-bold flex items-center justify-center shadow"
             >{{ indexOf(m.id) + 1 }}</span>
             <span v-if="m.taken_at" class="absolute bottom-0 inset-x-0 px-1.5 py-0.5 text-[10px] text-snow bg-linear-to-t from-black/60 to-transparent text-left">
               {{ shortDate(m.taken_at) }}

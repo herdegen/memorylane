@@ -7,7 +7,7 @@
           v-for="p in chosen"
           :key="p.id"
           type="button"
-          class="inline-flex items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-action text-white text-sm font-semibold"
+          class="inline-flex items-center gap-2 pl-1 pr-3 py-1 rounded-chip bg-action text-white text-sm font-semibold"
           :aria-label="$t('Retirer :name', { name: p.name })"
           @click="toggle(p)"
         >
@@ -22,7 +22,7 @@
       </label>
 
       <!-- Sans recherche : les personnes présentes sur l'album ; sinon tout l'annuaire -->
-      <p class="text-xs font-semibold uppercase tracking-wide text-surface-500">
+      <p class="text-sm font-semibold text-surface-500">
         {{ query.trim() ? $t('Résultats') : $t('Sur les photos de l’album') }}
       </p>
       <div class="max-h-72 overflow-y-auto -mx-2">

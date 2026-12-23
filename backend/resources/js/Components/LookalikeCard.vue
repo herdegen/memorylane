@@ -2,13 +2,13 @@
   <!-- « Qui ressemble à qui ? » : la personne du jour, ses sosies dans la
        famille (note de jeu relative) et les deux visages les plus proches. -->
   <section v-if="card" class="space-y-4">
-    <h2 class="text-sm font-semibold uppercase tracking-wider text-surface-400">{{ $t('Qui ressemble à qui ?') }}</h2>
+    <h2 class="font-display text-xl sm:text-2xl font-semibold text-surface-900">{{ $t('Qui ressemble à qui ?') }}</h2>
 
-    <div class="flex flex-col sm:flex-row bg-white border border-surface-200 rounded-2xl overflow-hidden shadow-warm-md">
+    <div class="flex flex-col sm:flex-row gap-5 sm:gap-8">
       <!-- Les deux visages côte à côte (téléphone : bord à bord en haut ;
            ordinateur : encadrés à gauche, centrés en hauteur) -->
-      <div v-if="card.pair" class="shrink-0 sm:self-center sm:p-5 sm:pr-0">
-        <div class="relative grid grid-cols-2 sm:w-80 gap-px bg-surface-200 sm:rounded-xl overflow-hidden">
+      <div v-if="card.pair" class="shrink-0">
+        <div class="relative grid grid-cols-2 sm:w-80 gap-px bg-surface-200 ">
           <Link
             v-for="(face, i) in card.pair"
             :key="face.media_id + i"
@@ -29,12 +29,12 @@
         </div>
       </div>
 
-      <div class="flex-1 min-w-0 p-5 sm:p-6 flex flex-col gap-4">
+      <div class="flex-1 min-w-0 flex flex-col gap-4">
         <!-- La personne du jour -->
         <Link :href="`/people/${card.person.id}`" class="flex items-center gap-3 group">
           <PersonAvatar :person="card.person" size="12" class="ring-2 ring-brand-200" />
           <span class="min-w-0">
-            <span class="block text-xs font-semibold uppercase tracking-widest text-brand-700">{{ $t('Aujourd\'hui') }}</span>
+            <span class="block text-sm font-semibold text-brand-700">{{ $t('Aujourd\'hui') }}</span>
             <span class="block font-display text-xl sm:text-2xl font-semibold text-surface-900 leading-tight group-hover:underline">
               {{ $t(':name ressemble à…', { name: card.person.first_name }) }}
             </span>

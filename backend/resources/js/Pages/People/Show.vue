@@ -19,7 +19,7 @@
         <Link
           v-if="isFriends"
           :href="`/network?focus=${person.id}`"
-          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 backdrop-blur text-sm font-semibold text-surface-900 shadow-warm-md hover:bg-white transition"
+          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-chip bg-white/90 backdrop-blur text-sm font-semibold text-surface-900 shadow-warm-md hover:bg-white transition"
           :title="$t('Voir ses liens dans le réseau du cercle')"
         >
           <CircleKindIcon kind="friends" class="w-4 h-4" />
@@ -28,7 +28,7 @@
         <button
           v-if="!isFriends"
           @click="playLifeSlideshow"
-          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 backdrop-blur text-sm font-semibold text-surface-900 shadow-warm-md hover:bg-white transition"
+          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-chip bg-white/90 backdrop-blur text-sm font-semibold text-surface-900 shadow-warm-md hover:bg-white transition"
         >
           <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
           {{ $t('Diaporama de sa vie') }}
@@ -36,7 +36,7 @@
         <Link
           v-if="timeUrl"
           :href="timeUrl"
-          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 backdrop-blur text-sm font-semibold text-surface-900 shadow-warm-md hover:bg-white transition"
+          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-chip bg-white/90 backdrop-blur text-sm font-semibold text-surface-900 shadow-warm-md hover:bg-white transition"
           :title="$t('Sur la carte, au fil des années : ses ancêtres et descendants, frères et sœurs, oncles, tantes, cousins et leurs enfants')"
         >
           <span aria-hidden="true">⏳</span>
@@ -133,7 +133,7 @@
         </div>
 
         <div class="min-w-0 max-w-full">
-          <div class="hidden sm:block text-xs font-semibold uppercase tracking-widest text-brand-700">{{ peopleLabel }}</div>
+          <div class="hidden sm:block text-sm font-semibold text-brand-700">{{ peopleLabel }}</div>
           <h1 class="font-display text-[26px] sm:text-[42px] font-bold text-surface-900 leading-tight">
             {{ personLabel(person) }}
             <span v-if="person.gender === 'M'" class="text-surface-400 text-2xl align-middle" :title="$t('Masculin')">&#9794;</span>
@@ -149,7 +149,7 @@
             <span>{{ $tc(':count média|:count médias', person.media_count || 0) }}</span>
             <span
               v-if="isSelf"
-              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 text-xs font-medium"
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-chip bg-brand-100 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 text-xs font-medium"
             >
               <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>
               {{ $t("C'est moi") }}
@@ -204,7 +204,7 @@
             v-else-if="account.canInvite"
             type="button"
             @click="showInviteModal = true"
-            class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-action hover:bg-action-hover text-white text-sm font-semibold shadow-warm-sm transition"
+            class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-chip bg-action hover:bg-action-hover text-white text-sm font-semibold shadow-warm-sm transition"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
             {{ $t('Inviter sur MemoryLane') }}
@@ -236,7 +236,7 @@
 
     <!-- ================= Mode amis : la rencontre, à la place du mini-arbre ================= -->
     <section v-if="isFriends && viewerPersonId && !isSelf" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-      <div class="bg-white border border-surface-200 rounded-2xl p-5 sm:p-6 grid gap-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+      <div class="leaf py-5 grid gap-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
         <HowWeMetPanel :person-id="person.id" />
         <Link href="/network" class="btn-secondary self-start">{{ $t('Voir dans le réseau') }}</Link>
       </div>
@@ -306,7 +306,7 @@
             </svg>
             <h3 class="min-w-0 truncate text-base font-semibold text-surface-900">{{ g.album.name }}</h3>
           </template>
-          <h3 v-else class="text-sm font-semibold uppercase tracking-wider text-surface-500">{{ g.year ?? $t('Sans date') }}</h3>
+          <h3 v-else class="text-sm font-semibold text-surface-500">{{ g.year ?? $t('Sans date') }}</h3>
           <span class="text-sm text-surface-500">{{ g.ids.length }}</span>
           <Link v-if="g.album" :href="`/albums/${g.album.id}`" class="ml-auto min-h-9 inline-flex items-center text-sm font-medium text-brand-700 dark:text-brand-400 hover:underline shrink-0">
             {{ $t("Voir l'album →") }}
@@ -336,7 +336,7 @@
 
     <!-- Empty State -->
     <div v-else class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div class="text-center py-12 bg-white rounded-lg shadow-xs">
+      <div class="leaf text-center py-12">
         <svg class="mx-auto h-12 w-12 text-surface-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
         </svg>

@@ -12,7 +12,7 @@
           </div>
           <button
             type="button"
-            class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white border border-surface-200 text-sm font-medium text-surface-700 hover:bg-surface-50 shadow-xs"
+            class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-chip bg-white border border-surface-200 text-sm font-medium text-surface-700 hover:bg-surface-50 shadow-xs"
             @click="showTutorial = true"
           >
             <span class="w-5 h-5 rounded-full bg-brand-100 text-brand-700 text-xs font-bold flex items-center justify-center">?</span>

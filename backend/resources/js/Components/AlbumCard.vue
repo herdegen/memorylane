@@ -47,7 +47,7 @@
     <div class="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-10 flex items-center gap-1.5">
       <span
         v-if="album.is_smart"
-        class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-violet-100/95 text-violet-700 backdrop-blur-sm"
+        class="inline-flex items-center px-2 py-0.5 rounded-chip text-[11px] font-semibold bg-violet-100/95 text-violet-700 backdrop-blur-sm"
         :title="$t('Album intelligent : se remplit automatiquement')"
       >
         ✦ {{ $t('Auto') }}

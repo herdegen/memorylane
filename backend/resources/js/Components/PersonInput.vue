@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white rounded-xl border border-surface-200 shadow-xs p-6">
+  <div class="leaf py-5">
     <div class="flex items-center justify-between mb-4">
       <h2 class="text-lg font-semibold text-surface-900">{{ $t('Personnes') }}</h2>
       <button
@@ -15,7 +15,7 @@
       <span
         v-for="person in mediaPeople"
         :key="person.id"
-        class="inline-flex items-center gap-2 px-3 py-0.5 min-h-9 rounded-full text-sm font-medium bg-brand-100 text-brand-700"
+        class="inline-flex items-center gap-2 px-3 py-0.5 min-h-9 rounded-chip text-sm font-medium bg-brand-100 text-brand-700"
       >
         <PersonAvatar :person="person" :size="5" fallback-class="bg-brand-200 text-brand-800 font-bold" />
         <span :title="person.restricted ? $t('Fiche d\'un autre cercle') : undefined">{{ personLabel(person) }}</span>

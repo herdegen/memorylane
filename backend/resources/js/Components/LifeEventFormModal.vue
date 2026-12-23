@@ -119,7 +119,7 @@
               <img v-if="p.thumbnail_url" :src="p.thumbnail_url" alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
               <span v-else class="w-full h-full flex items-center justify-center bg-surface-100 text-2xl" :title="p.name || $t('Document')" aria-hidden="true">📄</span>
               <span v-if="p.is_document && p.thumbnail_url" class="absolute bottom-0.5 right-0.5 text-[11px]" aria-hidden="true">📄</span>
-              <span class="absolute bottom-0.5 left-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-black/60 text-snow text-[11px] font-semibold flex items-center justify-center">{{ i + 1 }}</span>
+              <span class="absolute bottom-0.5 left-0.5 min-w-[18px] h-[18px] px-1 rounded-chip bg-black/60 text-snow text-[11px] font-semibold flex items-center justify-center">{{ i + 1 }}</span>
               <button
                 type="button"
                 class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full flex items-center justify-center text-[12px]"

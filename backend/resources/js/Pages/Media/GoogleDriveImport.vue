@@ -80,7 +80,7 @@
               <li
                 v-for="doc in selected.slice(0, 12)"
                 :key="doc.id"
-                class="max-w-[14rem] truncate rounded-full bg-surface-100 px-2.5 py-1 text-xs text-surface-700"
+                class="max-w-[14rem] truncate rounded-chip bg-surface-100 px-2.5 py-1 text-xs text-surface-700"
                 :title="doc.name"
               >
                 {{ doc.name }}

@@ -2,15 +2,64 @@
   <Head :title="$t('Accueil')" />
   <AppLayout>
     <div class="page-container">
-      <div class="page-content flex flex-col gap-6 sm:gap-9 px-4 sm:px-6 lg:px-8">
+      <div class="page-content flex flex-col gap-10 sm:gap-14 px-4 sm:px-6 lg:px-8">
 
-        <!-- Salutation -->
-        <div class="order-first">
-          <p class="font-hand text-2xl sm:text-[32px] leading-none text-surface-700">{{ formattedToday }}</p>
-          <h1 class="mt-1.5 font-display text-[28px] sm:text-5xl font-semibold text-surface-900">
-            {{ user ? $t('Bonjour, :name.', { name: user.name.split(' ')[0] }) : $t('Bonjour.') }}
-          </h1>
-        </div>
+        <!-- ============ La page du jour : la date et le mot d'accueil à
+             gauche, les tirages posés à droite (téléphone : dessous) ============ -->
+        <section class="-order-2 grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-14 lg:items-center" data-tour="today">
+          <div>
+            <p class="font-hand text-[26px] sm:text-[32px] leading-none text-surface-700">{{ formattedToday }}</p>
+            <h1 class="mt-3 font-display text-[34px] sm:text-5xl font-semibold leading-[1.08] text-surface-900 text-balance">
+              {{ user ? $t('Bonjour, :name.', { name: user.name.split(' ')[0] }) : $t('Bonjour.') }}
+            </h1>
+            <template v-if="onThisDay.length">
+              <p class="mt-4 text-[17px] leading-relaxed text-surface-600">{{ dayLine }}</p>
+              <button type="button" class="btn-primary mt-5 min-h-11" @click="playMemories(0)">
+                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+                {{ $t('Revivre en diaporama') }}
+              </button>
+            </template>
+            <template v-else-if="personOfTheDay">
+              <p class="mt-5 font-hand text-[26px] leading-none text-brand-700">{{ $t('La personne du jour') }}</p>
+              <p class="mt-1.5 font-display text-2xl font-semibold text-surface-900">{{ personOfTheDay.name }}</p>
+              <p class="mt-1.5 text-surface-600">{{ personOfTheDayLine }}</p>
+              <Link :href="`/people/${personOfTheDay.id}`" class="btn-primary mt-5 min-h-11">{{ $t('Voir sa fiche') }}</Link>
+            </template>
+          </div>
+
+          <div class="flex items-center lg:justify-between gap-8 overflow-x-auto sm:overflow-visible snap-x -mx-4 px-6 sm:mx-0 sm:px-2 py-3 [scrollbar-width:none]">
+            <component
+              :is="p.href ? Link : 'button'"
+              v-for="(p, i) in prints"
+              :key="p.media.id"
+              :href="p.href"
+              :type="p.href ? undefined : 'button'"
+              class="shrink-0 snap-center max-w-[76vw] transition hover:-translate-y-1"
+              :class="i % 2 ? 'sm:translate-y-6' : ''"
+              :style="{ rotate: `${TILTS[i % TILTS.length]}deg` }"
+              @click="p.href || playMemories(p.index)"
+            >
+              <!-- 1re photo = image principale du haut de page : pas de lazy -->
+              <PhotoPrint
+                :src="p.src"
+                :date="p.media.taken_at"
+                corners
+                :eager="i === 0"
+                img-class="block h-60 sm:h-64 w-auto min-w-32 max-w-full sm:max-w-60 object-cover"
+              />
+              <span class="mt-4 block text-center font-hand text-[25px] leading-none text-surface-900">{{ p.caption }}</span>
+            </component>
+            <PersonAvatar
+              v-if="!prints.length && personOfTheDay"
+              :name="personOfTheDay.name"
+              :src="personOfTheDay.avatar_url"
+              shape="none"
+              eager
+              class="w-52 aspect-[3/4] bg-surface-100"
+              fallback-class="font-display text-7xl font-semibold text-surface-400"
+            />
+          </div>
+        </section>
 
         <!-- Installer l'application (téléphone, hors appli installée) -->
         <InstallAppBanner />
@@ -27,146 +76,50 @@
         <!-- Corrections proposées par une autre famille sur une fiche commune -->
         <SharedPeopleCard />
 
-        <!-- Récaps à la une : « Prénom au fil des ans » autour de son anniversaire -->
-        <RecapStrip v-if="recaps.length" :recaps="recaps" />
-
-        <!-- ============ Souvenirs « Il y a N ans » : la page du jour, chaque
-             photo dans le tirage de son époque ============ -->
-        <div v-if="prints.length" class="sm:order-first" data-tour="today">
-          <h2 class="sr-only">{{ $t('Vos souvenirs du jour') }}</h2>
-          <div class="flex items-end gap-6 sm:gap-8 overflow-x-auto sm:flex-wrap sm:overflow-visible snap-x -mx-4 px-6 sm:mx-0 sm:px-2 pt-3 pb-3 [scrollbar-width:none]">
-            <button
-              v-for="(p, i) in prints"
-              :key="p.media.id"
-              type="button"
-              class="group shrink-0 snap-center max-w-[78vw] text-left transition hover:-translate-y-1"
-              :style="{ rotate: `${TILTS[i % TILTS.length]}deg` }"
-              @click="playMemories(p.index)"
-            >
-              <!-- 1re photo = image principale du haut de page : pas de lazy -->
-              <PhotoPrint
-                v-if="p.src"
-                :src="p.src"
-                :date="p.media.taken_at"
-                corners
-                :eager="i === 0"
-                img-class="block h-52 w-auto min-w-28 max-w-full sm:max-w-64 object-cover"
-              />
-              <span v-else class="block w-44 h-52 bg-surface-200"></span>
-              <span class="mt-3 block text-center font-hand text-2xl leading-none text-surface-900">
-                {{ p.year }}, {{ $tc('il y a :count an|il y a :count ans', p.years_ago) }}
-              </span>
-              <span v-if="p.more" class="mt-1 block text-center text-sm text-surface-500">{{ $tc('et :count autre photo|et :count autres photos', p.more) }}</span>
-            </button>
-            <div class="shrink-0 self-center max-w-72 pr-4">
-              <p v-if="prints.length < 3" class="hidden sm:block mb-4 font-display text-2xl font-semibold leading-snug text-surface-900 text-balance">{{ $t('Ce jour-là, dans vos photos.') }}</p>
-              <button type="button" class="btn-primary min-h-11" @click="playMemories(0)">
-                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-                {{ $t('Revivre en diaporama') }}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- ============ Personne du jour (repli sans souvenir daté) ============ -->
-        <div v-if="!prints.length && personOfTheDay" class="space-y-4 sm:order-first" data-tour="today">
-          <h2 class="font-hand text-[28px] leading-none text-surface-900">{{ $t('La personne du jour') }}</h2>
-          <div class="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-12">
-            <div class="flex items-end gap-6 sm:gap-9 overflow-x-auto lg:overflow-visible snap-x -mx-4 px-6 sm:mx-0 sm:px-2 pt-2 pb-3 [scrollbar-width:none]">
-              <Link
-                v-for="(p, i) in personOfTheDay.photos.filter((x) => thumbnailUrl(x))"
-                :key="p.id"
-                :href="`/media/${p.id}`"
-                class="shrink-0 snap-center max-w-[72vw] transition hover:-translate-y-1"
-                :style="{ rotate: `${TILTS[i % TILTS.length]}deg` }"
-              >
-                <PhotoPrint
-                  :src="conversionUrl(p, 'medium') || thumbnailUrl(p)"
-                  :date="p.taken_at"
-                  corners
-                  :eager="i === 0"
-                  img-class="block h-44 sm:h-52 w-auto min-w-24 max-w-full sm:max-w-64 object-cover"
-                />
-                <span class="mt-3 block text-center font-hand text-2xl leading-none text-surface-900">{{ String(p.taken_at).slice(0, 4) }}</span>
-              </Link>
-              <PersonAvatar
-                v-if="!personOfTheDay.photos.length"
-                :name="personOfTheDay.name"
-                :src="personOfTheDay.avatar_url"
-                shape="none"
-                eager
-                class="w-40 aspect-[3/4] bg-surface-100"
-                fallback-class="font-display text-6xl font-semibold text-surface-400"
-              />
-            </div>
-            <div class="lg:max-w-xs">
-              <p class="font-display text-2xl sm:text-3xl font-semibold text-surface-900">{{ personOfTheDay.name }}</p>
-              <p class="mt-2 text-surface-600">{{ personOfTheDayLine }}</p>
-              <Link :href="`/people/${personOfTheDay.id}`" class="btn-primary mt-4 min-h-11">{{ $t('Voir sa fiche') }}</Link>
-            </div>
-          </div>
-        </div>
-
-        <!-- ============ Fêtes & anniversaires ============ -->
-        <div v-if="celebrations.length > 0" class="space-y-4">
-          <h2 class="font-hand text-[28px] leading-none text-surface-900">{{ $t('À souhaiter bientôt') }}</h2>
-          <div class="flex flex-nowrap gap-3 overflow-x-auto [scrollbar-width:none] -mx-4 px-4 sm:-mx-1 sm:px-1 py-1"
-            :class="{ 'sm:flex-wrap': allCelebrations || celebrationsShown > LINE }"
-          >
-            <Link
-              v-for="(c, i) in shownCelebrations"
-              :key="i"
-              :href="`/people/${c.person_id}`"
-              class="flex items-center gap-3 py-2.5 pl-3 pr-5 bg-white rounded-full shadow-warm-sm transition hover:shadow-warm-md shrink-0 whitespace-nowrap"
-              :class="[
-                c.days_until === 0 ? 'border' : 'border border-dashed opacity-80 hover:opacity-100',
-                c.kind === 'memorial' ? 'border-surface-300' : (c.days_until === 0 ? 'border-brand-300' : 'border-surface-300'),
-              ]"
-            >
-              <div
-                class="w-11 h-11 rounded-full overflow-hidden flex items-center justify-center shrink-0"
-                :class="c.kind === 'memorial' ? 'bg-surface-100' : 'bg-brand-100'"
-              >
-                <img v-if="c.avatar_url" :src="c.avatar_url" class="w-full h-full object-cover" :class="{ grayscale: c.kind === 'memorial' }" loading="lazy" decoding="async" />
-                <span v-else class="text-lg">{{ c.emoji }}</span>
-              </div>
-              <div>
-                <div class="text-sm font-semibold text-surface-900">{{ c.emoji }} {{ c.title }}</div>
-                <div class="text-xs text-surface-500">{{ c.sub }}</div>
-              </div>
-            </Link>
+        <div class="grid gap-10 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-14">
+          <!-- ============ Fêtes & anniversaires ============ -->
+          <section v-if="celebrations.length" class="leaf">
+            <h2 class="font-hand text-[30px] leading-none text-surface-900">{{ $t('À souhaiter bientôt') }}</h2>
+            <ul class="mt-3">
+              <li v-for="(c, i) in shownCelebrations" :key="i" class="border-b border-surface-200">
+                <Link :href="`/people/${c.person_id}`" class="group flex items-center gap-3 py-2.5">
+                  <PersonAvatar :name="c.title" :src="c.avatar_url || undefined" :size="10" :img-class="c.kind === 'memorial' ? 'grayscale' : ''" fallback-class="bg-surface-100 text-surface-500 font-semibold" />
+                  <span class="min-w-0">
+                    <span class="block font-semibold leading-snug text-surface-900 group-hover:underline">{{ c.title }}</span>
+                    <span class="block text-sm" :class="c.days_until === 0 ? 'text-brand-700 font-medium' : 'text-surface-500'">{{ c.sub }}</span>
+                  </span>
+                </Link>
+              </li>
+            </ul>
             <button
               v-if="celebrations.length > celebrationsShown"
               type="button"
-              class="shrink-0 min-h-11 px-4 rounded-full text-sm font-semibold text-brand-700 dark:text-brand-300 hover:bg-surface-100 whitespace-nowrap"
+              class="mt-1 min-h-11 text-sm font-semibold text-surface-700 underline underline-offset-4 hover:text-surface-900"
               :aria-expanded="allCelebrations"
               @click="allCelebrations = !allCelebrations"
             >{{ allCelebrations ? $t('Réduire') : $t('Voir plus') }}</button>
-          </div>
+          </section>
+
+          <!-- Récaps à la une : « Prénom au fil des ans » autour de son anniversaire -->
+          <RecapStrip v-if="recaps.length" :recaps="recaps" class="leaf min-w-0" />
         </div>
 
         <!-- ============ Une histoire de famille ============ -->
-        <Link
-          v-if="story"
-          :href="`/stories/${story.id}`"
-          class="group flex flex-col sm:flex-row overflow-hidden bg-white border border-surface-200 rounded-2xl hover:border-brand-400 hover:shadow-warm-md transition"
-        >
-          <div v-if="story.cover" class="relative sm:w-56 h-36 sm:h-auto shrink-0 bg-surface-100 overflow-hidden">
-            <img :src="story.cover" alt="" class="absolute inset-0 w-full h-full object-cover object-top" loading="lazy" decoding="async" />
-          </div>
-          <div class="p-4 sm:p-5 flex flex-col gap-1.5 min-w-0">
-            <span class="text-xs font-semibold uppercase tracking-wider text-brand-600">{{ story.new ? $t('Nouvelle histoire de famille') : $t('Une histoire de famille') }}</span>
-            <span class="font-display text-xl font-bold text-surface-900 leading-snug">{{ story.title }}</span>
-            <span v-if="story.summary" class="text-sm text-surface-600 line-clamp-3">{{ story.summary }}</span>
-            <span class="mt-1 text-sm font-semibold text-brand-700 group-hover:underline">{{ $tc('Lire l’histoire (:count chapitre)|Lire l’histoire (:count chapitres)', story.chapters) }} →</span>
-          </div>
+        <Link v-if="story" :href="`/stories/${story.id}`" class="leaf group flex flex-col sm:flex-row gap-6 sm:gap-12 sm:items-center !pt-8">
+          <PhotoPrint v-if="story.cover" :src="story.cover" corners class="sm:w-80 shrink-0 mx-1.5 sm:-rotate-1" img-class="w-full h-52 object-cover object-top" />
+          <span class="min-w-0 max-w-xl">
+            <span class="block font-hand text-[26px] leading-none text-brand-700">{{ story.new ? $t('Nouvelle histoire de famille') : $t('Une histoire de famille') }}</span>
+            <span class="mt-2 block font-display text-2xl sm:text-[32px] font-semibold text-surface-900 leading-tight group-hover:underline">{{ story.title }}</span>
+            <span v-if="story.summary" class="mt-2.5 block text-surface-600 line-clamp-3">{{ story.summary }}</span>
+            <span class="mt-3 block text-sm font-semibold text-surface-900 underline underline-offset-4">{{ $tc('Lire l’histoire (:count chapitre)|Lire l’histoire (:count chapitres)', story.chapters) }}</span>
+          </span>
         </Link>
 
         <!-- ============ Qui ressemble à qui ? (réglage LOOKALIKE_ENABLED) ============ -->
-        <LookalikeCard v-if="lookalikeEnabled" />
+        <LookalikeCard v-if="lookalikeEnabled" class="leaf" />
 
         <!-- ============ Quêtes : complétez la mémoire familiale (téléphone : en premier) ============ -->
-        <QuestCard data-tour="quests" class="order-first sm:order-none" />
+        <QuestCard data-tour="quests" class="leaf max-sm:-order-1" />
 
         <!-- ============ Notifications push (invitation, masquable) ============ -->
         <PushPromptCard />
@@ -174,7 +127,7 @@
         <!-- ============ Bien démarrer (masquable par personne) ============ -->
         <div
           v-if="guideVisible"
-          class="relative flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 bg-linear-to-br from-brand-50 to-white border border-brand-200 rounded-2xl px-4 sm:px-7 py-4 sm:py-5"
+          class="relative flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 leaf"
         >
           <button
             @click="hideGuide"
@@ -201,67 +154,13 @@
           </Link>
         </div>
 
-        <!-- ============ Accès rapide (desktop ; sur téléphone la barre d'onglets suffit) ============ -->
-        <div class="hidden sm:block">
-          <h2 class="text-sm font-semibold uppercase tracking-wider text-surface-400 mb-4">{{ $t('Accès rapide') }}</h2>
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <Link href="/media/upload" class="action-card group">
-              <div class="flex items-start gap-4">
-                <div class="action-card-icon action-card-icon--brand shrink-0">
-                  <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 class="font-semibold text-surface-900">{{ $t('Ajouter des photos') }}</h3>
-                  <p class="text-sm text-surface-500 mt-0.5">{{ $t('Depuis le téléphone ou l\'ordinateur') }}</p>
-                </div>
-              </div>
-            </Link>
-
-            <Link href="/media" class="action-card group">
-              <div class="flex items-start gap-4">
-                <div class="action-card-icon action-card-icon--teal shrink-0">
-                  <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 class="font-semibold text-surface-900">{{ $t('Mes photos') }}</h3>
-                  <p class="text-sm text-surface-500 mt-0.5">{{ $t('Tous vos médias') }}</p>
-                </div>
-              </div>
-            </Link>
-
-            <Link href="/people" class="action-card group">
-              <div class="flex items-start gap-4">
-                <div class="action-card-icon action-card-icon--rose shrink-0">
-                  <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 class="font-semibold text-surface-900">{{ isFriends ? $t('Amis') : $t('Proches') }}</h3>
-                  <p class="text-sm text-surface-500 mt-0.5">{{ isFriends ? $t('Les fiches du cercle') : $t('Votre famille') }}</p>
-                </div>
-              </div>
-            </Link>
-
-            <Link :href="isFriends ? '/network' : '/family-tree'" class="action-card group">
-              <div class="flex items-start gap-4">
-                <div class="action-card-icon action-card-icon--violet shrink-0">
-                  <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 class="font-semibold text-surface-900">{{ isFriends ? $t('Réseau') : $t('Arbre') }}</h3>
-                  <p class="text-sm text-surface-500 mt-0.5">{{ isFriends ? $t('Qui apparaît avec qui') : $t('Généalogie') }}</p>
-                </div>
-              </div>
-            </Link>
-          </div>
-        </div>
+        <!-- ============ Accès rapide (ordinateur ; sur téléphone la barre d'onglets suffit) ============ -->
+        <nav class="hidden sm:flex flex-wrap gap-x-10 gap-y-2 leaf font-display text-lg font-semibold text-surface-900" :aria-label="$t('Accès rapide')">
+          <Link href="/media/upload" class="hover:underline underline-offset-4">{{ $t('Ajouter des photos') }}</Link>
+          <Link href="/media" class="hover:underline underline-offset-4">{{ $t('Mes photos') }}</Link>
+          <Link href="/people" class="hover:underline underline-offset-4">{{ isFriends ? $t('Amis') : $t('Proches') }}</Link>
+          <Link :href="isFriends ? '/network' : '/family-tree'" class="hover:underline underline-offset-4">{{ isFriends ? $t('Réseau') : $t('Arbre') }}</Link>
+        </nav>
 
       </div>
     </div>
@@ -368,11 +267,16 @@ const personOfTheDayLine = computed(() => {
 });
 
 // Tirages posés sur la page : une photo par année, puis d'autres de ces mêmes
-// années tant qu'il reste de la place. `more` : ce que le diaporama ajoute.
-const TILTS = [-1.2, 0.8, -0.5, 1];
-const PRINTS = 4;
+// années tant qu'il reste de la place ; sans souvenir, ceux de la personne du jour.
+const TILTS = [-1.4, 1, -0.6];
+const PRINTS = 3;
+const srcOf = (m) => conversionUrl(m, 'medium') || thumbnailUrl(m);
 const prints = computed(() => {
   const groups = props.onThisDay;
+  if (!groups.length) {
+    return (props.personOfTheDay?.photos ?? []).filter(srcOf).slice(0, PRINTS)
+      .map((m) => ({ media: m, src: srcOf(m), href: `/media/${m.id}`, caption: String(m.taken_at).slice(0, 4) }));
+  }
   const taken = groups.map((_, i) => (i < PRINTS ? 1 : 0));
   let left = PRINTS - taken.reduce((a, b) => a + b, 0);
   for (let g = 0; left > 0 && g < groups.length; g++) {
@@ -380,14 +284,22 @@ const prints = computed(() => {
     taken[g] += extra;
     left -= extra;
   }
-  return groups.flatMap((group, g) => group.media.slice(0, taken[g]).map((m, k) => ({
+  return groups.flatMap((group, g) => group.media.slice(0, taken[g]).map((m, n) => ({
     media: m,
-    src: conversionUrl(m, 'medium') || thumbnailUrl(m),
-    year: group.year,
-    years_ago: group.years_ago,
-    index: memoryOffset(g) + k,
-    more: k === taken[g] - 1 ? group.media.length - taken[g] : 0,
-  })));
+    src: srcOf(m),
+    index: memoryOffset(g) + n,
+    caption: `${group.year}, ${tc('il y a :count an|il y a :count ans', group.years_ago)}`,
+  }))).filter((p) => p.src);
+});
+
+const dayLine = computed(() => {
+  const years = props.onThisDay.map((g) => Number(g.year));
+  const from = Math.min(...years);
+  const to = Math.max(...years);
+  const count = props.onThisDay.reduce((sum, g) => sum + g.media.length, 0);
+  return from === to
+    ? tc(':count photo prise ce jour-là, en :from.|:count photos prises ce jour-là, en :from.', count, { from })
+    : tc(':count photo prise ce jour-là, de :from à :to.|:count photos prises ce jour-là, de :from à :to.', count, { from, to });
 });
 
 // ---- Diaporama des souvenirs (toutes années confondues) ----

@@ -7,7 +7,7 @@
       <button
         v-if="s.type === 'role' && s.compact && !s.people.length"
         type="button"
-        class="inline-flex items-center gap-2 h-9 px-3.5 rounded-full border border-dashed border-surface-300 text-sm font-semibold text-surface-700 hover:border-brand-400 hover:text-brand-700"
+        class="inline-flex items-center gap-2 h-9 px-3.5 rounded-chip border border-dashed border-surface-300 text-sm font-semibold text-surface-700 hover:border-brand-400 hover:text-brand-700"
         @click="$emit('edit-role', s)"
       >
         <span aria-hidden="true">+</span> {{ $t('Mettre quelqu’un à l’honneur') }}
@@ -37,11 +37,11 @@
             {{ $t('Tout voir') }}
           </button>
         </div>
-        <p v-if="s.why" class="-mt-1.5 mb-3 inline-flex text-xs text-surface-500 bg-surface-100 rounded-full px-2.5 py-0.5">{{ s.why }}</p>
+        <p v-if="s.why" class="-mt-1.5 mb-3 inline-flex text-xs text-surface-500 bg-surface-100 rounded-chip px-2.5 py-0.5">{{ s.why }}</p>
 
         <!-- Personnes du rôle -->
         <div v-if="s.type === 'role' && s.people.length" class="flex flex-wrap gap-2 mb-3">
-          <span v-for="p in s.people" :key="p.id" class="inline-flex items-center gap-2 pl-1 pr-3.5 py-1 rounded-full bg-white shadow-warm-sm text-sm font-semibold text-surface-800">
+          <span v-for="p in s.people" :key="p.id" class="inline-flex items-center gap-2 pl-1 pr-3.5 py-1 rounded-chip bg-white shadow-warm-sm text-sm font-semibold text-surface-800">
             <PersonAvatar :person="p" :size="8" />
             {{ p.first_name }}
           </span>
@@ -97,7 +97,7 @@
             v-for="p in s.people"
             :key="p.id"
             type="button"
-            class="shrink-0 inline-flex items-center gap-2.5 pl-1 pr-4 py-1 rounded-full bg-white shadow-warm-sm hover:shadow-warm-md text-left transition"
+            class="shrink-0 inline-flex items-center gap-2.5 pl-1 pr-4 py-1 rounded-chip bg-white shadow-warm-sm hover:shadow-warm-md text-left transition"
             @click="$emit('filter', { label: p.name, ids: p.ids })"
           >
             <PersonAvatar :person="p" :size="9" />

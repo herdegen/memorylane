@@ -36,7 +36,7 @@
           v-for="tp in TYPES"
           :key="tp.value"
           type="button"
-          class="px-3 py-1 rounded-full text-[13px] font-medium border transition"
+          class="px-3 py-1 rounded-chip text-[13px] font-medium border transition"
           :class="type === tp.value ? 'bg-action border-action text-white' : 'bg-white border-surface-300 text-surface-600 hover:bg-surface-50'"
           @click="type = tp.value"
         >

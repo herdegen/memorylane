@@ -3931,7 +3931,7 @@
     "Abréger": "Kürzen",
     "Voir toutes les générations": "Alle Generationen anzeigen",
     "il y a :count an|il y a :count ans": "vor :count Jahr|vor :count Jahren",
-    "et :count autre photo|et :count autres photos": "und :count weiteres Foto|und :count weitere Fotos",
-    "Ce jour-là, dans vos photos.": "An diesem Tag, in deinen Fotos.",
-    "À souhaiter bientôt": "Demnächst zu gratulieren"
+    "À souhaiter bientôt": "Demnächst zu gratulieren",
+    ":count photo prise ce jour-là, en :from.|:count photos prises ce jour-là, en :from.": ":count Foto von diesem Tag, aus dem Jahr :from.|:count Fotos von diesem Tag, aus dem Jahr :from.",
+    ":count photo prise ce jour-là, de :from à :to.|:count photos prises ce jour-là, de :from à :to.": ":count Foto von diesem Tag, von :from bis :to.|:count Fotos von diesem Tag, von :from bis :to."
 }

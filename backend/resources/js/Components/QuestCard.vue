@@ -1,12 +1,12 @@
 <template>
   <div v-if="question || completedCount > 0" class="space-y-4">
     <div class="flex items-center justify-between">
-      <h2 class="text-sm font-semibold uppercase tracking-wider text-surface-400">{{ isFriends ? $t('Complétez vos souvenirs communs') : $t('Complétez la mémoire familiale') }}</h2>
+      <h2 class="font-display text-xl sm:text-2xl font-semibold text-surface-900">{{ isFriends ? $t('Complétez vos souvenirs communs') : $t('Complétez la mémoire familiale') }}</h2>
       <span
         v-if="completedCount > 0"
-        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-400 text-xs font-semibold"
+        class="text-sm text-brand-700 shrink-0"
       >
-        ✦ {{ $tc(':count souvenir complété|:count souvenirs complétés', completedCount) }}
+        {{ $tc(':count souvenir complété|:count souvenirs complétés', completedCount) }}
       </span>
     </div>
 
@@ -15,7 +15,7 @@
       <div
         v-if="question"
         :key="question.key"
-        class="flex flex-col sm:flex-row gap-4 sm:gap-5 bg-white border border-surface-200 rounded-2xl shadow-warm-md px-4 sm:px-6 py-4 sm:py-5"
+        class="flex flex-col sm:flex-row gap-5 sm:gap-8 pt-1"
       >
         <!-- Visuel : avatar / visage / photo (cliquable si une photo entière existe) -->
         <div class="shrink-0 flex sm:block justify-center">
@@ -23,7 +23,7 @@
             :is="fullPhotoUrl ? 'button' : 'div'"
             v-if="visualUrl"
             :type="fullPhotoUrl ? 'button' : undefined"
-            class="relative block rounded-xl overflow-hidden bg-surface-100 group"
+            class="relative block bg-surface-100 group"
             :class="[isMediaQuestion ? 'w-44 h-44' : 'w-24 h-24', fullPhotoUrl ? 'cursor-zoom-in' : '']"
             :aria-label="fullPhotoUrl ? $t('Voir la photo en grand') : undefined"
             @click="fullPhotoUrl && (showLightbox = true)"
@@ -50,7 +50,7 @@
         <!-- Question + saisie -->
         <div class="flex-1 min-w-0 flex flex-col gap-3">
           <div>
-            <div class="text-xs font-semibold uppercase tracking-widest text-brand-700">{{ question.type === 'research_question' ? $t('Qui sait ?') : $t('Le saviez-vous ?') }}</div>
+            <div class="text-sm font-semibold text-brand-700">{{ question.type === 'research_question' ? $t('Qui sait ?') : $t('Le saviez-vous ?') }}</div>
             <div class="font-display text-xl font-semibold text-surface-900 mt-1">{{ question.prompt }}</div>
             <Link
               v-if="question.person"
@@ -76,7 +76,7 @@
             </div>
             <!-- D'où vient la photo : album(s), date, qui l'a envoyée -->
             <p v-if="originText" class="text-xs text-surface-500 mt-0.5">
-              📁 <template v-for="(a, i) in origin.albums" :key="a.id"><Link :href="`/albums/${a.id}`" class="hover:text-brand-700 hover:underline">{{ a.name }}</Link><span v-if="i < origin.albums.length - 1">, </span></template>
+              <template v-for="(a, i) in origin.albums" :key="a.id"><Link :href="`/albums/${a.id}`" class="hover:text-brand-700 hover:underline">{{ a.name }}</Link><span v-if="i < origin.albums.length - 1">, </span></template>
               <span v-if="!origin.albums.length">{{ $t('Hors album') }}</span>
               <span v-if="originSuffix"> · {{ originSuffix }}</span>
             </p>
@@ -229,7 +229,7 @@
                 <button
                   v-if="question.how_met.via"
                   type="button"
-                  class="h-10 px-4 rounded-full text-sm font-semibold border-2 transition-colors"
+                  class="h-10 px-4 rounded-chip text-sm font-semibold border-2 transition-colors"
                   :class="form.context === 'friend' && form.via_person_id === question.how_met.via.id
                     ? 'border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300'
                     : 'border-surface-200 bg-white text-surface-700 hover:border-surface-300'"
@@ -241,7 +241,7 @@
                   v-for="c in question.how_met.contexts"
                   :key="c.key"
                   type="button"
-                  class="h-10 px-4 rounded-full text-sm font-semibold border transition-colors"
+                  class="h-10 px-4 rounded-chip text-sm font-semibold border transition-colors"
                   :class="form.context === c.key && !(c.key === 'friend' && form.via_person_id)
                     ? 'border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300'
                     : 'border-surface-200 bg-white text-surface-700 hover:border-surface-300'"

@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white rounded-xl border border-surface-200 shadow-xs p-6">
+  <div class="leaf py-5">
     <div class="flex items-center justify-between mb-1">
       <h2 class="text-lg font-semibold text-surface-900">{{ $t('Découper en clips') }}</h2>
       <span class="text-xs text-surface-400">{{ $tc(':count segment|:count segments', segments.length) }}</span>
@@ -21,7 +21,7 @@
           class="rounded-lg border border-surface-200 p-3"
         >
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold text-surface-500 uppercase tracking-wide">{{ $t('Clip :number', { number: index + 1 }) }}</span>
+            <span class="text-sm font-semibold text-surface-500">{{ $t('Clip :number', { number: index + 1 }) }}</span>
             <button
               type="button"
               class="text-xs text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200"

@@ -22,8 +22,8 @@
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-xl font-semibold text-surface-900">{{ $t('Arbre généalogique') }}</h2>
           <div class="inline-flex rounded-full border border-surface-200 p-0.5 text-xs font-semibold max-md:hidden">
-            <span class="px-3 py-1 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300">{{ $t('Arbre') }}</span>
-            <Link href="/network" class="px-3 py-1 rounded-full text-surface-600 hover:text-surface-900">{{ $t('Réseau') }}</Link>
+            <span class="px-3 py-1 rounded-chip bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300">{{ $t('Arbre') }}</span>
+            <Link href="/network" class="px-3 py-1 rounded-chip text-surface-600 hover:text-surface-900">{{ $t('Réseau') }}</Link>
           </div>
           <button
             @click="drawerOpen = false"
@@ -110,14 +110,14 @@
           <div v-if="!editing" class="px-4 pb-4">
             <dl class="space-y-2 text-sm">
               <div v-if="selectedPerson.data.birth_date || selectedPerson.data.birth_place">
-                <dt class="text-[11px] font-semibold uppercase tracking-wider text-surface-400">{{ $t('Naissance') }}</dt>
+                <dt class="text-sm font-semibold text-surface-400">{{ $t('Naissance') }}</dt>
                 <dd class="text-surface-700">
                   {{ selectedPerson.data.birth_date ? formatLongDate(selectedPerson.data.birth_date) : $t('Date inconnue') }}
                   <span v-if="selectedPerson.data.birth_place" class="text-surface-500"> — {{ selectedPerson.data.birth_place }}</span>
                 </dd>
               </div>
               <div v-if="selectedPerson.data.death_date || selectedPerson.data.death_place">
-                <dt class="text-[11px] font-semibold uppercase tracking-wider text-surface-400">{{ $t('Décès') }}</dt>
+                <dt class="text-sm font-semibold text-surface-400">{{ $t('Décès') }}</dt>
                 <dd class="text-surface-700">
                   {{ selectedPerson.data.death_date ? formatLongDate(selectedPerson.data.death_date) : $t('Date inconnue') }}
                   <span v-if="selectedPerson.data.death_place" class="text-surface-500"> — {{ selectedPerson.data.death_place }}</span>
@@ -125,7 +125,7 @@
                 </dd>
               </div>
               <div v-if="selectedPerson.data.maiden_name">
-                <dt class="text-[11px] font-semibold uppercase tracking-wider text-surface-400">{{ $t('Nom de naissance') }}</dt>
+                <dt class="text-sm font-semibold text-surface-400">{{ $t('Nom de naissance') }}</dt>
                 <dd class="text-surface-700">{{ selectedPerson.data.maiden_name }}</dd>
               </div>
             </dl>
@@ -141,7 +141,7 @@
 
             <!-- Famille proche, cliquable pour naviguer dans l'arbre -->
             <div v-for="group in familyGroups" :key="group.label" class="mt-3">
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-surface-400 mb-1">{{ group.label }}</p>
+              <p class="text-sm font-semibold text-surface-400 mb-1">{{ group.label }}</p>
               <button
                 v-for="member in group.people"
                 :key="member.id"
@@ -251,7 +251,7 @@
         <button
           @click="openSearch"
           class="md:hidden absolute top-3 left-3 z-10 inline-flex items-center gap-1.5
-                 rounded-full bg-white/90 backdrop-blur px-3.5 h-11 text-sm font-medium
+                 rounded-chip bg-white/90 backdrop-blur px-3.5 h-11 text-sm font-medium
                  text-surface-700 shadow-warm border border-surface-200
                  dark:bg-surface-100/90"
           >
@@ -267,8 +267,8 @@
           class="md:hidden absolute top-3 right-3 z-10 inline-flex rounded-full border border-surface-200
                  bg-white/90 backdrop-blur p-0.5 text-xs font-semibold shadow-warm-sm dark:bg-surface-100/90"
         >
-          <span class="px-4 py-2 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300">{{ $t('Arbre') }}</span>
-          <Link href="/network" class="px-4 py-2 rounded-full text-surface-600 hover:text-surface-900">{{ $t('Réseau') }}</Link>
+          <span class="px-4 py-2 rounded-chip bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300">{{ $t('Arbre') }}</span>
+          <Link href="/network" class="px-4 py-2 rounded-chip text-surface-600 hover:text-surface-900">{{ $t('Réseau') }}</Link>
         </div>
 
         <!-- Contrôles de vue : tout voir / recentrer -->
@@ -279,7 +279,7 @@
         >
           <button
             @click="fitAll"
-            class="inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur
+            class="inline-flex items-center gap-1.5 rounded-chip bg-white/90 backdrop-blur
                    px-3 min-h-11 min-w-11 justify-center text-sm font-medium text-surface-700 shadow-warm
                    border border-surface-200 hover:bg-white dark:bg-surface-100/90"
             :aria-label="$t(`Voir tout l'arbre`)"
@@ -291,7 +291,7 @@
           </button>
           <button
             @click="recenter"
-            class="inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur
+            class="inline-flex items-center gap-1.5 rounded-chip bg-white/90 backdrop-blur
                    px-3 min-h-11 min-w-11 justify-center text-sm font-medium text-surface-700 shadow-warm
                    border border-surface-200 hover:bg-white dark:bg-surface-100/90"
             :aria-label="$t('Recentrer sur la personne sélectionnée')"
@@ -354,7 +354,7 @@
               </div>
               <Link
                 :href="`/people/${selectedPerson.id}`"
-                class="shrink-0 inline-flex items-center rounded-full bg-action text-white text-sm font-medium px-3.5 py-2 hover:bg-action-hover"
+                class="shrink-0 inline-flex items-center rounded-chip bg-action text-white text-sm font-medium px-3.5 py-2 hover:bg-action-hover"
               >
                 {{ $t('Voir la fiche') }}
               </Link>
@@ -378,7 +378,7 @@
         >
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <p class="text-xs font-semibold uppercase tracking-widest text-brand-700">{{ $t('Lien de parenté') }}</p>
+              <p class="text-sm font-semibold text-brand-700">{{ $t('Lien de parenté') }}</p>
               <p class="text-sm font-semibold text-surface-900 mt-0.5">
                 <template v-if="kinship.found">
                   {{ kinship.relation_label
@@ -398,7 +398,7 @@
             <div class="mt-3 flex items-center gap-1 flex-wrap text-xs">
               <template v-for="(p, i) in kinship.path" :key="p.id">
                 <span
-                  class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full transition-all"
+                  class="inline-flex items-center gap-1.5 px-2 py-1 rounded-chip transition-all"
                   :class="i === kinshipStep
                     ? 'bg-action text-white font-semibold'
                     : i < kinshipStep ? 'bg-brand-100 dark:bg-brand-500/15 text-brand-800 dark:text-brand-300' : 'bg-surface-100 text-surface-500'"
@@ -1039,37 +1039,37 @@ onBeforeUnmount(() => {
 
 .ml-tree.f3,
 .ml-tree .f3 {
-  --male-color: #dbe6ef;
-  --female-color: #f3dde3;
-  --genderless-color: #e7e5e4;
-  --background-color: #ffffff;
-  --text-color: #1c1917;
-  color: #1c1917;
+  --male-color: var(--color-white);
+  --female-color: var(--color-white);
+  --genderless-color: var(--color-white);
+  --background-color: var(--color-page);
+  --text-color: var(--color-surface-900);
+  color: var(--color-surface-900);
   font-family: var(--font-sans);
 }
 
 /* Liens de filiation / mariage */
-.ml-tree .link { stroke: #d6d3d1; }
+.ml-tree .link { stroke: var(--color-surface-500); stroke-width: 1.8px; }
 /* Contour de la personne centrée → doré (accent brand) */
 .ml-tree .card-main-outline { stroke: var(--color-brand-500, #f59e0b); stroke-width: 2px; }
 
 /* Marche du lien de parenté : halo doré sur les cartes visitées + traits du
    chemin en surbrillance (les liens ont un stroke inline → !important). */
 .ml-tree .card.kinship-glow {
-  box-shadow: 0 0 0 3px var(--color-brand-500, #f59e0b), 0 0 22px rgba(245, 158, 11, 0.55);
+  box-shadow: 0 0 0 3px var(--color-brand-500, #f59e0b), 0 0 22px rgba(244, 201, 60, 0.55);
   border-radius: 10px;
 }
 .ml-tree path.link.kinship-link {
   stroke: var(--color-brand-500, #f59e0b) !important;
   stroke-width: 3.5px !important;
-  filter: drop-shadow(0 0 3px rgba(245, 158, 11, 0.6));
+  filter: drop-shadow(0 0 3px rgba(244, 201, 60, 0.6));
 }
 /* Texte des cartes en pierre foncée quel que soit le genre */
 .ml-tree .card-inner .card-label,
-.ml-tree svg.main_svg text { fill: #292524; }
+.ml-tree svg.main_svg text { fill: var(--color-surface-900); }
 
 /* Lisibilité des cartes : coins arrondis, ombre douce, photo + texte alignés */
-.ml-tree .card-inner { border-radius: 10px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14); }
+.ml-tree .card-inner { border-radius: 2px; box-shadow: none; border: 1px solid var(--color-surface-300); }
 /* Petit livre : la personne apparaît dans une histoire de famille. */
 .ml-tree .card-inner { position: relative; }
 .ml-tree .story-badge {
@@ -1087,32 +1087,19 @@ onBeforeUnmount(() => {
 /* Photo carrée arrondie, jamais déformée */
 .ml-tree .card-image-rect img,
 .ml-tree .card-image-rect .person-icon {
-  border-radius: 8px;
+  border-radius: 1px;
   object-fit: cover;
   flex-shrink: 0;
 }
 /* Bloc texte : nom en gras + années plus discrètes */
 .ml-tree .card-image-rect .card-label { line-height: 1.25; }
 .ml-tree .card-image-rect .card-label > div:first-child { font-weight: 600; font-size: 14px; }
-.ml-tree .card-image-rect .card-label > div:last-child { font-size: 12px; opacity: 0.8; }
+.ml-tree .card-image-rect .card-label > div:last-child { font-family: var(--font-hand); font-size: 21px; line-height: 1; margin-top: 3px; color: var(--color-surface-600); }
 
 /* Mobile : cartes agrandies (photo 96px) → texte agrandi d'autant */
 @media (max-width: 767px) {
   .ml-tree .card-image-rect .card-label > div:first-child { font-size: 16px; }
-  .ml-tree .card-image-rect .card-label > div:last-child { font-size: 13px; }
+  .ml-tree .card-image-rect .card-label > div:last-child { font-size: 22px; }
 }
 
-/* --- Dark mode --- */
-:root[data-theme='dark'] .ml-tree.f3,
-:root[data-theme='dark'] .ml-tree .f3 {
-  --male-color: #2b3a44;
-  --female-color: #432b33;
-  --genderless-color: #3a332a;
-  --background-color: #211d17;
-  --text-color: #f7f3ec;
-  color: #f7f3ec;
-}
-:root[data-theme='dark'] .ml-tree .link { stroke: #4d453a; }
-:root[data-theme='dark'] .ml-tree .card-inner .card-label,
-:root[data-theme='dark'] .ml-tree svg.main_svg text { fill: #f0ebe2; }
 </style>

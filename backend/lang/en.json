@@ -3927,7 +3927,7 @@
     "Abréger": "Shorten",
     "Voir toutes les générations": "Show every generation",
     "il y a :count an|il y a :count ans": ":count year ago|:count years ago",
-    "et :count autre photo|et :count autres photos": "and :count more photo|and :count more photos",
-    "Ce jour-là, dans vos photos.": "On this day, in your photos.",
-    "À souhaiter bientôt": "Coming up soon"
+    "À souhaiter bientôt": "Coming up soon",
+    ":count photo prise ce jour-là, en :from.|:count photos prises ce jour-là, en :from.": ":count photo taken on this day, in :from.|:count photos taken on this day, in :from.",
+    ":count photo prise ce jour-là, de :from à :to.|:count photos prises ce jour-là, de :from à :to.": ":count photo taken on this day, from :from to :to.|:count photos taken on this day, from :from to :to."
 }

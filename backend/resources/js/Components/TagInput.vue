@@ -5,7 +5,7 @@
       <span
         v-for="tag in mediaTags"
         :key="tag.id"
-        class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium text-white cursor-pointer hover:opacity-90 transition"
+        class="inline-flex items-center gap-1 px-3 py-1 rounded-chip text-sm font-medium text-white cursor-pointer hover:opacity-90 transition"
         :style="{ backgroundColor: tag.color || '#0D9488' }"
       >
         {{ tag.name }}

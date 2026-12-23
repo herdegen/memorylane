@@ -10,12 +10,12 @@
           {{ $t('Retour aux cercles') }}
         </Link>
 
-        <div class="bg-white rounded-lg shadow-md p-4 sm:p-6 mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
+        <div class="leaf py-5 mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
           <div>
             <div class="flex items-center gap-2">
               <h1 class="font-display text-2xl font-semibold text-surface-900">{{ household.name }}</h1>
               <span
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-chip text-xs font-semibold"
                 :class="household.kind === 'friends' ? 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'"
               >
                 <CircleKindIcon :kind="household.kind" class="w-3.5 h-3.5" />
@@ -92,7 +92,7 @@
         />
 
         <!-- Réglage : qui peut faire entrer quelqu'un (administrateur) -->
-        <div v-if="household.can_manage" class="bg-white rounded-lg shadow-xs p-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div v-if="household.can_manage" class="leaf py-5 mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div class="text-sm font-medium text-surface-800">{{ $t('Qui peut inviter dans ce cercle ?') }}</div>
             <div class="text-xs text-surface-500">{{ $t('Invitations par mail et ajout de comptes existants. Retirer un membre reste réservé au responsable du cercle.') }}</div>
@@ -104,7 +104,7 @@
               type="button"
               role="radio"
               :aria-checked="invitePolicy === opt.value"
-              class="px-3.5 py-1.5 rounded-full transition-colors"
+              class="px-3.5 py-1.5 rounded-chip transition-colors"
               :class="invitePolicy === opt.value ? 'bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300' : 'text-surface-600 hover:text-surface-900'"
               @click="setInvitePolicy(opt.value)"
             >{{ opt.label }}</button>
@@ -112,7 +112,7 @@
         </div>
 
         <!-- Ajouter un membre (admin, ou tout membre si le cercle est ouvert) -->
-        <div v-if="household.can_invite" class="bg-white rounded-lg shadow-xs p-4 mb-6">
+        <div v-if="household.can_invite" class="leaf py-5 mb-6">
           <label for="circle-invite" class="block text-sm font-medium text-surface-700 mb-2">{{ $t('Inviter un compte dans le cercle') }}</label>
           <div class="relative">
             <input
@@ -164,7 +164,7 @@
             <div class="min-w-0">
               <span class="flex flex-wrap items-center gap-2">
                 <span class="font-medium text-surface-800">{{ m.name }}</span>
-                <span v-if="m.is_manager" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-brand-100 text-brand-800">{{ $t('Responsable') }}</span>
+                <span v-if="m.is_manager" class="inline-flex items-center px-2 py-0.5 rounded-chip text-xs font-medium bg-brand-100 text-brand-800">{{ $t('Responsable') }}</span>
               </span>
               <span v-if="m.email" class="block text-sm text-surface-500 truncate">{{ m.email }}</span>
             </div>
@@ -221,7 +221,7 @@
             <span
               v-for="p in people"
               :key="p.id"
-              class="inline-flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-full bg-white border border-surface-200 text-sm"
+              class="inline-flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-chip bg-white border border-surface-200 text-sm"
             >
               <Link :href="`/people/${p.id}`" class="font-medium text-surface-800 hover:text-brand-700">{{ p.name }}</Link>
               <button
@@ -259,7 +259,7 @@
           </div>
 
           <!-- État vide -->
-          <div v-if="media.length === 0" class="text-center py-12 bg-white rounded-lg shadow-xs">
+          <div v-if="media.length === 0" class="leaf text-center py-12">
             <svg class="mx-auto h-12 w-12 text-surface-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
