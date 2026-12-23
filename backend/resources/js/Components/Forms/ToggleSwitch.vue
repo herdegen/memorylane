@@ -14,7 +14,7 @@
     <span
       :class="[
         'relative inline-flex h-5 w-9 shrink-0 mt-0.5 rounded-full transition-colors',
-        modelValue ? 'bg-brand-600' : 'bg-surface-300'
+        modelValue ? 'bg-action' : 'bg-surface-300'
       ]"
     >
       <span

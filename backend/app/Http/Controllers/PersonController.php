@@ -346,6 +346,10 @@ class PersonController extends Controller
             'isSelf' => auth()->user()->person_id === $person->id,
             // « votre fille », « votre tante »… depuis la fiche « moi » du visiteur
             'relationLabel' => $this->viewerRelationLabel($request->user(), $person),
+            // Le fil : qui me relie à cette personne.
+            'kinshipLine' => $this->genealogy->lineFor($request->user(), $person),
+            // Année du portrait : la forme de son tirage.
+            'avatarDate' => $person->avatar?->taken_at?->toDateString(),
             // Histoires où la personne apparaît (lisibles par le visiteur).
             // Questions de recherche ouvertes sur cette fiche (« Je sais quelque chose »).
             'researchQuestions' => \App\Models\ResearchQuestion::openFor($request->user())
@@ -583,6 +587,7 @@ class PersonController extends Controller
             'steps' => count($path['edges']),
             'relation_label' => \App\Services\GenealogyService::relationLabel($path['edges'], $person->gender),
             'path' => $orderedPath,
+            'line' => $this->genealogy->lineFor($request->user(), $person, $path),
             'edge_labels' => $stepLabels,
             'apex_index' => $apexIndex,
         ]);

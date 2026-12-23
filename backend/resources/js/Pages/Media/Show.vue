@@ -59,7 +59,7 @@
           <p class="flex-1 min-w-0 text-sm text-surface-800">
             {{ $t(':name a ajouté ce média à ta fiche. L’afficher pour tout le monde ?', { name: ficheRequest.by || $t('Quelqu’un') }) }}
           </p>
-          <button type="button" class="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700" @click="decideFiche(true)">
+          <button type="button" class="rounded-md bg-action px-3 py-1.5 text-sm font-semibold text-white hover:bg-action-hover" @click="decideFiche(true)">
             {{ $t('Afficher pour tout le monde') }}
           </button>
           <button type="button" class="rounded-md px-3 py-1.5 text-sm font-semibold text-surface-700 hover:bg-surface-100" @click="decideFiche(false)">
@@ -97,7 +97,8 @@
             <div class="flex flex-wrap items-center gap-2">
               <component :is="canEditFaces ? 'button' : 'span'" :type="canEditFaces ? 'button' : undefined" class="ml-fact" :class="{ 'is-missing': !whenText }" :title="canEditFaces ? $t('Corriger la date') : undefined" @click="canEditFaces && editInfo()">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path stroke-linecap="round" d="M3 10h18M8 3v4M16 3v4" /></svg>
-                {{ whenText || (canEditFaces ? $t('Dater cette photo') : $t('Date inconnue')) }}
+                <span v-if="whenText" class="font-hand text-[23px] leading-none pt-1">{{ whenText }}</span>
+                <template v-else>{{ (canEditFaces ? $t('Dater cette photo') : $t('Date inconnue')) }}</template>
               </component>
               <component :is="where || canEditFaces ? 'button' : 'span'" v-if="where || canEditFaces" type="button" class="ml-fact" :class="{ 'is-missing': !where }" @click="where ? router.visit(whereHref) : geo?.edit()">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-6.3 7-11.5a7 7 0 10-14 0C5 14.7 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
@@ -128,6 +129,18 @@
                   @face-click="handleFaceClick"
                   @region-drawn="handleRegionDrawn"
                 />
+              </div>
+
+              <!-- Visage touché : le fil jusqu'à cette personne -->
+              <div v-if="media.type === 'photo' && faceLine" class="relative px-4 pt-3 pb-1 border-t border-surface-200">
+                <p class="pr-10 text-sm text-surface-600">
+                  <Link :href="`/people/${faceLine.person.id}`" class="font-semibold text-surface-900 hover:underline">{{ faceLine.person.name }}</Link>
+                  <template v-if="faceLine.relation"> · {{ faceLine.relation }}</template>
+                </p>
+                <button type="button" class="absolute top-1 right-1 w-10 h-10 inline-flex items-center justify-center text-surface-500 hover:text-surface-900" :aria-label="$t('Fermer')" @click="faceLine = null">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" /></svg>
+                </button>
+                <KinshipLine :line="faceLine.line" class="mt-1" />
               </div>
 
               <!-- Sous la photo : original en grand (tous), ajout manuel d'un
@@ -204,7 +217,7 @@
                 <p class="text-sm text-surface-500 mb-4">{{ $t('Document (:size)', { size: formatFileSize(media.size) }) }}</p>
                 <a
                   :href="`/media/${media.id}/download`"
-                  class="inline-flex items-center px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition"
+                  class="inline-flex items-center px-4 py-2 bg-action text-white rounded-lg hover:bg-action-hover transition"
                 >
                   <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -413,7 +426,7 @@
                 </div>
                 <button
                   @click="runDetection"
-                  class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 transition"
+                  class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-action text-white rounded-lg text-sm font-medium hover:bg-action-hover transition"
                 >
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -665,6 +678,7 @@ import MediaHistory from '@/Components/MediaHistory.vue';
 import MediaInfoEditor from '@/Components/MediaInfoEditor.vue';
 import DocumentReader from '@/Components/DocumentReader.vue';
 import FaceDetectionOverlay from '@/Components/FaceDetectionOverlay.vue';
+import KinshipLine from '@/Components/KinshipLine.vue';
 import FaceMatchPanel from '@/Components/FaceMatchPanel.vue';
 import OriginalViewer from '@/Components/OriginalViewer.vue';
 import VisionStatusBadge from '@/Components/VisionStatusBadge.vue';
@@ -1125,7 +1139,23 @@ const handleMediaUpdated = (updatedMedia) => {
   router.reload();
 };
 
+// Le fil de la personne touchée sur la photo, un visage à la fois.
+const faceLine = ref(null);
+const showFaceLine = async (face) => {
+  const id = face.person?.id;
+  faceLine.value = null;
+  const mine = usePage().props.auth?.user?.person_id;
+  if (!id || !mine || id === mine) return;
+  try {
+    const { data } = await axios.get(`/people/${id}/kinship`);
+    if (data.line) faceLine.value = { person: face.person, relation: data.relation_label, line: data.line };
+  } catch {
+    // Pas de lien à montrer : la page reste telle quelle.
+  }
+};
+
 const handleFaceClick = (face) => {
+  showFaceLine(face);
   if (!canEditFaces.value) return;
   // Matché, non-matché OU rejeté : on ouvre le panneau (permet de corriger,
   // ré-identifier ou ignorer). `rejected` = visage désassocié « collant »

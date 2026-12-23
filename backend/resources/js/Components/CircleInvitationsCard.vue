@@ -8,7 +8,7 @@
         </p>
         <p class="mt-0.5 text-sm text-surface-600">{{ $t('Si vous acceptez, les membres du cercle verront votre fiche et ce que vous y partagez.') }}</p>
         <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" class="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60" :disabled="busy === item.id" @click="answer(item, 'accept')">{{ $t('Accepter') }}</button>
+          <button type="button" class="rounded-md bg-action px-3 py-1.5 text-sm font-semibold text-white hover:bg-action-hover disabled:opacity-60" :disabled="busy === item.id" @click="answer(item, 'accept')">{{ $t('Accepter') }}</button>
           <button type="button" class="rounded-md px-3 py-1.5 text-sm font-semibold text-surface-700 hover:bg-surface-100 disabled:opacity-60" :disabled="busy === item.id" @click="answer(item, 'decline')">{{ $t('Refuser') }}</button>
         </div>
       </li>

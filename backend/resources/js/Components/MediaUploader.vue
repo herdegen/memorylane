@@ -18,7 +18,7 @@
       <label
         for="file-upload"
         data-tour="upload-pick"
-        class="mt-6 inline-flex items-center justify-center gap-2 w-full sm:w-auto px-7 py-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-lg font-semibold shadow-warm-md cursor-pointer transition"
+        class="mt-6 inline-flex items-center justify-center gap-2 w-full sm:w-auto px-7 py-4 rounded-xl bg-action hover:bg-action-hover text-white text-lg font-semibold shadow-warm-md cursor-pointer transition"
       >
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -66,7 +66,7 @@
       <!-- Barre de progression globale -->
       <div v-if="phase === 'uploading'" class="mb-4">
         <div class="w-full bg-surface-200 rounded-full h-2.5 overflow-hidden">
-          <div class="bg-brand-600 h-2.5 rounded-full transition-all duration-300" :style="{ width: `${globalProgress}%` }"></div>
+          <div class="bg-action h-2.5 rounded-full transition-all duration-300" :style="{ width: `${globalProgress}%` }"></div>
         </div>
         <p class="mt-2 text-sm text-surface-600 flex items-center gap-1.5">
           <svg class="w-4 h-4 text-brand-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" /></svg>
@@ -111,7 +111,7 @@
           <!-- État pendant l'envoi -->
           <div v-if="item.status === 'uploading' || item.status === 'pending'" class="absolute inset-0 bg-white/45 dark:bg-black/40 flex items-end">
             <div class="w-full h-1.5 bg-black/10">
-              <div class="h-1.5 bg-brand-600 transition-all duration-200" :style="{ width: `${Math.round(item.progress * 100)}%` }"></div>
+              <div class="h-1.5 bg-action transition-all duration-200" :style="{ width: `${Math.round(item.progress * 100)}%` }"></div>
             </div>
           </div>
           <div v-else-if="item.status === 'done'" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-green-500 flex items-center justify-center shadow-xs">
@@ -176,7 +176,7 @@
           <button type="button" class="btn-secondary sm:w-auto" @click="clearAll">{{ $t('Annuler') }}</button>
           <button
             type="button"
-            class="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-base font-semibold shadow-warm-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+            class="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-action hover:bg-action-hover text-white text-base font-semibold shadow-warm-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="!canUpload"
             @click="startUpload"
           >

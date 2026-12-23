@@ -116,7 +116,7 @@
               :aria-pressed="showAlbumLinks"
               @click="showAlbumLinks = !showAlbumLinks"
             >
-              <span class="relative w-9 h-5 rounded-full transition-colors" :class="showAlbumLinks ? 'bg-brand-600' : 'bg-surface-300'">
+              <span class="relative w-9 h-5 rounded-full transition-colors" :class="showAlbumLinks ? 'bg-action' : 'bg-surface-300'">
                 <span class="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all" :class="showAlbumLinks ? 'left-4.5' : 'left-0.5'"></span>
               </span>
               <span class="max-sm:hidden">{{ $t('Liens par album') }}</span>

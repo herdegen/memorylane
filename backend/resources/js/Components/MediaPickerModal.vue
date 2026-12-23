@@ -37,7 +37,7 @@
           :key="tp.value"
           type="button"
           class="px-3 py-1 rounded-full text-[13px] font-medium border transition"
-          :class="type === tp.value ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white border-surface-300 text-surface-600 hover:bg-surface-50'"
+          :class="type === tp.value ? 'bg-action border-action text-white' : 'bg-white border-surface-300 text-surface-600 hover:bg-surface-50'"
           @click="type = tp.value"
         >
           {{ tp.label }}
@@ -171,7 +171,7 @@
               :class="[
                 'w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all',
                 isSelected(media.id)
-                  ? 'bg-brand-600 border-brand-600'
+                  ? 'bg-action border-action'
                   : 'bg-white border-white shadow-sm'
               ]"
             >
@@ -227,7 +227,7 @@
       <button
         v-if="mode === 'pick'"
         type="button"
-        class="px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 disabled:opacity-50 disabled:cursor-not-allowed"
+        class="px-4 py-2 text-sm font-medium text-white bg-action rounded-lg hover:bg-action-hover focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 disabled:opacity-50 disabled:cursor-not-allowed"
         :disabled="selectedIds.length === 0 || submitting"
         @click="confirm"
       >

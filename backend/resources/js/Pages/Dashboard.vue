@@ -4,12 +4,12 @@
     <div class="page-container">
       <div class="page-content flex flex-col gap-6 sm:gap-9 px-4 sm:px-6 lg:px-8">
 
-        <!-- Salutation compacte -->
-        <div class="order-first flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between gap-0.5 sm:gap-2">
-          <h1 class="font-display text-[26px] sm:text-4xl font-bold text-surface-900">
+        <!-- Salutation -->
+        <div class="order-first">
+          <p class="font-hand text-2xl sm:text-[32px] leading-none text-surface-700">{{ formattedToday }}</p>
+          <h1 class="mt-1.5 font-display text-[28px] sm:text-5xl font-semibold text-surface-900">
             {{ user ? $t('Bonjour, :name.', { name: user.name.split(' ')[0] }) : $t('Bonjour.') }}
           </h1>
-          <span class="text-[13px] sm:text-sm text-surface-400">{{ formattedToday }}</span>
         </div>
 
         <!-- Installer l'application (téléphone, hors appli installée) -->
@@ -30,68 +30,46 @@
         <!-- Récaps à la une : « Prénom au fil des ans » autour de son anniversaire -->
         <RecapStrip v-if="recaps.length" :recaps="recaps" />
 
-        <!-- ============ Souvenirs « Il y a N ans » ============ -->
-        <div v-if="onThisDay.length > 0" class="space-y-4" data-tour="today">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold uppercase tracking-wider text-surface-400">{{ $t('Vos souvenirs du jour') }}</h2>
+        <!-- ============ Souvenirs « Il y a N ans » : la page du jour, chaque
+             photo dans le tirage de son époque ============ -->
+        <div v-if="prints.length" class="sm:order-first" data-tour="today">
+          <h2 class="sr-only">{{ $t('Vos souvenirs du jour') }}</h2>
+          <div class="flex items-end gap-6 sm:gap-10 overflow-x-auto sm:flex-wrap sm:overflow-visible snap-x -mx-4 px-6 sm:mx-0 sm:px-2 pt-3 pb-3 [scrollbar-width:none]">
             <button
-              @click="playMemories(0)"
-              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-surface-300 text-sm font-medium text-surface-700 hover:bg-surface-50 transition"
-            >
-              <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
-              {{ $t('Revivre en diaporama') }}
-            </button>
-          </div>
-
-          <div class="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4 sm:mx-0 sm:px-0 sm:overflow-visible">
-            <button
-              v-for="(group, gi) in onThisDay"
-              :key="group.year"
+              v-for="(p, i) in prints"
+              :key="p.media.id"
               type="button"
-              class="relative w-[300px] sm:w-auto shrink-0 snap-start h-52 sm:h-72 rounded-2xl overflow-hidden shadow-warm-md text-left group hover:shadow-warm-lg transition"
-              @click="playMemories(memoryOffset(gi))"
+              class="group shrink-0 snap-center max-w-[78vw] text-left transition hover:-translate-y-1"
+              :style="{ rotate: `${TILTS[i % TILTS.length]}deg` }"
+              @click="playMemories(p.index)"
             >
-              <!-- 1re couverture = image principale du haut de page : pas de lazy -->
-              <img
-                v-if="coverUrl(group)"
-                :src="coverUrl(group)"
-                class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                :loading="gi === 0 ? 'eager' : 'lazy'"
-                :fetchpriority="gi === 0 ? 'high' : 'auto'"
-                decoding="async"
+              <!-- 1re photo = image principale du haut de page : pas de lazy -->
+              <PhotoPrint
+                v-if="p.src"
+                :src="p.src"
+                :date="p.media.taken_at"
+                corners
+                :eager="i === 0"
+                img-class="block h-52 sm:h-72 w-auto min-w-28 max-w-full object-cover"
               />
-              <div v-else class="absolute inset-0 bg-linear-to-br from-brand-200 to-surface-300"></div>
-              <div class="absolute inset-0 bg-linear-to-b from-black/10 via-transparent to-black/60"></div>
-              <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/90 text-surface-900 text-[13px] font-bold">
-                {{ $tc('Il y a :count an|Il y a :count ans', group.years_ago) }}
+              <span v-else class="block w-44 h-52 sm:h-72 bg-surface-200"></span>
+              <span class="mt-3 block text-center font-hand text-2xl leading-none text-surface-900">
+                {{ p.year }}, {{ $tc('il y a :count an|il y a :count ans', p.years_ago) }}
               </span>
-              <div class="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-3">
-                <div>
-                  <div class="font-display text-xl font-semibold text-white">{{ group.year }}</div>
-                  <div class="text-[13px] text-white/85">{{ $tc(':count photo|:count photos', group.media.length) }}</div>
-                </div>
-                <div class="hidden sm:flex gap-1">
-                  <div
-                    v-for="m in group.media.slice(1, 3)"
-                    :key="m.id"
-                    class="w-10 h-10 rounded-lg border-2 border-white/85 overflow-hidden bg-surface-300"
-                  >
-                    <img v-if="thumbnailUrl(m)" :src="thumbnailUrl(m)" class="w-full h-full object-cover" loading="lazy" decoding="async" />
-                  </div>
-                  <div
-                    v-if="group.media.length > 3"
-                    class="w-10 h-10 rounded-lg border-2 border-white/85 bg-black/45 flex items-center justify-center text-white text-xs font-semibold"
-                  >
-                    +{{ group.media.length - 3 }}
-                  </div>
-                </div>
-              </div>
+              <span v-if="p.more" class="mt-1 block text-center text-sm text-surface-500">{{ $tc('et :count autre photo|et :count autres photos', p.more) }}</span>
             </button>
+            <div class="shrink-0 self-center max-w-72 pr-4">
+              <p v-if="prints.length < 3" class="hidden sm:block mb-4 font-display text-2xl font-semibold leading-snug text-surface-900 text-balance">{{ $t('Ce jour-là, dans vos photos.') }}</p>
+              <button type="button" class="btn-primary min-h-11" @click="playMemories(0)">
+                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+                {{ $t('Revivre en diaporama') }}
+              </button>
+            </div>
           </div>
         </div>
 
         <!-- ============ Personne du jour (repli sans souvenir daté) ============ -->
-        <div v-else-if="personOfTheDay" class="space-y-4" data-tour="today">
+        <div v-if="!prints.length && personOfTheDay" class="space-y-4 sm:order-first" data-tour="today">
           <h2 class="text-sm font-semibold uppercase tracking-wider text-surface-400">{{ $t('La personne du jour') }}</h2>
           <div class="flex flex-col sm:flex-row bg-white border border-surface-200 rounded-2xl overflow-hidden shadow-warm-md">
             <!-- Avatar, sinon la première photo où la personne apparaît. -->
@@ -128,7 +106,7 @@
 
         <!-- ============ Fêtes & anniversaires ============ -->
         <div v-if="celebrations.length > 0" class="space-y-4">
-          <h2 class="text-sm font-semibold uppercase tracking-wider text-surface-400">{{ $t('Fêtes, anniversaires & souvenirs') }}</h2>
+          <h2 class="font-hand text-[28px] leading-none text-surface-900">{{ $t('À souhaiter bientôt') }}</h2>
           <div class="flex flex-nowrap gap-3 overflow-x-auto [scrollbar-width:none] -mx-4 px-4 sm:-mx-1 sm:px-1 py-1"
             :class="{ 'sm:flex-wrap': allCelebrations || celebrationsShown > LINE }"
           >
@@ -299,6 +277,7 @@ import { formatLongDate } from '@/utils/format';
 import { tc, intlLocale } from '@/i18n';
 import FullscreenSlideshow from '@/Components/FullscreenSlideshow.vue';
 import RecapStrip from '@/Components/RecapStrip.vue';
+import PhotoPrint from '@/Components/PhotoPrint.vue';
 import QuestCard from '@/Components/QuestCard.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import PushPromptCard from '@/Components/PushPromptCard.vue';
@@ -385,12 +364,28 @@ const personOfTheDayLine = computed(() => {
     : tc(':count photo dans votre mémoire familiale.|:count photos dans votre mémoire familiale.', n);
 });
 
-// Couverture d'une carte souvenir : conversion medium de la 1re photo.
-const coverUrl = (group) => {
-  const first = group.media[0];
-  if (!first) return null;
-  return conversionUrl(first, 'medium') || thumbnailUrl(first);
-};
+// Tirages posés sur la page : une photo par année, puis d'autres de ces mêmes
+// années tant qu'il reste de la place. `more` : ce que le diaporama ajoute.
+const TILTS = [-1.2, 0.8, -0.5, 1];
+const PRINTS = 4;
+const prints = computed(() => {
+  const groups = props.onThisDay;
+  const taken = groups.map((_, i) => (i < PRINTS ? 1 : 0));
+  let left = PRINTS - taken.reduce((a, b) => a + b, 0);
+  for (let g = 0; left > 0 && g < groups.length; g++) {
+    const extra = Math.min(left, groups[g].media.length - 1);
+    taken[g] += extra;
+    left -= extra;
+  }
+  return groups.flatMap((group, g) => group.media.slice(0, taken[g]).map((m, k) => ({
+    media: m,
+    src: conversionUrl(m, 'medium') || thumbnailUrl(m),
+    year: group.year,
+    years_ago: group.years_ago,
+    index: memoryOffset(g) + k,
+    more: k === taken[g] - 1 ? group.media.length - taken[g] : 0,
+  })));
+});
 
 // ---- Diaporama des souvenirs (toutes années confondues) ----
 const memoriesSlideshow = ref(null);

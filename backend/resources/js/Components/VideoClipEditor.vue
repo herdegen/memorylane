@@ -86,7 +86,7 @@
       <button
         type="button"
         :disabled="!canSubmit || submitting"
-        class="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 disabled:opacity-50"
+        class="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-action text-white rounded-lg text-sm font-medium hover:bg-action-hover disabled:opacity-50"
         @click="submit"
       >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

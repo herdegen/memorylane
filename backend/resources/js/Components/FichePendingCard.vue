@@ -14,7 +14,7 @@
             {{ item.type === 'video' ? $t(':name a ajouté une vidéo', { name: item.by || $t('Quelqu’un') }) : $t(':name a ajouté une photo', { name: item.by || $t('Quelqu’un') }) }}
           </p>
           <div class="mt-1 flex flex-wrap gap-2">
-            <button type="button" class="rounded-md bg-brand-600 px-3 py-1 text-xs font-semibold text-white hover:bg-brand-700" :disabled="busy === item.id" @click="decide(item, true)">
+            <button type="button" class="rounded-md bg-action px-3 py-1 text-xs font-semibold text-white hover:bg-action-hover" :disabled="busy === item.id" @click="decide(item, true)">
               {{ $t('Afficher pour tout le monde') }}
             </button>
             <button type="button" class="rounded-md px-3 py-1 text-xs font-semibold text-surface-700 hover:bg-surface-100" :disabled="busy === item.id" @click="decide(item, false)">

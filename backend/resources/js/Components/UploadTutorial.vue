@@ -20,7 +20,7 @@
           <!-- Illustration -->
           <div class="shrink-0 w-28 sm:w-full h-28 rounded-xl bg-white border border-surface-200 flex items-center justify-center overflow-hidden">
             <!-- Bouton -->
-            <div v-if="step.art === 'button'" class="px-3 py-2 rounded-lg bg-brand-600 text-white text-[11px] font-semibold shadow-warm-sm flex items-center gap-1">
+            <div v-if="step.art === 'button'" class="px-3 py-2 rounded-lg bg-action text-white text-[11px] font-semibold shadow-warm-sm flex items-center gap-1">
               <span class="text-sm leading-none">+</span>{{ current === 'desktop' ? $t('Choisir des photos') : $t('Choisir dans mes photos') }}
             </div>
             <!-- Sélecteur de photos -->
@@ -45,7 +45,7 @@
               <div class="mx-auto mb-2 w-8 h-8 rounded-full bg-green-500 flex items-center justify-center">
                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
               </div>
-              <div class="h-1.5 rounded-full bg-surface-200 overflow-hidden"><div class="h-1.5 w-full bg-brand-600"></div></div>
+              <div class="h-1.5 rounded-full bg-surface-200 overflow-hidden"><div class="h-1.5 w-full bg-action"></div></div>
               <p class="mt-1 text-[10px] font-semibold text-surface-600">{{ $t(':count photos ajoutées !', { count: 12 }) }}</p>
             </div>
           </div>

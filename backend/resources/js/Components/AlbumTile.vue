@@ -1,12 +1,12 @@
 <template>
   <Link
     :href="`/albums/${album.id}`"
-    class="group block min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600"
+    class="group block min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600"
     @mouseenter="hovering = true"
     @mouseleave="hovering = false"
   >
     <!-- Photo seule : le titre est dessous, jamais par-dessus -->
-    <div class="relative aspect-[3/2] sm:aspect-[4/3] rounded-xl overflow-hidden bg-surface-100 shadow-warm-sm transition duration-200 group-hover:shadow-warm-md group-hover:-translate-y-0.5">
+    <PhotoPrint small :date="album.first_at" class="transition duration-200 group-hover:-translate-y-0.5" image-class="relative aspect-[3/2] sm:aspect-[4/3] bg-surface-100">
       <!-- Couverture vivante : les photos défilent en fondu (survol sur
            ordinateur, carte au centre de l'écran sur téléphone). Seule la
            première est chargée tant que la carte n'a pas été animée. -->
@@ -57,7 +57,7 @@
           {{ audience.label }}
         </span>
       </div>
-    </div>
+    </PhotoPrint>
 
     <h3 class="mt-2 px-0.5 font-display text-[15px] sm:text-base font-semibold leading-snug text-surface-900 line-clamp-3 sm:line-clamp-2">
       {{ album.name }}
@@ -70,6 +70,7 @@
 <script setup>
 import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import PhotoPrint from '@/Components/PhotoPrint.vue';
 import { t, tc, intlLocale } from '@/i18n';
 import { formatLongDate } from '@/utils/format';
 

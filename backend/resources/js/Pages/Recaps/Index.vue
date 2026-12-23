@@ -78,7 +78,7 @@
               <span class="block text-xs text-surface-500 mt-0.5">{{ $tc(':count année|:count années', r.years) }} · {{ r.subtitle }}</span>
               <span v-if="fresh(r)" class="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-200 text-xs font-semibold">{{ $tc(':count année de plus|:count années de plus', r.new) }}</span>
             </span>
-            <span class="ml-auto shrink-0 w-8 h-8 rounded-full bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 grid place-items-center group-hover:bg-brand-600 group-hover:text-white transition" aria-hidden="true">▶</span>
+            <span class="ml-auto shrink-0 w-8 h-8 rounded-full bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 grid place-items-center group-hover:bg-action group-hover:text-white transition" aria-hidden="true">▶</span>
           </button>
         </div>
         <p v-else class="text-sm text-surface-500 py-8">

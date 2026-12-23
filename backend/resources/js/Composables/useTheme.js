@@ -7,8 +7,8 @@ const STORAGE_KEY = 'theme';
 // par le script anti-FOUC dans <head> (app.blade.php), donc pas de flash.
 const isDark = ref(document.documentElement.dataset.theme === 'dark');
 
-const themeColorLight = '#d97706';
-const themeColorDark = '#17140f';
+const themeColorLight = '#dadfd6';
+const themeColorDark = '#1a1b1c';
 
 function apply(dark) {
   isDark.value = dark;

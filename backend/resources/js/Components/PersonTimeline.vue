@@ -9,7 +9,7 @@
       <button
         v-if="hasPlayable"
         @click="playSlideshow"
-        class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 max-sm:min-h-11 rounded-full bg-brand-600 text-sm font-medium text-white hover:bg-brand-700 transition"
+        class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 max-sm:min-h-11 rounded-full bg-action text-sm font-medium text-white hover:bg-action-hover transition"
         :title="$t('Lire le récit de sa vie')"
       >
         <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>

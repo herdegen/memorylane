@@ -40,7 +40,7 @@
         </p>
         <button
           type="button"
-          class="w-full h-12 rounded-xl bg-brand-600 text-white font-bold disabled:opacity-50"
+          class="w-full h-12 rounded-xl bg-action text-white font-bold disabled:opacity-50"
           :disabled="saving || !chosenYear || stillImpossible"
           @click="save"
         >

@@ -164,7 +164,7 @@
       <button
         type="submit"
         :disabled="submitting"
-        class="px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 disabled:opacity-50"
+        class="px-4 py-2 text-sm font-medium text-white bg-action rounded-lg hover:bg-action-hover disabled:opacity-50"
         @click="submit"
       >
         {{ submitting ? $t('Enregistrement...') : (person ? $t('Enregistrer') : $t('Créer')) }}

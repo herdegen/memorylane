@@ -117,7 +117,7 @@
           <div v-if="storyCaption" class="font-display text-[26px] leading-[1.15] [text-shadow:0_2px_10px_rgba(0,0,0,.5)] line-clamp-3">{{ storyCaption }}</div>
           <div v-if="currentItem.people?.length" class="flex flex-wrap gap-2">
             <span v-for="name in currentItem.people.slice(0, 4)" :key="name" class="inline-flex items-center gap-1.5 h-7 pl-1 pr-2.5 rounded-full bg-snow/20 text-[13px] font-semibold">
-              <span class="w-[22px] h-[22px] rounded-full bg-brand-600 text-[10px] font-bold flex items-center justify-center">{{ initials(name) }}</span>{{ name.split(/\s+/)[0] }}
+              <span class="w-[22px] h-[22px] rounded-full bg-action text-[10px] font-bold flex items-center justify-center">{{ initials(name) }}</span>{{ name.split(/\s+/)[0] }}
             </span>
           </div>
           <div class="flex items-center justify-between text-xs text-snow/75">

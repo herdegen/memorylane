@@ -64,7 +64,7 @@
             <span class="block text-xs text-surface-600">{{ $t(arrival.person.gender === 'F' ? 'Née à :place' : (arrival.person.gender === 'M' ? 'Né à :place' : 'Né·e à :place'), { place: arrival.place }) }}</span>
           </p>
           <div class="mt-3 flex gap-2">
-            <button v-if="arrival.count > 1" type="button" class="flex-1 h-11 rounded-xl bg-brand-700 px-3 text-sm font-semibold text-snow" @click="openArrival">{{ $t('Ouvrir l’arbre (:count)', { count: arrival.count }) }}</button>
+            <button v-if="arrival.count > 1" type="button" class="flex-1 h-11 rounded-xl bg-action px-3 text-sm font-semibold text-white" @click="openArrival">{{ $t('Ouvrir l’arbre (:count)', { count: arrival.count }) }}</button>
             <button type="button" class="flex-1 h-11 rounded-xl border border-surface-300 px-3 text-sm font-semibold text-surface-700" @click="startWalk">{{ $t('Remonter le fil') }}</button>
           </div>
         </template>
@@ -152,7 +152,7 @@
               role="radio"
               :aria-checked="side === opt.value"
               :disabled="opt.disabled"
-              :class="[side === opt.value ? 'bg-brand-600 text-white' : 'text-surface-700 hover:bg-surface-100', docked ? 'py-1 px-3' : 'h-10 px-1 text-[13px] font-semibold whitespace-nowrap']"
+              :class="[side === opt.value ? 'bg-action text-white' : 'text-surface-700 hover:bg-surface-100', docked ? 'py-1 px-3' : 'h-10 px-1 text-[13px] font-semibold whitespace-nowrap']"
               class="rounded-full transition-colors disabled:opacity-40"
               @click="side = opt.value"
             >{{ opt.label }}</button>

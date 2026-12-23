@@ -169,7 +169,7 @@
         </p>
         <button
           type="button"
-          class="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 disabled:opacity-50"
+          class="px-3 py-1.5 rounded-lg bg-action text-white text-sm font-semibold hover:bg-action-hover disabled:opacity-50"
           :disabled="grantingTagged"
           @click="grantTagged"
         >

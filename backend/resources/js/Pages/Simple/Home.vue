@@ -55,7 +55,7 @@
         </div>
         <Link
           :href="`/simple/photos?person=${celebration.person_id}`"
-          class="mt-auto min-h-[88px] rounded-[22px] bg-brand-700 text-[#fff] text-[26px] font-bold flex items-center justify-center gap-3 px-6 text-center"
+          class="mt-auto min-h-[88px] rounded-[22px] bg-action text-[#fff] text-[26px] font-bold flex items-center justify-center gap-3 px-6 text-center"
         >
           {{ $t('Voir ses photos') }}
         </Link>
@@ -78,7 +78,7 @@
       </Link>
       <Link
         :href="memory ? `/simple/photos/${memory.id}/raconter` : '/simple/photos'"
-        class="min-h-[132px] rounded-[28px] bg-brand-800 text-[#fff] shadow-warm-md flex items-center gap-5 px-7"
+        class="min-h-[132px] rounded-[28px] bg-action text-white shadow-warm-md flex items-center gap-5 px-7"
       >
         <span class="w-20 h-20 rounded-3xl bg-[#fff]/15 flex items-center justify-center shrink-0">
           <svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>

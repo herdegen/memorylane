@@ -51,7 +51,7 @@
             :key="key"
             type="button"
             class="h-9 px-3 rounded-full text-[13px] font-semibold border transition"
-            :class="themeKey(form.theme) === key ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white border-surface-300 text-surface-600 hover:bg-surface-50'"
+            :class="themeKey(form.theme) === key ? 'bg-action border-action text-white' : 'bg-white border-surface-300 text-surface-600 hover:bg-surface-50'"
             :aria-pressed="themeKey(form.theme) === key"
             @click="form.theme = key === 'moment' ? null : key"
           >
@@ -148,7 +148,7 @@
                   :key="mode"
                   type="button"
                   class="px-2.5 py-0.5 rounded-full font-medium"
-                  :class="dateMode === mode ? 'bg-brand-600 text-white' : 'text-surface-600'"
+                  :class="dateMode === mode ? 'bg-action text-white' : 'text-surface-600'"
                   :aria-pressed="dateMode === mode"
                   @click="setDateMode(mode)"
                 >

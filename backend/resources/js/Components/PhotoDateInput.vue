@@ -13,7 +13,7 @@
         role="radio"
         :aria-checked="precision === option.value"
         class="px-3 py-1 max-sm:min-h-10 max-sm:px-3.5 rounded-full text-[13px] font-medium border transition"
-        :class="precision === option.value ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white border-surface-300 text-surface-600 hover:bg-surface-50'"
+        :class="precision === option.value ? 'bg-action border-action text-white' : 'bg-white border-surface-300 text-surface-600 hover:bg-surface-50'"
         @click="setPrecision(option.value)"
       >
         {{ option.label }}

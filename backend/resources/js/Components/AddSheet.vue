@@ -4,7 +4,7 @@
   <BottomSheet :open="open" :title="$t('Ajouter des souvenirs')" @close="$emit('close')">
     <div class="flex flex-col gap-3">
       <div class="grid grid-cols-2 gap-2.5">
-        <label class="h-[120px] rounded-2xl bg-brand-600 text-white flex flex-col items-start justify-end gap-1 p-3.5 cursor-pointer shadow-[0_14px_30px_-14px_rgba(217,119,6,.8)] dark:shadow-none">
+        <label class="h-[120px] rounded-2xl bg-action text-white flex flex-col items-start justify-end gap-1 p-3.5 cursor-pointer shadow-[0_14px_30px_-14px_rgba(217,119,6,.8)] dark:shadow-none">
           <input type="file" class="sr-only" multiple accept="image/*,video/*" @change="onFiles">
           <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M3 16l5-5 4 4 3-3 6 6" /></svg>
           <span class="text-base font-bold leading-tight">{{ $t('Mes photos') }}</span>

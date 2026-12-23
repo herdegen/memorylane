@@ -13,7 +13,7 @@
           <span class="font-display text-sm font-bold" aria-hidden="true">A</span><span class="font-display text-xl font-bold leading-none" aria-hidden="true">A</span>
         </button>
       </div>
-      <div class="h-0.5 bg-brand-600 origin-left" :style="{ transform: `scaleX(${progress})` }" aria-hidden="true"></div>
+      <div class="h-0.5 bg-action origin-left" :style="{ transform: `scaleX(${progress})` }" aria-hidden="true"></div>
     </div>
 
     <!-- Couverture : l'image de l'histoire, le titre par-dessus. -->
@@ -62,12 +62,15 @@
           <span class="shrink-0 text-surface-500" aria-hidden="true">›</span>
         </button>
 
+        <!-- Le fil : par qui le personnage principal est de ma famille -->
+        <KinshipLine v-if="story.kinship_line" :line="story.kinship_line" />
+
         <!-- Histoire sensible -->
         <p v-if="story.sensitive" class="rounded-xl bg-amber-50 text-amber-900 border border-amber-200 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200 px-4 py-3 text-sm">
           {{ $t('Cette histoire évoque des faits douloureux. Elle est racontée avec les documents de l’époque.') }}
         </p>
 
-        <button v-if="resumeAt" type="button" class="self-start min-h-11 rounded-full bg-brand-700 text-snow px-5 text-sm font-semibold max-w-full truncate" @click="goTo(resumeAt)">
+        <button v-if="resumeAt" type="button" class="self-start min-h-11 rounded-full bg-action text-white px-5 text-sm font-semibold max-w-full truncate" @click="goTo(resumeAt)">
           {{ $t('Reprendre : :chapter', { chapter: tr.text(story.chapters[resumeAt].title) }) }}
         </button>
       </div>
@@ -188,6 +191,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import BottomSheet from '@/Components/BottomSheet.vue';
 import PushPromptCard from '@/Components/PushPromptCard.vue';
+import KinshipLine from '@/Components/KinshipLine.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import StoryNoteForm from '@/Components/Stories/StoryNoteForm.vue';
 import StoryNoteList from '@/Components/Stories/StoryNoteList.vue';

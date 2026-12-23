@@ -60,7 +60,7 @@
         <button
           v-if="canContribute"
           type="button"
-          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-600 text-sm font-semibold text-white shadow-warm-md hover:bg-brand-700 transition"
+          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-action text-sm font-semibold text-white shadow-warm-md hover:bg-action-hover transition"
           @click="showAddMediaModal = true"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M12 5v14M5 12h14" /></svg>
@@ -223,7 +223,7 @@
         <button
           v-if="hasPlayableMedia"
           type="button"
-          class="flex-1 h-12 rounded-2xl bg-brand-600 text-white text-[15px] font-bold flex items-center justify-center gap-1.5"
+          class="flex-1 h-12 rounded-2xl bg-action text-white text-[15px] font-bold flex items-center justify-center gap-1.5"
           @click="startSlideshow"
         >
           <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
@@ -272,7 +272,7 @@
     <div
       v-if="selectionMode"
       class="fixed inset-x-0 bottom-0 z-50 pb-[env(safe-area-inset-bottom)] sm:pb-3 sm:static sm:sticky sm:top-16 sm:z-30 sm:inset-auto
-             flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 bg-brand-600 px-4 sm:px-8 py-3 text-white shadow-md"
+             flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 bg-action px-4 sm:px-8 py-3 text-white shadow-md"
     >
       <span class="font-medium">
         {{ $tc(':count sélectionné|:count sélectionnés', selectedMediaIds.length) }}
@@ -366,7 +366,7 @@
     <BottomSheet :open="askSlideshow" @close="askSlideshow = false">
       <div class="pt-2 pb-2 space-y-2.5">
         <h2 class="font-display text-xl font-bold text-surface-900">{{ $t('Quel diaporama ?') }}</h2>
-        <button type="button" class="w-full rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-left px-4 py-3.5 transition" @click="playSlideshow(true)">
+        <button type="button" class="w-full rounded-2xl bg-action hover:bg-action-hover text-white text-left px-4 py-3.5 transition" @click="playSlideshow(true)">
           <span class="block text-base font-bold">{{ $t('Les plus belles') }}</span>
           <span class="block text-sm text-white/90">{{ pinnedCount ? $t('Les favorites (★) et les meilleurs moments, environ :minutes minutes', { minutes: bestMinutes }) : $t('Les meilleurs moments dans l’ordre, environ :minutes minutes', { minutes: bestMinutes }) }}</span>
         </button>
@@ -524,7 +524,7 @@
       </div>
       <template #footer>
         <button class="px-4 py-2 text-sm rounded-lg text-surface-700 hover:bg-surface-100" @click="heroVideoChoice = null">{{ $t('Annuler') }}</button>
-        <button class="px-4 py-2 text-sm font-semibold rounded-lg bg-brand-600 text-white hover:bg-brand-700" @click="setHero(heroVideoChoice, heroVideoStart)">
+        <button class="px-4 py-2 text-sm font-semibold rounded-lg bg-action text-white hover:bg-action-hover" @click="setHero(heroVideoChoice, heroVideoStart)">
           {{ $t('Utiliser cet extrait') }}
         </button>
       </template>

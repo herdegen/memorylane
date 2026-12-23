@@ -64,7 +64,7 @@
           </button>
           <Link v-if="sharedVisible" href="/shared-people" :class="ROW" @click="$emit('close')">
             <CircleKindIcon kind="family" class="w-5 h-5 text-surface-500" />{{ $t('Fiches communes') }}
-            <span v-if="sharedBadge" class="ml-auto inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-brand-600 text-white text-xs font-bold">{{ sharedBadge }}</span>
+            <span v-if="sharedBadge" class="ml-auto inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-action text-white text-xs font-bold">{{ sharedBadge }}</span>
             <span v-else class="ml-auto text-surface-400">›</span>
           </Link>
           <Link href="/tags" :class="ROW" @click="$emit('close')">

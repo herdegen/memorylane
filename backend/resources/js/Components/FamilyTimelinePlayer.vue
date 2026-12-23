@@ -66,7 +66,7 @@
                   @click="chooseScope(option.value)"
                 >
                   <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2" :class="option.value === focus ? 'border-brand-600' : 'border-surface-300'">
-                    <span v-if="option.value === focus" class="h-2 w-2 rounded-full bg-brand-600"></span>
+                    <span v-if="option.value === focus" class="h-2 w-2 rounded-full bg-action"></span>
                   </span>
                   <span class="min-w-0">
                     <span class="block text-sm font-semibold text-surface-900">{{ option.label }}</span>
@@ -90,7 +90,7 @@
           <div class="flex items-center gap-2">
             <button
               type="button"
-              class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-600 text-snow shadow-warm-md transition hover:bg-brand-700 focus:outline-hidden focus-visible:ring-4 focus-visible:ring-brand-500/30"
+              class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-action text-white shadow-warm-md transition hover:bg-action-hover focus:outline-hidden focus-visible:ring-4 focus-visible:ring-brand-500/30"
               :aria-label="playing ? $t('Pause') : $t('Lecture')"
               @click="togglePlay"
             >

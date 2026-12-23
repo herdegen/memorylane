@@ -1099,7 +1099,7 @@
     "Depuis Mes photos, sélection → « Cercle » : elles deviennent visibles des membres.": "Desde Mis fotos, selección → «Círculo»: pasan a ser visibles para sus miembros.",
     "Depuis plusieurs mois, je construis moi-même, sur mon temps libre, un site pour notre famille.": "Desde hace varios meses, en mi tiempo libre, estoy construyendo yo mismo un sitio para nuestra familia.",
     "Depuis une fiche": "Desde una ficha",
-    "Depuis une fiche, le bouton « Lien de parenté » fait marcher l'arbre de vous jusqu'à elle, en surlignant le chemin.": "Desde una ficha, el botón «Parentesco» recorre el árbol desde ti hasta esa persona, resaltando el camino.",
+    "Depuis une fiche, touchez le trait au crayon sous le nom : l'arbre marche de vous jusqu'à cette personne, en surlignant le chemin.": "Desde una ficha, toca el trazo a lápiz bajo el nombre: el árbol recorre el camino desde ti hasta esa persona y lo resalta.",
     "Depuis votre téléphone": "Desde tu teléfono",
     "Depuis votre téléphone ou votre ordinateur : elles rejoignent la mémoire de la famille.": "Desde tu teléfono o tu ordenador: se suman a la memoria de la familia.",
     "Depuis votre téléphone ou votre ordinateur : elles rejoignent vos souvenirs communs.": "Desde tu teléfono o tu ordenador: se suman a sus recuerdos comunes.",
@@ -3926,5 +3926,12 @@
     "Message automatique de MemoryLane, la mémoire de vos proches.": "Mensaje automático de MemoryLane, la memoria de sus seres queridos.",
     "Ce qui y est écrit sera perdu.": "Se perderá lo que está escrito.",
     "Retirer ce chapitre ?": "¿Quitar este capítulo?",
-    "Retirer ce passage ?": "¿Quitar este pasaje?"
+    "Retirer ce passage ?": "¿Quitar este pasaje?",
+    "Lien de parenté : :path. Voir dans l’arbre": "Parentesco: :path. Ver en el árbol",
+    "Abréger": "Abreviar",
+    "Voir toutes les générations": "Ver todas las generaciones",
+    "il y a :count an|il y a :count ans": "hace :count año|hace :count años",
+    "et :count autre photo|et :count autres photos": "y :count foto más|y :count fotos más",
+    "Ce jour-là, dans vos photos.": "Este mismo día, en tus fotos.",
+    "À souhaiter bientôt": "Para felicitar pronto"
 }

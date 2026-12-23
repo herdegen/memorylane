@@ -12,7 +12,7 @@
             {{ item.name }}<span v-if="item.albums.length" class="text-surface-500"> · {{ item.albums.join(', ') }}</span>
           </p>
           <div class="mt-1 flex flex-wrap gap-2">
-            <button type="button" class="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60" :disabled="busy === item" @click="decide(item, true)">{{ $t('C’est bien cette personne') }}</button>
+            <button type="button" class="rounded-md bg-action px-3 py-1.5 text-sm font-semibold text-white hover:bg-action-hover disabled:opacity-60" :disabled="busy === item" @click="decide(item, true)">{{ $t('C’est bien cette personne') }}</button>
             <button type="button" class="rounded-md px-3 py-1.5 text-sm font-semibold text-surface-700 hover:bg-surface-100 disabled:opacity-60" :disabled="busy === item" @click="decide(item, false)">{{ $t('Non, retirer') }}</button>
           </div>
         </div>

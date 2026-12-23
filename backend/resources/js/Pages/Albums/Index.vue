@@ -18,7 +18,7 @@
           </label>
           <button
             type="button"
-            class="sm:hidden w-10 h-10 rounded-full bg-brand-600 text-white flex items-center justify-center"
+            class="sm:hidden w-10 h-10 rounded-full bg-action text-white flex items-center justify-center"
             :aria-label="$t('Nouvel album')"
             @click="showCreateModal = true"
           >
@@ -84,7 +84,7 @@
           type="button"
           :data-jump="s.key"
           class="shrink-0 h-9 px-3.5 rounded-full text-[13.5px] font-semibold border whitespace-nowrap transition"
-          :class="activeSec === s.key ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white border-surface-300 text-surface-600'"
+          :class="activeSec === s.key ? 'bg-action border-action text-white' : 'bg-white border-surface-300 text-surface-600'"
           @click="jumpTo(s.key)"
         >
           {{ s.short }}
@@ -100,7 +100,7 @@
               {{ $t(':name aimerait partager « :album » avec :circle.', { name: r.requester || $t('Quelqu\'un'), album: r.album.name, circle: r.circle }) }}
             </span>
             <span class="flex gap-2 shrink-0">
-              <button type="button" class="h-8 px-3 rounded-full text-xs font-semibold bg-brand-600 text-white disabled:opacity-50" :disabled="deciding === r.id" @click="decide(r, 'accept')">{{ $t('Accepter') }}</button>
+              <button type="button" class="h-8 px-3 rounded-full text-xs font-semibold bg-action text-white disabled:opacity-50" :disabled="deciding === r.id" @click="decide(r, 'accept')">{{ $t('Accepter') }}</button>
               <button type="button" class="h-8 px-3 rounded-full text-xs font-semibold border border-surface-300 text-surface-700 disabled:opacity-50" :disabled="deciding === r.id" @click="decide(r, 'refuse')">{{ $t('Refuser') }}</button>
             </span>
           </li>

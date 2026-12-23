@@ -20,7 +20,7 @@
             type="button"
             class="shrink-0 inline-flex items-center gap-1 h-8 max-sm:h-10 px-3 rounded-full text-xs font-semibold border transition-colors"
             :class="i === index
-              ? 'bg-brand-600 border-brand-600 text-white'
+              ? 'bg-action border-action text-white'
               : (answers[c.key]?.status === 'done' ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200'
                 : (answers[c.key]?.status === 'skipped' ? 'border-surface-200 text-surface-400' : 'border-surface-300 text-surface-700'))"
             :aria-current="i === index ? 'step' : null"

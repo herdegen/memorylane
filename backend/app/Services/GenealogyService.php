@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Person;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -377,6 +379,37 @@ class GenealogyService
         $graph = $this->labeledGraph();
 
         return collect($toIds)->unique()->mapWithKeys(fn ($id) => [$id => $this->pathBetween($fromId, $id, $graph)])->all();
+    }
+
+    /**
+     * Le fil au crayon (KinshipLine.vue) : qui relie l'utilisateur à cette
+     * personne, prénoms et sens de chaque pas. Null entre amis, sans fiche
+     * « moi », sans lien, ou si une fiche du chemin ne lui est pas visible.
+     *
+     * @param  array{ids: array<int,string>, edges: array<int,string>}|null  $path  déjà calculé
+     * @return array{steps: array<int, array{id: string, name: string}>, edges: array<int,string>}|null
+     */
+    public function lineFor(User $user, Person $person, ?array $path = null): ?array
+    {
+        if (! $user->person_id || $user->person_id === $person->id || $user->mode() === 'friends') {
+            return null;
+        }
+        $path ??= $this->pathBetween($user->person_id, $person->id);
+        if (! $path) {
+            return null;
+        }
+        $people = Person::visibleTo($user)->whereIn('people.id', $path['ids'])->get()->keyBy('id');
+        if ($people->count() !== count(array_unique($path['ids']))) {
+            return null;
+        }
+
+        return [
+            'steps' => collect($path['ids'])->map(fn (string $id, int $i) => [
+                'id' => $id,
+                'name' => $i === 0 ? __('vous') : (trim((string) $people[$id]->first_name) ?: strtok($people[$id]->name, ' ')),
+            ])->all(),
+            'edges' => $path['edges'],
+        ];
     }
 
     /**

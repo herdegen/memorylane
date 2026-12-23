@@ -59,6 +59,34 @@ class PersonKinshipTest extends TestCase
             ->assertJsonPath('edge_labels.0', 'son père');
     }
 
+    public function test_le_fil_donne_prenoms_et_sens_des_pas(): void
+    {
+        $mother = Person::factory()->female()->create(['user_id' => $this->user->id, 'first_name' => 'Christine', 'last_name' => 'Kormann']);
+        $grandmother = Person::factory()->female()->create(['user_id' => $this->user->id, 'first_name' => 'Marie-Anne', 'last_name' => 'Kormann']);
+        $this->self->update(['mother_id' => $mother->id]);
+        $mother->update(['mother_id' => $grandmother->id]);
+
+        $this->actingAs($this->user)->getJson("/people/{$grandmother->id}/kinship")
+            ->assertOk()
+            ->assertJsonPath('line.edges', ['parent', 'parent'])
+            ->assertJsonPath('line.steps.0.name', 'vous')
+            ->assertJsonPath('line.steps.1.name', 'Christine')
+            ->assertJsonPath('line.steps.2.name', 'Marie-Anne');
+
+        $this->withoutVite()->actingAs($this->user)->get("/people/{$grandmother->id}")
+            ->assertInertia(fn ($page) => $page->component('People/Show', false)
+                ->where('kinshipLine.steps.2.id', $grandmother->id));
+    }
+
+    public function test_pas_de_fil_sans_lien_ni_sur_sa_propre_fiche(): void
+    {
+        $stranger = Person::factory()->create(['user_id' => $this->user->id]);
+        foreach ([$stranger, $this->self] as $person) {
+            $this->withoutVite()->actingAs($this->user)->get("/people/{$person->id}")
+                ->assertInertia(fn ($page) => $page->where('kinshipLine', null));
+        }
+    }
+
     public function test_belle_soeur_conjointe_du_frere(): void
     {
         $father = Person::factory()->male()->create(['user_id' => $this->user->id]);

@@ -12,43 +12,57 @@
   --font-sans:
     Figtree, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
     'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-  --font-display: 'Playfair Display', Georgia, serif;
+  --font-display: Besley, Georgia, serif;
+  /* Écriture au crayon : dates et légendes COURTES seulement, jamais un texte
+     à lire (lisibilité pour les aînés). Toujours ≥ 20 px. */
+  --font-hand: 'La Belle Aurore', 'Segoe Script', cursive;
 
-  --color-page: #faf7f1;
+  /* « Papier noir » : le site est un album de famille. Clair = page gris-vert,
+     encre noire ; sombre (plus bas) = page noire, craie blanche. */
+  --color-page: #dadfd6;
+  --color-white: #edf0ea;
   /* Blanc et encre absolus : JAMAIS redéfinis par le dark mode (contrairement
      à white et surface-*). Pour le texte posé sur une photo, une vidéo ou une
      carte, dont la couleur ne dépend pas du thème. */
   --color-snow: #ffffff;
-  --color-ink: #17140f;
+  --color-ink: #17181a;
 
-  --color-brand-50: #fffbeb;
-  --color-brand-100: #fef3c7;
-  --color-brand-200: #fde68a;
-  --color-brand-300: #fcd34d;
-  --color-brand-400: #fbbf24;
-  --color-brand-500: #f59e0b;
-  --color-brand-600: #d97706;
-  --color-brand-700: #b45309;
-  --color-brand-800: #92400e;
-  --color-brand-900: #78350f;
+  /* Boutons pleins : encre en clair, craie en sombre. Toujours avec text-white
+     (qui s'inverse aussi). `brand` ne sert plus qu'à l'accent au crayon. */
+  --color-action: #1d2320;
+  --color-action-hover: #38413c;
+  /* Coins qui tiennent les photos sur la page */
+  --color-corner: #f6f7f3;
 
-  --color-surface-50: #fafaf9;
-  --color-surface-100: #f5f5f4;
-  --color-surface-200: #e7e5e4;
-  --color-surface-300: #d6d3d1;
-  --color-surface-400: #a8a29e;
-  --color-surface-500: #78716c;
-  --color-surface-600: #57534e;
-  --color-surface-700: #44403c;
-  --color-surface-800: #292524;
-  --color-surface-900: #1c1917;
+  /* Accent = crayon : terre rouge en clair, jaune gras en sombre. */
+  --color-brand-50: #efe7dc;
+  --color-brand-100: #e8d9c5;
+  --color-brand-200: #d9bd9b;
+  --color-brand-300: #f8dc7c;
+  --color-brand-400: #f4c93c;
+  --color-brand-500: #a9521f;
+  --color-brand-600: #984616;
+  --color-brand-700: #873a11;
+  --color-brand-800: #6d2e0d;
+  --color-brand-900: #552309;
 
-  --radius-card: 12px;
-  --radius-modal: 16px;
+  --color-surface-50: #e5e9e1;
+  --color-surface-100: #d3d9cf;
+  --color-surface-200: #bfc7bb;
+  --color-surface-300: #a2ac9f;
+  --color-surface-400: #5f6a62;
+  --color-surface-500: #4d5751;
+  --color-surface-600: #3e4742;
+  --color-surface-700: #2f3732;
+  --color-surface-800: #232a26;
+  --color-surface-900: #161b18;
 
-  --shadow-warm-sm: 0 1px 2px rgba(28, 25, 23, 0.06);
-  --shadow-warm-md: 0 4px 12px rgba(28, 25, 23, 0.08);
-  --shadow-warm-lg: 0 12px 32px rgba(28, 25, 23, 0.14);
+  --radius-card: 4px;
+  --radius-modal: 6px;
+
+  --shadow-warm-sm: 0 1px 2px rgba(22, 27, 24, 0.06);
+  --shadow-warm-md: 0 4px 12px rgba(22, 27, 24, 0.08);
+  --shadow-warm-lg: 0 12px 32px rgba(22, 27, 24, 0.14);
 }
 
 /*
@@ -70,12 +84,13 @@
 }
 
 /* =============================================================================
-   Base — fond crème chaude, Figtree, texte pierre
+   Base — papier d'album (léger grain), Figtree
    ============================================================================= */
 @layer base {
   body {
     @apply bg-page font-sans text-surface-700;
   }
+  body, .paper { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
 }
 
 /* =============================================================================
@@ -99,32 +114,49 @@
    50/100 = fonds subtils, 200 = bordures) + `bg-page`/`bg-white`. En v4 ces
    utilitaires compilent vers var(--color-…), donc redéfinir ces variables sous
    :root[data-theme=dark] recolore toute l'appli (pages actuelles ET futures)
-   depuis ce seul bloc. La palette `brand` (doré) est conservée comme accent.
+   depuis ce seul bloc. L'accent `brand` (crayon) et les boutons `action` changent aussi.
    Spécificité (0,2,0) > le :root généré par @theme, donc l'override gagne.
    ============================================================================= */
 :root[data-theme='dark'] {
-  /* Fond appli + « papier » des cartes (bg-page / bg-white) */
-  --color-page:  #17140f;
-  --color-white: #211d17;
+  /* Page noire + « papier » des cartes (bg-page / bg-white) */
+  --color-page:  #1a1b1c;
+  --color-white: #252628;
+
+  --color-action: #f0eee8;
+  --color-action-hover: #ffffff;
+  --color-corner: #5a5c60;
+
+  /* Crayon gras jaune : fonds assombris, textes éclaircis */
+  --color-brand-50:  #2b2920;
+  --color-brand-100: #3a3622;
+  --color-brand-200: #5c522a;
+  --color-brand-500: #f4c93c;
+  --color-brand-600: #f4c93c;
+  --color-brand-700: #f6d158;
+  --color-brand-800: #f8dc7c;
+  --color-brand-900: #fae7a6;
 
   /* Inversion de l'échelle surface */
-  --color-surface-50:  #211d17;
-  --color-surface-100: #2a251e;
-  --color-surface-200: #3a332a;   /* bordures */
-  --color-surface-300: #4d453a;
-  --color-surface-400: #8a8175;
-  --color-surface-500: #a89f92;
-  --color-surface-600: #c6bdb0;
-  --color-surface-700: #ded7cb;   /* texte courant */
-  --color-surface-800: #ece7de;
-  --color-surface-900: #f7f3ec;   /* titres */
+  --color-surface-50:  #252628;
+  --color-surface-100: #2f3033;
+  --color-surface-200: #3e4043;   /* bordures */
+  --color-surface-300: #55575b;
+  --color-surface-400: #a09e97;
+  --color-surface-500: #b3b1aa;
+  --color-surface-600: #cac8c0;
+  --color-surface-700: #dedcd4;   /* texte courant */
+  --color-surface-800: #ebe9e2;
+  --color-surface-900: #f5f3ed;   /* titres */
 
   /* Bordure par défaut (compat v4 : *,::before… → var(--color-gray-200)) */
-  --color-gray-200: #3a332a;
+  --color-gray-200: #3e4043;
 
   /* Couleurs sémantiques éclaircies (lisibles sur fond sombre) */
   --color-success: var(--color-green-400);
   --color-danger:  var(--color-red-400);
+
+  /* Contrôles du navigateur (calendrier des dates, listes, ascenseurs) */
+  color-scheme: dark;
 
   /* Ombres chaudes → plus profondes sur fond sombre */
   --shadow-warm-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -135,7 +167,7 @@
 /* =============================================================================
    Mode « amis » : la palette d'accent `brand` (ambre) devient teal. Même
    mécanique que le dark mode (variables redéfinies sur :root), posée par
-   AppLayout / app.blade (data-mode). Le mode famille garde l'ambre.
+   AppLayout / app.blade (data-mode). Le mode famille garde le crayon.
    ============================================================================= */
 :root[data-mode='friends'] {
   --color-brand-50:  #f0fdfa;
@@ -148,6 +180,20 @@
   --color-brand-700: #0f766e;
   --color-brand-800: #115e59;
   --color-brand-900: #134e4a;
+  --color-action: #0f766e;
+  --color-action-hover: #115e59;
+}
+:root[data-mode='friends'][data-theme='dark'] {
+  --color-brand-50:  #1c2b2a;
+  --color-brand-100: #1f3835;
+  --color-brand-200: #28524d;
+  --color-brand-500: #2dd4bf;
+  --color-brand-600: #2dd4bf;
+  --color-brand-700: #5eead4;
+  --color-brand-800: #99f6e4;
+  --color-brand-900: #ccfbf1;
+  --color-action: #5eead4;
+  --color-action-hover: #99f6e4;
 }
 
 /* =============================================================================
@@ -304,8 +350,8 @@
    ============================================================================= */
 @layer components {
   .btn-primary {
-    @apply btn text-white bg-brand-600 hover:bg-brand-700
-           focus:ring-brand-500 active:bg-brand-800;
+    @apply btn text-white bg-action hover:bg-action-hover
+           focus:ring-brand-500 active:bg-action-hover;
   }
 
   .btn-secondary {
@@ -560,4 +606,35 @@
   :is(input, select, textarea):is(.text-sm, .text-xs, [class*='text-[1']) {
     font-size: 16px;
   }
+}
+
+
+/* =============================================================================
+   Tirages d'époque (Components/PhotoPrint.vue) : la photo garde ses couleurs,
+   seul le bord change selon l'année. cf. utils/printEra.js
+   ============================================================================= */
+.print { position: relative; display: block; max-width: 100%; }
+.print-sheet { position: relative; display: block; }
+.print-sheet > .print-image { display: block; overflow: hidden; }
+.print--mount .print-sheet { background: #8d7a63; padding: 5% 5% 12%; box-shadow: inset 0 0 0 1px #6f5f4c; }
+.print--mount .print-image { box-shadow: 0 0 0 1px #5b4d3d; }
+.print--deckle .print-sheet {
+  background: #f1efe8; padding: 6%;
+  mask: linear-gradient(#000 0 0) center / calc(100% - 7px) calc(100% - 7px) no-repeat,
+        radial-gradient(circle closest-side, #000 92%, #0000) 0 0 / 7px 7px round;
+}
+.print--border .print-sheet { background: #f6f5f1; padding: 5% 5% 13%; }
+.print--round .print-sheet, .print--round .print-image { border-radius: 10px; }
+.print-year { position: absolute; right: 6%; bottom: 3.5%; font-size: 11px; line-height: 1; font-weight: 500; color: #55534d; }
+.print--sm .print-year { display: none; }
+.print--sm.print--mount .print-sheet, .print--sm.print--border .print-sheet { padding: 4%; }
+.print--sm.print--deckle .print-sheet { padding: 5%; }
+/* Quatre coins collés */
+.print--corners::after {
+  content: ''; position: absolute; inset: -5px; z-index: 2; pointer-events: none;
+  background:
+    linear-gradient(135deg, var(--color-corner) 50%, #0000 50.5%) 0 0 / 24px 24px no-repeat,
+    linear-gradient(225deg, var(--color-corner) 50%, #0000 50.5%) 100% 0 / 24px 24px no-repeat,
+    linear-gradient(45deg, var(--color-corner) 50%, #0000 50.5%) 0 100% / 24px 24px no-repeat,
+    linear-gradient(315deg, var(--color-corner) 50%, #0000 50.5%) 100% 100% / 24px 24px no-repeat;
 }

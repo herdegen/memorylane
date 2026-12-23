@@ -18,7 +18,7 @@
             <button
               type="button"
               class="sm:hidden h-9 px-3.5 rounded-full border text-sm font-semibold"
-              :class="selectionMode ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white border-surface-300 text-surface-900'"
+              :class="selectionMode ? 'bg-action border-action text-white' : 'bg-white border-surface-300 text-surface-900'"
               @click="toggleSelectionMode"
             >
               {{ selectionMode ? $t('Terminer') : $t('Sélectionner') }}
@@ -40,7 +40,7 @@
         <div
           v-if="selectedIds.length > 0"
           class="fixed inset-x-0 bottom-0 z-50 pb-[env(safe-area-inset-bottom)] sm:pb-3 sm:mb-6 sm:sticky sm:top-[4.5rem] sm:z-30 sm:inset-auto
-                 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 sm:rounded-lg bg-brand-600 px-4 py-3 text-white shadow-md"
+                 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 sm:rounded-lg bg-action px-4 py-3 text-white shadow-md"
         >
           <span class="font-medium">
             {{ $tc(':count sélectionné|:count sélectionnés', selectedIds.length) }}
@@ -221,7 +221,7 @@
                     :class="[
                       'px-2.5 py-1 text-xs rounded-md border transition',
                       videoFilters.resolution === res.value
-                        ? 'bg-brand-600 border-brand-600 text-white'
+                        ? 'bg-action border-action text-white'
                         : 'bg-white border-surface-300 text-surface-600 hover:border-brand-400 hover:text-brand-600'
                     ]"
                   >
@@ -245,7 +245,7 @@
             </div>
             <button
               @click="applyVideoFilters"
-              class="mt-3 px-4 py-1.5 text-sm font-medium bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition"
+              class="mt-3 px-4 py-1.5 text-sm font-medium bg-action text-white rounded-lg hover:bg-action-hover transition"
             >
               {{ $t('Appliquer') }}
             </button>

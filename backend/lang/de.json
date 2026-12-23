@@ -1099,7 +1099,7 @@
     "Depuis Mes photos, sélection → « Cercle » : elles deviennent visibles des membres.": "Unter „Meine Fotos“ auswählen → „Kreis“: Sie werden für die Mitglieder sichtbar.",
     "Depuis plusieurs mois, je construis moi-même, sur mon temps libre, un site pour notre famille.": "Seit mehreren Monaten baue ich in meiner Freizeit selbst eine Website für unsere Familie.",
     "Depuis une fiche": "Von einem Profil aus",
-    "Depuis une fiche, le bouton « Lien de parenté » fait marcher l'arbre de vous jusqu'à elle, en surlignant le chemin.": "Auf einem Profil lässt die Schaltfläche „Verwandtschaft“ den Stammbaum von dir bis zu dieser Person laufen und hebt den Weg hervor.",
+    "Depuis une fiche, touchez le trait au crayon sous le nom : l'arbre marche de vous jusqu'à cette personne, en surlignant le chemin.": "Tippe auf einem Profil auf die Bleistiftlinie unter dem Namen: Der Stammbaum geht von dir bis zu dieser Person und hebt den Weg hervor.",
     "Depuis votre téléphone": "Von deinem Handy",
     "Depuis votre téléphone ou votre ordinateur : elles rejoignent la mémoire de la famille.": "Von deinem Handy oder Computer: Sie werden Teil des Familiengedächtnisses.",
     "Depuis votre téléphone ou votre ordinateur : elles rejoignent vos souvenirs communs.": "Von deinem Handy oder Computer: Sie werden Teil eurer gemeinsamen Erinnerungen.",
@@ -3926,5 +3926,12 @@
     "Message automatique de MemoryLane, la mémoire de vos proches.": "Automatische Nachricht von MemoryLane, dem Gedächtnis Ihrer Lieben.",
     "Ce qui y est écrit sera perdu.": "Was dort geschrieben steht, geht verloren.",
     "Retirer ce chapitre ?": "Dieses Kapitel entfernen?",
-    "Retirer ce passage ?": "Diesen Abschnitt entfernen?"
+    "Retirer ce passage ?": "Diesen Abschnitt entfernen?",
+    "Lien de parenté : :path. Voir dans l’arbre": "Verwandtschaft: :path. Im Stammbaum ansehen",
+    "Abréger": "Kürzen",
+    "Voir toutes les générations": "Alle Generationen anzeigen",
+    "il y a :count an|il y a :count ans": "vor :count Jahr|vor :count Jahren",
+    "et :count autre photo|et :count autres photos": "und :count weiteres Foto|und :count weitere Fotos",
+    "Ce jour-là, dans vos photos.": "An diesem Tag, in deinen Fotos.",
+    "À souhaiter bientôt": "Demnächst zu gratulieren"
 }

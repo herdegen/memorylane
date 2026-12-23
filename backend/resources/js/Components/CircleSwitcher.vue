@@ -10,7 +10,7 @@
       :aria-haspopup="sheet ? 'dialog' : 'menu'"
       @click="sheet ? $emit('open') : (open = !open)"
     >
-      <span class="w-7 h-7 shrink-0 rounded-full bg-brand-600 text-white flex items-center justify-center">
+      <span class="w-7 h-7 shrink-0 rounded-full bg-action text-white flex items-center justify-center">
         <CircleKindIcon :kind="current?.kind" class="w-4 h-4" />
       </span>
       <span class="truncate">{{ current?.name }}</span>

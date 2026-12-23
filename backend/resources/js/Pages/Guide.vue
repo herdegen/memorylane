@@ -83,7 +83,7 @@
           </p>
           <ol class="mt-6 space-y-8">
             <li v-for="(item, i) in howTo" :key="item.title" class="flex gap-4">
-              <span class="shrink-0 w-8 h-8 rounded-full bg-brand-600 text-white font-semibold flex items-center justify-center">{{ i + 1 }}</span>
+              <span class="shrink-0 w-8 h-8 rounded-full bg-action text-white font-semibold flex items-center justify-center">{{ i + 1 }}</span>
               <div class="min-w-0 flex-1">
                 <h3 class="font-semibold text-surface-900">{{ item.title }}</h3>
                 <p class="mt-1 text-sm text-surface-700 leading-relaxed max-w-2xl">{{ item.text }}</p>
@@ -332,7 +332,7 @@ const sections = [
       { title: t('Navigation'), text: t('Cliquez une personne pour recentrer l\'arbre sur elle ; zoomez, déplacez-vous librement. Sur mobile, un encart en bas donne accès à sa fiche.') },
       { title: t('Le panneau détail'), text: t('À gauche : état civil (naissance, décès, âge) et famille proche cliquable — parents, conjoints, enfants, fratrie.') },
       { title: t('Édition rapide'), text: t('Le crayon du panneau permet de compléter dates et lieux de naissance ou de décès sans quitter l\'arbre.') },
-      { title: t('Lien de parenté animé'), text: t('Depuis une fiche, le bouton « Lien de parenté » fait marcher l\'arbre de vous jusqu\'à elle, en surlignant le chemin.') },
+      { title: t('Lien de parenté animé'), text: t('Depuis une fiche, touchez le trait au crayon sous le nom : l\'arbre marche de vous jusqu\'à cette personne, en surlignant le chemin.') },
     ],
     link: { href: '/family-tree', label: t('Ouvrir l\'Arbre') },
   },

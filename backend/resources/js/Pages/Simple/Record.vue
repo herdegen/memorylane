@@ -29,7 +29,7 @@
         <template v-if="state === 'idle'">
           <button
             type="button"
-            class="w-56 h-56 sm:w-60 sm:h-60 rounded-full border-[10px] border-brand-200 bg-brand-700 text-[#fff] flex items-center justify-center shadow-warm-lg active:scale-95 transition"
+            class="w-56 h-56 sm:w-60 sm:h-60 rounded-full border-[10px] border-brand-200 bg-action text-[#fff] flex items-center justify-center shadow-warm-lg active:scale-95 transition"
             :aria-label="$t('Commencer l\'enregistrement')"
             @click="start"
           >
@@ -70,14 +70,14 @@
               {{ $t('Recommencer') }}
             </button>
           </div>
-          <Link :href="backHref" class="min-h-[84px] px-9 rounded-[22px] bg-brand-700 text-[#fff] flex items-center text-[26px] font-bold">
+          <Link :href="backHref" class="min-h-[84px] px-9 rounded-[22px] bg-action text-[#fff] flex items-center text-[26px] font-bold">
             {{ $t('Revenir aux photos') }}
           </Link>
         </template>
 
         <template v-else-if="state === 'error'">
           <div class="text-2xl text-red-800 max-w-md">{{ error }}</div>
-          <button type="button" class="min-h-[84px] px-9 rounded-[22px] bg-brand-700 text-[#fff] text-[26px] font-bold" @click="retry">
+          <button type="button" class="min-h-[84px] px-9 rounded-[22px] bg-action text-[#fff] text-[26px] font-bold" @click="retry">
             {{ $t('Réessayer') }}
           </button>
         </template>

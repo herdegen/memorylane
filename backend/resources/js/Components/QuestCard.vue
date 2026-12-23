@@ -134,7 +134,7 @@
                 <button
                   type="button"
                   class="px-4 py-2 rounded-lg text-sm font-medium border transition"
-                  :class="deceased ? 'bg-brand-600 text-white border-brand-600' : 'bg-white border-surface-300 text-surface-700 hover:bg-surface-50'"
+                  :class="deceased ? 'bg-action text-white border-action' : 'bg-white border-surface-300 text-surface-700 hover:bg-surface-50'"
                   @click="deceased = true"
                 >
                   {{ $t('Non, décédé·e') }}
@@ -277,7 +277,7 @@
                 {{ $t('Sur cette photo avec :names.', { names: joinNames(question.face.with) }) }}
               </p>
               <!-- Téléphone : le jeu plein écran enchaîne les visages -->
-              <Link href="/quests/faces" class="sm:hidden flex items-center justify-center gap-2 h-11 rounded-xl bg-brand-600 text-white text-sm font-bold">
+              <Link href="/quests/faces" class="sm:hidden flex items-center justify-center gap-2 h-11 rounded-xl bg-action text-white text-sm font-bold">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
                 {{ $t('Jouer à « Qui est-ce ? »') }}
               </Link>

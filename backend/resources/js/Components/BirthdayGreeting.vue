@@ -54,7 +54,7 @@
           <Link
             v-if="!greeting.self && greeting.people.length === 1"
             :href="`/people/${greeting.people[0].id}`"
-            class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 transition"
+            class="rounded-lg bg-action px-4 py-2 text-sm font-semibold text-white hover:bg-action-hover transition"
             @click="close"
           >
             {{ $t('Voir sa fiche') }}
@@ -63,7 +63,7 @@
             ref="closeButton"
             type="button"
             class="rounded-lg px-4 py-2 text-sm font-semibold transition"
-            :class="!greeting.self && greeting.people.length === 1 ? 'text-surface-700 hover:bg-surface-100' : 'bg-brand-600 text-white hover:bg-brand-700'"
+            :class="!greeting.self && greeting.people.length === 1 ? 'text-surface-700 hover:bg-surface-100' : 'bg-action text-white hover:bg-action-hover'"
             @click="close"
           >
             {{ greeting.self ? $t('Merci\u00a0!') : $t('Fermer') }}

@@ -70,7 +70,7 @@
 
             <div v-if="form.progress" class="w-full bg-surface-100 rounded-full h-2 overflow-hidden">
               <div
-                class="bg-brand-600 h-2 rounded-full transition-all"
+                class="bg-action h-2 rounded-full transition-all"
                 :style="{ width: form.progress.percentage + '%' }"
               ></div>
             </div>

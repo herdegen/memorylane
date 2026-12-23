@@ -14,7 +14,7 @@
         <button type="button" :class="pillClass(dateActive)" @click="toggle('date')">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
           {{ $t('Date') }}
-          <span v-if="dateActive ? 1 : 0" class="min-w-5 h-5 px-1 inline-flex items-center justify-center rounded-full bg-brand-600 text-white text-xs">{{ dateActive ? 1 : 0 }}</span>
+          <span v-if="dateActive ? 1 : 0" class="min-w-5 h-5 px-1 inline-flex items-center justify-center rounded-full bg-action text-white text-xs">{{ dateActive ? 1 : 0 }}</span>
           <svg class="w-3.5 h-3.5 opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
         </button>
         <div v-if="open === 'date'" :class="[panelClass, 'sm:w-80']">
@@ -53,7 +53,7 @@
         <button type="button" :class="pillClass(peopleActive)" @click="toggle('people')">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
           {{ $t('Personnes') }}
-          <span v-if="peopleCount" class="min-w-5 h-5 px-1 inline-flex items-center justify-center rounded-full bg-brand-600 text-white text-xs">{{ peopleCount }}</span>
+          <span v-if="peopleCount" class="min-w-5 h-5 px-1 inline-flex items-center justify-center rounded-full bg-action text-white text-xs">{{ peopleCount }}</span>
           <svg class="w-3.5 h-3.5 opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
         </button>
         <div v-if="open === 'people'" :class="[panelClass, 'sm:w-80']">
@@ -102,7 +102,7 @@
         <button type="button" :class="pillClass(state.tags.length > 0)" @click="toggle('tags')">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>
           {{ $t('Tags') }}
-          <span v-if="state.tags.length" class="min-w-5 h-5 px-1 inline-flex items-center justify-center rounded-full bg-brand-600 text-white text-xs">{{ state.tags.length }}</span>
+          <span v-if="state.tags.length" class="min-w-5 h-5 px-1 inline-flex items-center justify-center rounded-full bg-action text-white text-xs">{{ state.tags.length }}</span>
           <svg class="w-3.5 h-3.5 opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
         </button>
         <div v-if="open === 'tags'" :class="[panelClass, 'sm:w-80']">

@@ -1099,7 +1099,7 @@
     "Depuis Mes photos, sélection → « Cercle » : elles deviennent visibles des membres.": "From My photos, select → “Circle”: they become visible to its members.",
     "Depuis plusieurs mois, je construis moi-même, sur mon temps libre, un site pour notre famille.": "For several months now, in my spare time, I’ve been building a site for our family myself.",
     "Depuis une fiche": "From a profile",
-    "Depuis une fiche, le bouton « Lien de parenté » fait marcher l'arbre de vous jusqu'à elle, en surlignant le chemin.": "From a profile, the “Relationship” button walks the tree from you to that person, highlighting the path.",
+    "Depuis une fiche, touchez le trait au crayon sous le nom : l'arbre marche de vous jusqu'à cette personne, en surlignant le chemin.": "From a profile, tap the pencil line under the name: the tree walks from you to that person, highlighting the path.",
     "Depuis votre téléphone": "From your phone",
     "Depuis votre téléphone ou votre ordinateur : elles rejoignent la mémoire de la famille.": "From your phone or computer: they join the family’s memories.",
     "Depuis votre téléphone ou votre ordinateur : elles rejoignent vos souvenirs communs.": "From your phone or computer: they join your shared memories.",
@@ -3922,5 +3922,12 @@
     "Message automatique de MemoryLane, la mémoire de vos proches.": "Automatic message from MemoryLane, the memory of your loved ones.",
     "Ce qui y est écrit sera perdu.": "What is written there will be lost.",
     "Retirer ce chapitre ?": "Remove this chapter?",
-    "Retirer ce passage ?": "Remove this passage?"
+    "Retirer ce passage ?": "Remove this passage?",
+    "Lien de parenté : :path. Voir dans l’arbre": "Relationship: :path. View in the tree",
+    "Abréger": "Shorten",
+    "Voir toutes les générations": "Show every generation",
+    "il y a :count an|il y a :count ans": ":count year ago|:count years ago",
+    "et :count autre photo|et :count autres photos": "and :count more photo|and :count more photos",
+    "Ce jour-là, dans vos photos.": "On this day, in your photos.",
+    "À souhaiter bientôt": "Coming up soon"
 }

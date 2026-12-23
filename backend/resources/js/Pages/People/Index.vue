@@ -15,7 +15,7 @@
           </div>
           <button
             type="button"
-            class="sm:hidden w-10 h-10 rounded-full bg-brand-600 text-white flex items-center justify-center shrink-0"
+            class="sm:hidden w-10 h-10 rounded-full bg-action text-white flex items-center justify-center shrink-0"
             :aria-label="$t('Ajouter une personne')"
             @click="showCreateModal = true"
           >
@@ -23,7 +23,7 @@
           </button>
           <button
             @click="showCreateModal = true"
-            class="hidden sm:inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700"
+            class="hidden sm:inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-action rounded-lg hover:bg-action-hover"
           >
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -50,7 +50,7 @@
               @click="sortBy = opt.value"
               class="px-3.5 py-1.5 text-[13px] sm:text-sm rounded-full sm:rounded-md border sm:border-0 whitespace-nowrap transition-colors"
               :class="sortBy === opt.value
-                ? 'bg-brand-600 border-brand-600 text-white font-semibold'
+                ? 'bg-action border-action text-white font-semibold'
                 : 'bg-white border-surface-300 sm:bg-transparent text-surface-600 hover:bg-surface-100'"
             >
               {{ opt.label }}

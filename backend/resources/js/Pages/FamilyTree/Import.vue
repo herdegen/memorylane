@@ -37,7 +37,7 @@
             </svg>
             <button
               @click="$refs.fileInput.click()"
-              class="px-6 py-3 bg-brand-600 text-white rounded-lg hover:bg-brand-700 disabled:opacity-50"
+              class="px-6 py-3 bg-action text-white rounded-lg hover:bg-action-hover disabled:opacity-50"
               :disabled="uploading"
             >
               {{ uploading ? $t('Analyse en cours...') : $t('Choisir un fichier') }}
@@ -146,7 +146,7 @@
                     v-for="match in suggestion.matches"
                     :key="match.person_id"
                     @click="decisions[suggestion.gedcom_id] = 'match_' + match.person_id"
-                    :class="decisions[suggestion.gedcom_id] === 'match_' + match.person_id ? 'bg-brand-600 text-white' : 'bg-brand-50 text-brand-700'"
+                    :class="decisions[suggestion.gedcom_id] === 'match_' + match.person_id ? 'bg-action text-white' : 'bg-brand-50 text-brand-700'"
                     class="px-3 py-1 text-sm rounded-lg border border-brand-200"
                   >
                     {{ match.person_name }}
@@ -167,7 +167,7 @@
             <button
               @click="confirmImport"
               :disabled="importing"
-              class="px-6 py-2 text-sm text-white bg-brand-600 rounded-lg hover:bg-brand-700 disabled:opacity-50"
+              class="px-6 py-2 text-sm text-white bg-action rounded-lg hover:bg-action-hover disabled:opacity-50"
             >
               {{ importing ? $t('Import en cours...') : $t('Confirmer l\'import') }}
             </button>
@@ -187,7 +187,7 @@
           </div>
           <Link
             href="/family-tree"
-            class="mt-6 inline-flex items-center px-6 py-2 text-sm text-white bg-brand-600 rounded-lg hover:bg-brand-700"
+            class="mt-6 inline-flex items-center px-6 py-2 text-sm text-white bg-action rounded-lg hover:bg-action-hover"
           >
             {{ $t("Voir l'arbre généalogique") }}
           </Link>

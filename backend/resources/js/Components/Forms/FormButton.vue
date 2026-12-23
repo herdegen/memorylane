@@ -91,7 +91,7 @@ const buttonClasses = computed(() => {
 
   // Variant classes
   const variantClasses = {
-    primary: 'bg-brand-600 hover:bg-brand-700 text-white border-transparent focus:ring-brand-500 shadow-xs active:bg-brand-800',
+    primary: 'bg-action hover:bg-action-hover text-white border-transparent focus:ring-brand-500 shadow-xs active:bg-action-hover',
     secondary: 'bg-white hover:bg-surface-50 text-surface-700 border-surface-300 focus:ring-brand-500',
     danger: 'bg-red-600 hover:bg-red-700 text-white border-transparent focus:ring-red-500 shadow-xs',
     success: 'bg-teal-600 hover:bg-teal-700 text-white border-transparent focus:ring-teal-500 shadow-xs',

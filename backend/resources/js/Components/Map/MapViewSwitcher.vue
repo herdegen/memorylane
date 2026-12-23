@@ -16,7 +16,7 @@
       :title="v.title"
       class="h-[50px] min-w-0 rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs font-bold transition-colors
              focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500"
-      :class="modelValue === v.key ? 'bg-brand-700 text-snow' : 'text-surface-700 hover:bg-surface-100'"
+      :class="modelValue === v.key ? 'bg-action text-white' : 'text-surface-700 hover:bg-surface-100'"
       @click="$emit('update:modelValue', v.key)"
     >
       <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path :d="v.icon" /></svg>

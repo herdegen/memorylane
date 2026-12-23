@@ -224,7 +224,7 @@
               <button
                 type="submit"
                 :disabled="saving"
-                class="px-3.5 py-1.5 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 disabled:opacity-50"
+                class="px-3.5 py-1.5 text-sm font-medium text-white bg-action rounded-lg hover:bg-action-hover disabled:opacity-50"
               >
                 {{ saving ? $t('Enregistrement…') : $t('Enregistrer') }}
               </button>
@@ -354,7 +354,7 @@
               </div>
               <Link
                 :href="`/people/${selectedPerson.id}`"
-                class="shrink-0 inline-flex items-center rounded-full bg-brand-600 text-white text-sm font-medium px-3.5 py-2 hover:bg-brand-700"
+                class="shrink-0 inline-flex items-center rounded-full bg-action text-white text-sm font-medium px-3.5 py-2 hover:bg-action-hover"
               >
                 {{ $t('Voir la fiche') }}
               </Link>
@@ -400,7 +400,7 @@
                 <span
                   class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full transition-all"
                   :class="i === kinshipStep
-                    ? 'bg-brand-600 text-white font-semibold'
+                    ? 'bg-action text-white font-semibold'
                     : i < kinshipStep ? 'bg-brand-100 dark:bg-brand-500/15 text-brand-800 dark:text-brand-300' : 'bg-surface-100 text-surface-500'"
                 >
                   <img v-if="p.avatar_url" :src="p.avatar_url" class="w-4.5 h-4.5 rounded-full object-cover" />

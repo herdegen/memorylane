@@ -34,7 +34,7 @@
               </div>
               <div class="w-full h-2 bg-surface-100 rounded-full overflow-hidden">
                 <div
-                  class="h-full bg-brand-600 transition-all duration-300"
+                  class="h-full bg-action transition-all duration-300"
                   :style="{ width: total ? `${(processed / total) * 100}%` : '0%' }"
                 ></div>
               </div>
@@ -46,7 +46,7 @@
               <button
                 v-if="!running && !done"
                 @click="startBatch"
-                class="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700"
+                class="px-4 py-2 bg-action text-white rounded-lg text-sm font-medium hover:bg-action-hover"
               >
                 {{ $t('Lancer la détection (:total)', { total }) }}
               </button>

@@ -84,6 +84,9 @@ class StoryController extends Controller
                 'author' => $story->user?->name,
                 'published' => $story->published_at !== null,
                 'people' => $this->peoplePayload($story, $user),
+                'kinship_line' => ($main = $story->mainPerson()) && isset($this->paths[$main->id])
+                    ? $this->genealogy->lineFor($user, $main, $this->paths[$main->id])
+                    : null,
                 'chapters' => $story->chapters->map(fn (StoryChapter $c) => [
                     'id' => $c->id,
                     'title' => $c->title,

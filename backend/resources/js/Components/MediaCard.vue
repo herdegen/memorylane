@@ -132,7 +132,7 @@
         :class="[
           'w-6 h-6 rounded-md border-2 flex items-center justify-center transition-all',
           isSelected
-            ? 'bg-brand-600 border-brand-600'
+            ? 'bg-action border-action'
             : 'bg-white/80 border-white hover:bg-white/100'
         ]"
       >

@@ -7,7 +7,7 @@
           v-for="p in chosen"
           :key="p.id"
           type="button"
-          class="inline-flex items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-brand-600 text-white text-sm font-semibold"
+          class="inline-flex items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-action text-white text-sm font-semibold"
           :aria-label="$t('Retirer :name', { name: p.name })"
           @click="toggle(p)"
         >
@@ -41,7 +41,7 @@
           </span>
           <span
             class="w-6 h-6 rounded-full border-2 grid place-items-center text-xs"
-            :class="isChosen(p) ? 'bg-brand-600 border-brand-600 text-white' : 'border-surface-300'"
+            :class="isChosen(p) ? 'bg-action border-action text-white' : 'border-surface-300'"
             aria-hidden="true"
           >{{ isChosen(p) ? '✓' : '' }}</span>
         </button>

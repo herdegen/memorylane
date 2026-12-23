@@ -2,7 +2,7 @@
   <Head :title="personLabel(person)" />
   <AppLayout>
     <!-- ================= En-tête doux pleine largeur ================= -->
-    <div class="relative bg-linear-to-br from-brand-100 via-page to-page border-b border-surface-200">
+    <div class="relative border-b border-surface-200">
       <!-- Retour (téléphone : en haut à gauche, comme une app) -->
       <Link
         href="/people"
@@ -24,17 +24,6 @@
         >
           <CircleKindIcon kind="friends" class="w-4 h-4" />
           {{ $t('Voir dans le réseau') }}
-        </Link>
-        <Link
-          v-else-if="viewerPersonId && viewerPersonId !== person.id"
-          :href="`/family-tree?kinship=${person.id}`"
-          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 backdrop-blur text-sm font-semibold text-surface-900 shadow-warm-md hover:bg-white transition"
-          :title="$t('Voir notre lien de parenté dans l\'arbre')"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-          </svg>
-          {{ $t('Lien de parenté') }}
         </Link>
         <button
           v-if="!isFriends"
@@ -111,17 +100,21 @@
 
         <!-- Avatar (clic = photo de profil : envoyer ou choisir) -->
         <div class="relative group shrink-0">
+          <!-- Le portrait, collé sur la page dans le tirage de son époque. -->
+          <PhotoPrint v-if="person.avatar_url" :date="avatarDate" corners class="w-36 sm:w-44 -rotate-1">
+            <PersonAvatar :person="person" :alt="person.name" eager shape="none" class="w-full aspect-[3/4] bg-surface-100" />
+          </PhotoPrint>
           <PersonAvatar
+            v-else
             :person="person"
-            :alt="person.name"
-            eager
-            class="w-28 h-28 sm:w-32 sm:h-32 bg-brand-100 border-4 border-white shadow-warm-md"
-            fallback-class="text-5xl font-bold text-brand-700"
+            shape="none"
+            class="w-36 sm:w-44 aspect-[3/4] border border-dashed border-surface-400"
+            fallback-class="font-display text-6xl font-semibold text-surface-400"
           />
           <button
             v-if="canManage"
             @click="showAvatarPicker = true"
-            class="absolute inset-0 rounded-full bg-black/0 group-hover:bg-black/40 flex items-center justify-center transition-all"
+            class="absolute inset-0 z-10 bg-black/0 group-hover:bg-black/40 flex items-center justify-center transition-all"
             :title="$t('Photo de profil')"
             :aria-label="$t('Photo de profil')"
           >
@@ -130,7 +123,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
             <!-- Toujours visible (pas de survol sur téléphone) -->
-            <span class="absolute bottom-1 right-1 w-9 h-9 rounded-full bg-brand-600 text-white border-2 border-white shadow-warm-md flex items-center justify-center group-hover:opacity-0 transition-opacity" aria-hidden="true">
+            <span class="absolute bottom-1 right-1 w-9 h-9 rounded-full bg-action text-white border-2 border-white shadow-warm-md flex items-center justify-center group-hover:opacity-0 transition-opacity" aria-hidden="true">
               <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -149,7 +142,7 @@
           <div class="mt-1.5 flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1 text-sm text-surface-500">
             <span v-if="relationLabel" class="font-semibold text-brand-700 dark:text-brand-300">{{ capitalize(relationLabel) }}</span>
             <span v-if="relationLabel && person.birth_date">·</span>
-            <span v-if="person.birth_date">
+            <span v-if="person.birth_date" class="font-hand text-[23px] leading-none text-surface-900 pt-1">
               {{ formatLongDate(person.birth_date) }}{{ person.death_date ? ' – ' + formatLongDate(person.death_date) : '' }}
             </span>
             <span v-if="person.birth_date">·</span>
@@ -162,6 +155,8 @@
               {{ $t("C'est moi") }}
             </span>
           </div>
+          <!-- Le fil : par qui on est de la même famille -->
+          <KinshipLine v-if="kinshipLine" :line="kinshipLine" class="mt-4 flex flex-col items-center sm:items-start" />
           <!-- Adresse : présente dans les props uniquement si le serveur
                l'autorise (propriétaire/admin, ou foyer avec opt-in) -->
           <div v-if="person.address" class="mt-1.5 flex items-center justify-center sm:justify-start gap-1.5 text-sm text-surface-500">
@@ -209,7 +204,7 @@
             v-else-if="account.canInvite"
             type="button"
             @click="showInviteModal = true"
-            class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-warm-sm transition"
+            class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-action hover:bg-action-hover text-white text-sm font-semibold shadow-warm-sm transition"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
             {{ $t('Inviter sur MemoryLane') }}
@@ -218,7 +213,7 @@
       </div>
     </div>
 
-    <!-- Téléphone : actions sous le pouce — Sa vie (diaporama) · Parenté/Réseau · Photos -->
+    <!-- Téléphone : actions sous le pouce — Sa vie (diaporama) · Réseau (amis) · Photos -->
     <div class="sm:hidden px-4 pt-3 grid gap-2" :class="mobileActions.length === 3 ? 'grid-cols-3' : mobileActions.length >= 2 ? 'grid-cols-2' : 'grid-cols-1'">
       <component
         :is="a.href ? Link : 'button'"
@@ -227,7 +222,7 @@
         :href="a.href"
         :type="a.href ? undefined : 'button'"
         class="h-12 rounded-2xl border text-sm font-bold flex items-center justify-center gap-1.5"
-        :class="a.primary ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white border-surface-300 text-surface-900'"
+        :class="a.primary ? 'bg-action border-action text-white' : 'bg-white border-surface-300 text-surface-900'"
         @click="a.onClick && a.onClick()"
       >
         <svg v-if="a.icon === 'play'" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
@@ -455,6 +450,8 @@ import axios from 'axios';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import BaseModal from '@/Components/BaseModal.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
+import PhotoPrint from '@/Components/PhotoPrint.vue';
+import KinshipLine from '@/Components/KinshipLine.vue';
 import MediaCard from '@/Components/MediaCard.vue';
 import { usePhotoSwipe } from '@/Composables/usePhotoSwipe';
 import PersonFormModal from '@/Components/PersonFormModal.vue';
@@ -539,6 +536,10 @@ const props = defineProps({
     type: String,
     default: null,
   },
+  // Le fil : { steps: [{ id, name }], edges } depuis la fiche « moi », ou null.
+  kinshipLine: { type: Object, default: null },
+  // Date de la photo du portrait (forme du tirage), si connue.
+  avatarDate: { type: String, default: null },
   // Fiche commune à plusieurs familles (familles, référente, propositions).
   shared: {
     type: Object,
@@ -597,7 +598,7 @@ const invitationSentLabel = computed(() => {
   return t('Invitation à MemoryLane envoyée');
 });
 
-// Fiche « moi » du visiteur : conditionne le bouton « Lien de parenté ».
+// Fiche « moi » du visiteur (réseau d'amis, proches dans le temps).
 const viewerPersonId = computed(() => usePage().props.auth?.user?.person_id ?? null);
 
 const toggleSelf = () => {
@@ -642,13 +643,12 @@ const timeUrl = computed(() => (!isFriends.value && viewerPersonId.value && prop
   ? `/map?temps=1&proches=${props.person.id}`
   : null));
 
-// Barre d'actions téléphone : Sa vie (famille) · Parenté / Réseau · Dans le temps · Photos.
+// Barre d'actions téléphone : Sa vie (famille) · Réseau (amis) · Dans le temps · Photos.
 const scrollToPhotos = () => document.getElementById('photos')?.scrollIntoView({ behavior: 'smooth' });
 const mobileActions = computed(() => {
   const list = [];
   if (!isFriends.value) list.push({ label: t('Sa vie'), icon: 'play', primary: true, onClick: playLifeSlideshow });
   if (isFriends.value) list.push({ label: t('Réseau'), icon: 'network', href: `/network?focus=${props.person.id}` });
-  else if (viewerPersonId.value && viewerPersonId.value !== props.person.id) list.push({ label: t('Parenté'), icon: 'tree', href: `/family-tree?kinship=${props.person.id}` });
   if (timeUrl.value) list.push({ label: t('Dans le temps'), icon: 'time', href: timeUrl.value });
   if (props.media.length > 0) list.push({ label: t('Photos'), icon: 'photos', primary: isFriends.value, onClick: scrollToPhotos });
   return list;

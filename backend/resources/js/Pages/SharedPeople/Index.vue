@@ -21,7 +21,7 @@
         <section v-if="toDecide.length" class="mt-8">
           <h2 class="text-lg font-semibold text-surface-900 mb-3">
             {{ $t('À examiner') }}
-            <span class="ml-1 inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-brand-600 text-white text-xs font-bold align-middle">{{ toDecide.length }}</span>
+            <span class="ml-1 inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-action text-white text-xs font-bold align-middle">{{ toDecide.length }}</span>
           </h2>
           <div class="space-y-3">
             <SharedProposalCard v-for="p in toDecide" :key="p.id" :proposal="p" @changed="reload" />

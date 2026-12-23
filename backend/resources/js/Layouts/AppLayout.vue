@@ -96,7 +96,7 @@
                 >
                   <span class="relative">
                     <PersonAvatar :name="user.name" :size="7" />
-                    <span v-if="sharedBadge" class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-brand-600 ring-2 ring-white dark:ring-surface-50" aria-hidden="true" />
+                    <span v-if="sharedBadge" class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-action ring-2 ring-white dark:ring-surface-50" aria-hidden="true" />
                   </span>
                   <span class="hidden min-[1600px]:inline whitespace-nowrap">{{ user.name }}</span>
                   <IconChevron class="w-4 h-4 text-surface-400 transition-transform" :class="{ 'rotate-180': showDropdown }" />
@@ -113,7 +113,7 @@
                   <Link href="/households" class="dropdown-item" @click="showDropdown = false">{{ $t('Cercles') }}</Link>
                   <Link v-if="sharedVisible" href="/shared-people" class="dropdown-item flex items-center" @click="showDropdown = false">
                     {{ $t('Fiches communes') }}
-                    <span v-if="sharedBadge" class="ml-auto inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-brand-600 text-white text-[11px] font-bold">{{ sharedBadge }}</span>
+                    <span v-if="sharedBadge" class="ml-auto inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-action text-white text-[11px] font-bold">{{ sharedBadge }}</span>
                   </Link>
                   <Link href="/tags" class="dropdown-item" @click="showDropdown = false">{{ $t('Tags') }}</Link>
                   <Link href="/guide" class="dropdown-item" @click="showDropdown = false">{{ $t("Guide d'utilisation") }}</Link>
@@ -162,7 +162,7 @@
             >
               <span class="relative">
                 <PersonAvatar :name="user.name" :size="8" />
-                <span v-if="sharedBadge" class="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-brand-600 ring-2 ring-white dark:ring-surface-50" aria-hidden="true" />
+                <span v-if="sharedBadge" class="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-action ring-2 ring-white dark:ring-surface-50" aria-hidden="true" />
               </span>
             </button>
             <Link v-else href="/login" class="btn-primary">{{ $t('Connexion') }}</Link>
