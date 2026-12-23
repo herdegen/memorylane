@@ -132,7 +132,7 @@
           </button>
         </div>
 
-        <div class="min-w-0">
+        <div class="min-w-0 max-w-full">
           <div class="hidden sm:block text-xs font-semibold uppercase tracking-widest text-brand-700">{{ peopleLabel }}</div>
           <h1 class="font-display text-[26px] sm:text-[42px] font-bold text-surface-900 leading-tight">
             {{ personLabel(person) }}

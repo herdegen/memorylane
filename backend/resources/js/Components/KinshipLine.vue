@@ -5,7 +5,7 @@
   <div v-if="line" class="max-w-full">
     <Link
       :href="`/family-tree?kinship=${line.steps[line.steps.length - 1].id}`"
-      class="block overflow-x-auto [scrollbar-width:none] rounded focus-visible:outline-2 focus-visible:outline-brand-500"
+      class="block max-w-full overflow-x-auto [scrollbar-width:none] rounded focus-visible:outline-2 focus-visible:outline-brand-500"
       :aria-label="$t('Lien de parenté : :path. Voir dans l’arbre', { path: line.steps.map((s) => s.name).join(', ') })"
       :title="$t('Voir notre lien de parenté dans l\'arbre')"
     >

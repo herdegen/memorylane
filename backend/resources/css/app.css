@@ -102,6 +102,7 @@
    Variables (les couleurs du thème sont exposées en vars CSS par @theme en v4)
    ============================================================================= */
 :root {
+  accent-color: var(--color-brand-600);
   --color-primary:       var(--color-brand-600);
   --color-primary-hover: var(--color-brand-700);
   --color-primary-light: var(--color-brand-100);

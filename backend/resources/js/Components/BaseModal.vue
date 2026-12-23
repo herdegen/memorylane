@@ -7,7 +7,7 @@
       :aria-labelledby="title ? titleId : labelledby"
     >
       <!-- Backdrop -->
-      <div class="fixed inset-0 bg-surface-900/50 transition-opacity" @click="$emit('close')"></div>
+      <div class="fixed inset-0 bg-ink/50 transition-opacity" @click="$emit('close')"></div>
 
       <!-- Panneau -->
       <div class="flex min-h-full items-center justify-center p-4">

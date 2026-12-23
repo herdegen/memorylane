@@ -132,7 +132,7 @@
               </div>
 
               <!-- Visage touché : le fil jusqu'à cette personne -->
-              <div v-if="media.type === 'photo' && faceLine" class="relative px-4 pt-3 pb-1 border-t border-surface-200">
+              <div v-if="media.type === 'photo' && faceLine" id="face-line" class="scroll-mb-24 relative px-4 pt-3 pb-1 border-t border-surface-200">
                 <p class="pr-10 text-sm text-surface-600">
                   <Link :href="`/people/${faceLine.person.id}`" class="font-semibold text-surface-900 hover:underline">{{ faceLine.person.name }}</Link>
                   <template v-if="faceLine.relation"> · {{ faceLine.relation }}</template>
@@ -1149,6 +1149,8 @@ const showFaceLine = async (face) => {
   try {
     const { data } = await axios.get(`/people/${id}/kinship`);
     if (data.line) faceLine.value = { person: face.person, relation: data.relation_label, line: data.line };
+    await nextTick();
+    document.getElementById('face-line')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   } catch {
     // Pas de lien à montrer : la page reste telle quelle.
   }
