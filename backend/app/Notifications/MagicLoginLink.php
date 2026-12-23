@@ -52,7 +52,7 @@ class MagicLoginLink extends Notification implements ShouldQueue
 
         return (new MailMessage)
             ->subject(__('Votre lien de connexion MemoryLane'))
-            ->greeting(__('Bonjour :name,', ['name' => $notifiable->name]))
+            ->greeting(__('Bonjour :name,', ['name' => explode(' ', trim($notifiable->name))[0]]))
             ->line(__('Cliquez sur le bouton ci-dessous pour ouvrir MemoryLane. Pas besoin de mot de passe.'))
             ->action(__('Ouvrir MemoryLane'), $url)
             ->line(__('Ce lien est valable :minutes minutes. Si vous n\'avez pas demandé ce lien, vous pouvez ignorer cet e-mail.', ['minutes' => self::EXPIRATION_MINUTES]))

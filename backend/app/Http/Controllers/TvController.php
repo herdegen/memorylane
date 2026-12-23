@@ -64,6 +64,7 @@ class TvController extends Controller
         protected AlbumDiscovery $discovery,
         protected QuestService $quests,
         protected GenealogyService $genealogy,
+        protected \App\Services\ThemeRecaps $recaps,
     ) {}
 
     public function home(Request $request)
@@ -74,11 +75,66 @@ class TvController extends Controller
 
         return Inertia::render('Tv/Home', [
             ...$this->frame($request, 'home'),
-            'hero' => $this->onThisDayHero($user) ?? $this->featuredHero($albums, $sections['featured']),
+            'hero' => $this->onThisDayHero($user) ?? $this->seasonHero($user) ?? $this->featuredHero($albums, $sections['featured']),
             'person' => $this->personOfTheDay($user),
             'facesToName' => $this->quests->faceQuestions($user, null, [], 0)['total'],
+            'recaps' => $this->recapTiles($user),
             'albums' => $albums->sortByDesc('added_at')->take(self::ROW_LIMIT)->map(fn ($a) => $this->albumCard($a))->values(),
         ]);
+    }
+
+    /** « Noël à travers le temps », « Bretagne, d'été en été »… : les photos du récap, dans l'ordre. */
+    public function recap(Request $request, string $theme)
+    {
+        $user = $request->user();
+        $recap = $this->recaps->recap($user, $theme);
+        abort_if($recap === null, 404);
+        $slides = array_values(array_filter($recap['slides'], fn ($s) => $s['type'] === 'photo'));
+        $media = Media::whereIn('id', array_column($slides, 'media_id'))->with(self::itemRelations($user))->get()->keyBy('id');
+        $items = collect($slides)->filter(fn ($s) => isset($media[$s['media_id']]))
+            ->map(fn ($s) => ['title' => $s['chapter']] + $this->item($media[$s['media_id']], $user))->values();
+
+        return Inertia::render('Tv/Collection', [
+            ...$this->frame($request, 'home'),
+            'title' => $recap['title'],
+            'subtitle' => trans_choice(':count photo|:count photos', $items->count()),
+            'items' => $items,
+            'gameAlbumId' => null,
+        ]);
+    }
+
+    /** @return list<array{key: string, title: string, meta: string, cover: ?string, href: string}> */
+    private function recapTiles(User $user): array
+    {
+        $list = $this->recaps->available($user);
+        $covers = Media::with('conversions')->whereIn('id', array_column($list, 'cover'))->get()->keyBy('id');
+
+        return array_map(fn ($r) => [
+            'key' => $r['key'],
+            'title' => $r['title'],
+            'meta' => $r['from'].' → '.$r['to'],
+            'cover' => isset($covers[$r['cover']]) ? $this->mediaService->thumbnailUrl($covers[$r['cover']], ['medium', 'large']) : null,
+            'href' => route('tv.screen.recap', ['theme' => $r['key'], 'play' => 1]),
+        ], $list);
+    }
+
+    /** Noël en décembre, la région des étés en été… */
+    private function seasonHero(User $user): ?array
+    {
+        $season = $this->recaps->seasonal($user, today());
+        if (! $season) {
+            return null;
+        }
+        $cover = Media::with('conversions')->find($season['cover']);
+
+        return [
+            'kicker' => __('À travers le temps'),
+            'title' => $season['title'],
+            'sub' => $season['from'].' → '.$season['to'].' · '.trans_choice(':count photo|:count photos', $season['photos']),
+            'image' => $cover ? $this->mediaService->thumbnailUrl($cover, ['large', 'medium']) : null,
+            'href' => route('tv.screen.recap', ['theme' => $season['key'], 'play' => 1]),
+            'action' => __('Lancer le diaporama'),
+        ];
     }
 
     public function albums(Request $request)
@@ -886,6 +942,9 @@ class TvController extends Controller
     {
         $today = today();
         $media = $this->onThisDayQuery($user, $today)->where('type', 'photo')
+            // Un registre ou une lettre du jour se lit, il ne s'affiche pas en grand.
+            ->where('is_document', false)
+            ->where(fn ($q) => $q->whereNull('transcription')->orWhere('transcription', ''))
             ->with(['conversions', 'albums' => fn ($q) => $q->accessibleBy($user)])
             ->withCount(['detectedFaces as named_faces' => fn ($q) => $q->whereNotNull('person_id')])
             ->orderByDesc('taken_at')->limit(200)->get();

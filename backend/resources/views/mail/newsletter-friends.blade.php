@@ -2,10 +2,10 @@
     $serif = "Georgia, 'Times New Roman', serif";
     $sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
     $card = 'background:#ffffff; border-radius:18px; padding:26px 28px; border:1px solid #ede7dc;';
-    $kicker = 'font-size:11px; letter-spacing:1.6px; text-transform:uppercase; color:#b45309; font-weight:bold; margin:0 0 8px;';
+    $kicker = 'font-size:12px; letter-spacing:1.6px; text-transform:uppercase; color:#b45309; font-weight:bold; margin:0 0 8px;';
     $h2 = "font-family:{$serif}; font-size:22px; line-height:1.3; color:#1c1917; margin:0 0 10px;";
     $p = 'font-size:15px; line-height:1.6; color:#44403c; margin:0 0 14px;';
-    $btn = 'display:inline-block; background:#b45309; color:#ffffff; text-decoration:none; font-weight:bold; font-size:14px; padding:11px 20px; border-radius:10px;';
+    $btn = 'display:inline-block; background:#b45309; color:#ffffff; text-decoration:none; font-weight:bold; font-size:16px; padding:11px 20px; border-radius:10px;';
     $link = 'color:#b45309; font-weight:bold; text-decoration:none;';
 @endphp
 <!DOCTYPE html>
@@ -28,7 +28,7 @@
         <div style="font-family:{{ $serif }}; font-size:26px; color:#1c1917;">
             <span style="display:inline-block; width:28px; height:28px; line-height:28px; border-radius:8px; background:#fde68a; color:#b45309; font-size:16px; vertical-align:3px; margin-right:6px;">✦</span>MemoryLane
         </div>
-        <div style="font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#a8a29e; margin-top:6px;">{{ __('La semaine entre amis') }}</div>
+        <div style="font-size:13px; letter-spacing:2px; text-transform:uppercase; color:#a8a29e; margin-top:6px;">{{ __('La semaine entre amis') }}</div>
     </td></tr>
 
     <tr><td style="padding:0 4px 16px;">
@@ -61,7 +61,7 @@
                 <tr>
                     <td style="padding:6px 0; font-size:15px; width:28px;">🎂</td>
                     <td style="padding:6px 0; font-size:15px;"><a href="{{ $item['url'] }}" style="color:#1c1917; font-weight:bold; text-decoration:none;">{{ $item['name'] }}</a></td>
-                    <td align="right" style="padding:6px 0; font-size:13px; color:#78716c; white-space:nowrap;">{{ $item['when'] }}</td>
+                    <td align="right" style="padding:6px 0; font-size:15px; color:#78716c; white-space:nowrap;">{{ $item['when'] }}</td>
                 </tr>
             @endforeach
             </table>
@@ -103,7 +103,7 @@
 @endforeach
 
     {{-- Pied --}}
-    <tr><td align="center" style="padding:14px 16px 0; font-size:12px; line-height:1.6; color:#a8a29e;">
+    <tr><td align="center" style="padding:14px 16px 0; font-size:13px; line-height:1.6; color:#a8a29e;">
         {{ __('Tu reçois ce message le dimanche, quand il y a du nouveau dans tes cercles d’amis sur MemoryLane.') }}<br>
         <a href="{{ $settingsUrl }}" style="color:#78716c;">{{ __('Mes préférences') }}</a> ·
         <a href="{{ $unsubscribeUrl }}" style="color:#78716c;">{{ __('Ne plus recevoir cette lettre') }}</a>

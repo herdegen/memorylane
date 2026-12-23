@@ -43,7 +43,7 @@
             :key="s.person.id"
             type="button"
             data-tv
-            :data-tv-autofocus="i === 0 ? '' : null"
+            :data-tv-autofocus="i === 0 && sure ? '' : null"
             class="tv-choice flex items-center gap-5 px-7 py-3.5 rounded-3xl bg-[#211d17] text-left"
             :disabled="busy"
             @click="confirmPerson(s.person)"
@@ -52,12 +52,12 @@
             <span v-else class="w-[4rem] h-[4rem] shrink-0 rounded-full bg-[#fcd34d] text-[#14110d] text-[2rem] font-extrabold flex items-center justify-center">{{ s.person.name.slice(0, 1) }}</span>
             <span class="flex flex-col gap-1 min-w-0">
               <span class="text-[2.125rem] font-extrabold truncate leading-tight">{{ s.person.name }}</span>
-              <span class="tv-choice-sub text-[1.5rem] text-[#b9ad9c]">{{ s.person.birth_year ? $t('né·e en :year', { year: s.person.birth_year }) : '' }}{{ s.person.birth_year ? ' · ' : '' }}{{ $t('ressemblance :percent %', { percent: Math.round(s.score * 100) }) }}</span>
+              <span class="tv-choice-sub text-[1.5rem] text-[#b9ad9c]">{{ s.person.birth_year ? $t('né·e en :year', { year: s.person.birth_year }) : '' }}{{ s.person.birth_year ? ' · ' : '' }}{{ scoreLabel(s.score) }}</span>
             </span>
           </button>
           <p v-if="!suggestions.length" class="text-[1.875rem] text-[#e7e0d6]">{{ $t('Aucune idée de la reconnaissance pour ce visage. Pour lui donner un nom, passez par le téléphone.') }}</p>
           <div class="flex gap-4 mt-2" data-tv-row>
-            <button type="button" data-tv :data-tv-autofocus="suggestions.length ? null : ''" class="tv-option flex-1 justify-center px-4 text-[1.625rem]" :disabled="busy" @click="skip">{{ $t('Passer') }}</button>
+            <button type="button" data-tv :data-tv-autofocus="sure ? null : ''" class="tv-option flex-1 justify-center px-4 text-[1.625rem]" :disabled="busy" @click="skip">{{ $t('Passer') }}</button>
             <button type="button" data-tv class="tv-option flex-1 justify-center px-4 text-[1.625rem]" :disabled="busy" @click="reject">{{ $t('Personne inconnue') }}</button>
             <button type="button" data-tv class="tv-option flex-1 justify-center px-4 text-[1.625rem]" :disabled="busy" @click="notAFace">{{ $t('Pas un visage') }}</button>
           </div>
@@ -90,6 +90,7 @@ import { ref, computed, watch, nextTick, onMounted } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import axios from 'axios';
 import TvLayout from '@/Layouts/TvLayout.vue';
+import { LIKELY, scoreLabel } from '@/utils/faceScore';
 import { focusInitial } from '@/Tv/remote';
 import { t, tc } from '@/i18n';
 
@@ -114,6 +115,9 @@ const feedback = ref('');
 
 const card = computed(() => queue.value[0] || null);
 const suggestions = computed(() => (card.value?.face?.suggestions || []).slice(0, 4));
+// Un appui sur OK ne doit nommer quelqu'un que si la ressemblance est sérieuse :
+// sinon, la télécommande attend sur « Passer ».
+const sure = computed(() => (suggestions.value[0]?.score ?? 0) >= LIKELY);
 const totalLabel = computed(() => (total.value >= 200 ? '200+' : Math.max(total.value, done.value + 1)));
 const firstName = (name) => (name || '').split(/\s+/)[0];
 

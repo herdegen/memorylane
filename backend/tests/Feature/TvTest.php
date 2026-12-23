@@ -399,4 +399,31 @@ class TvTest extends TestCase
         $this->getJson('/map/heatmap/timeline')->assertOk()->assertJsonStructure(['tracks']);
         $this->getJson('/map/heatmap/timeline?proches=moi&voyages=0')->assertOk();
     }
+
+    /** Récaps « à travers le temps » : sur l'accueil et en diaporama, télévision reliée comprise. */
+    public function test_recaps_sur_la_television(): void
+    {
+        \Illuminate\Support\Facades\Bus::fake([\App\Jobs\ResolvePlaceNames::class, \App\Jobs\ResolveRegions::class]);
+        Media::query()->update(['taken_at' => '2020-03-03']); // jamais « ce jour-là », quelle que soit la date du test
+        foreach ([1995, 1996, 1997] as $y) {
+            foreach (range(1, 2) as $i) {
+                $m = Media::factory()->photo()->create(['user_id' => $this->me->id, 'taken_at' => "$y-12-25"]);
+                $this->album->media()->attach($m->id);
+            }
+        }
+        $this->travelTo('2026-12-20 18:00');
+        // Un registre daté du jour ne prend pas la place d'honneur.
+        Media::factory()->photo()->create(['user_id' => $this->me->id, 'taken_at' => '1828-12-20', 'transcription' => 'L’an mil huit cent…']);
+        \Illuminate\Support\Facades\Cache::flush();
+        $this->pairTv();
+
+        $this->get('/tv/ecran/accueil')->assertOk()->assertInertia(fn ($page) => $page
+            ->where('hero.title', 'Noël à travers le temps')
+            ->where('recaps.0.meta', '1995 → 1997'));
+        $this->get('/tv/ecran/recaps/noel?play=1')->assertOk()->assertInertia(fn ($page) => $page
+            ->component('Tv/Collection', false)->has('items', 6)->where('items.0.title', '1995'));
+        $this->get('/tv/ecran/recaps/inconnu')->assertNotFound();
+        // Lecture seule : la télévision ne marque rien comme vu.
+        $this->assertDatabaseCount('recap_views', 0);
+    }
 }

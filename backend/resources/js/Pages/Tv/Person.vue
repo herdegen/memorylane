@@ -44,7 +44,7 @@
             <span class="relative h-[11rem] bg-[#2c261e] flex items-center justify-center">
               <img v-if="ev.image" :src="ev.image" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover" />
               <span v-else class="text-[4.5rem]">{{ ev.icon }}</span>
-              <span v-if="ev.burst.length" class="absolute right-3 bottom-3 px-3 py-1 rounded-full text-[1.125rem] font-bold" style="background: rgba(0,0,0,.65)">{{ $tc(':count photo|:count photos', ev.burst.length) }}</span>
+              <span v-if="ev.burst.length" class="absolute right-3 bottom-3 px-3 py-1 rounded-full text-[1.25rem] font-bold" style="background: rgba(0,0,0,.65)">{{ $tc(':count photo|:count photos', ev.burst.length) }}</span>
             </span>
             <span class="flex flex-col gap-1.5 px-5 py-4">
               <span class="text-[1.375rem] font-bold text-[#fcd34d]">{{ ev.icon }} {{ ev.dateLabel }}</span>

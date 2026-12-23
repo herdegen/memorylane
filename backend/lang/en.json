@@ -2547,7 +2547,6 @@
     "Résolution minimale": "Minimum resolution",
     "Responsable": "Manager",
     "Responsable seulement": "Manager only",
-    "ressemblance :percent %": ":percent% match",
     "Rester": "Stay",
     "Résumé de la semaine": "Weekly round-up",
     "Rétablir la modification": "Restore the change",
@@ -3919,5 +3918,6 @@
     "Partager l’album": "Share the album",
     "Déjà sur MemoryLane": "Already on MemoryLane",
     "Depuis cet appareil": "From this device",
-    "Sinon l’album reste privé ; vous pourrez le partager plus tard depuis sa page.": "Otherwise the album stays private; you can share it later from its page."
+    "Sinon l’album reste privé ; vous pourrez le partager plus tard depuis sa page.": "Otherwise the album stays private; you can share it later from its page.",
+    "Message automatique de MemoryLane, la mémoire de vos proches.": "Automatic message from MemoryLane, the memory of your loved ones."
 }

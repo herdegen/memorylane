@@ -20,7 +20,7 @@
           {{ kindLabel(active.kind) }}<template v-if="active.period"> · {{ active.period }}</template><template v-if="active.draft"> · {{ $t('Brouillon') }}</template>
         </span>
         <h1 class="font-display text-[4.25rem] leading-[1.05] font-bold line-clamp-2">{{ active.title }}</h1>
-        <p v-if="active.summary" class="text-[1.75rem] leading-snug text-[#e7e0d6] line-clamp-3">{{ active.summary }}</p>
+        <p v-if="active.summary" class="text-[1.75rem] leading-snug text-[#e7e0d6] line-clamp-2">{{ active.summary }}</p>
         <p class="text-[1.5rem] text-[#b9ad9c]">{{ $tc(':count chapitre|:count chapitres', active.chapters) }}<template v-if="active.main"> · {{ active.main }}</template></p>
       </div>
       <p v-else class="px-24 pt-14 text-[2rem] text-[#c9bfb1]">{{ $t('Aucune histoire pour l’instant. Elles se racontent depuis le site, dans « Histoires ».') }}</p>

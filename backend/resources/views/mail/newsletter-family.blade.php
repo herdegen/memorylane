@@ -2,10 +2,10 @@
     $serif = "Georgia, 'Times New Roman', serif";
     $sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
     $card = 'background:#ffffff; border-radius:18px; padding:26px 28px; border:1px solid #ede7dc;';
-    $kicker = 'font-size:11px; letter-spacing:1.6px; text-transform:uppercase; color:#b45309; font-weight:bold; margin:0 0 8px;';
+    $kicker = 'font-size:12px; letter-spacing:1.6px; text-transform:uppercase; color:#b45309; font-weight:bold; margin:0 0 8px;';
     $h2 = "font-family:{$serif}; font-size:22px; line-height:1.3; color:#1c1917; margin:0 0 10px;";
     $p = 'font-size:15px; line-height:1.6; color:#44403c; margin:0 0 14px;';
-    $btn = 'display:inline-block; background:#b45309; color:#ffffff; text-decoration:none; font-weight:bold; font-size:14px; padding:11px 20px; border-radius:10px;';
+    $btn = 'display:inline-block; background:#b45309; color:#ffffff; text-decoration:none; font-weight:bold; font-size:16px; padding:11px 20px; border-radius:10px;';
     $link = 'color:#b45309; font-weight:bold; text-decoration:none;';
     $treeTexts = [
         'link_self' => [__('Relie ton compte à ta fiche'), __('Trouve-toi dans la liste des personnes et clique « C’est moi » : l’arbre, les liens de parenté et tes photos se mettent à ton nom.')],
@@ -37,7 +37,7 @@
         <div style="font-family:{{ $serif }}; font-size:26px; color:#1c1917;">
             <span style="display:inline-block; width:28px; height:28px; line-height:28px; border-radius:8px; background:#fde68a; color:#b45309; font-size:16px; vertical-align:3px; margin-right:6px;">✦</span>MemoryLane
         </div>
-        <div style="font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#a8a29e; margin-top:6px;">{{ __('La semaine en famille') }}</div>
+        <div style="font-size:13px; letter-spacing:2px; text-transform:uppercase; color:#a8a29e; margin-top:6px;">{{ __('La semaine en famille') }}</div>
     </td></tr>
 
     <tr><td style="padding:0 4px 16px;">
@@ -79,7 +79,7 @@
                 <tr>
                     <td style="padding:6px 0; font-size:15px; width:28px;">{{ ['birthday' => '🎂', 'nameday' => '🥳', 'memorial' => '🕯️'][$item['kind']] }}</td>
                     <td style="padding:6px 0; font-size:15px;"><a href="{{ $item['url'] }}" style="color:#1c1917; font-weight:bold; text-decoration:none;">{{ $item['name'] }}</a> <span style="color:#78716c;">· {{ $item['text'] }}</span></td>
-                    <td align="right" style="padding:6px 0; font-size:13px; color:#78716c; white-space:nowrap;">{{ $item['when'] }}</td>
+                    <td align="right" style="padding:6px 0; font-size:15px; color:#78716c; white-space:nowrap;">{{ $item['when'] }}</td>
                 </tr>
             @endforeach
             </table>
@@ -124,12 +124,12 @@
             <p style="{{ $kicker }}">{{ $s['number'] === 1 ? __('Une histoire de famille') : __('La suite de l’histoire') }}</p>
             <p style="{{ $h2 }}">{{ $s['title'] }}</p>
             @if ($s['summary'])<p style="{{ $p }}">{{ $s['summary'] }}</p>@endif
-            <p style="font-size:13px; letter-spacing:1px; text-transform:uppercase; color:#b45309; margin:14px 0 4px;">{{ __('Chapitre :n sur :total', ['n' => $s['number'], 'total' => $s['total']]) }}@if ($s['when']) · {{ $s['when'] }}@endif</p>
+            <p style="font-size:15px; letter-spacing:1px; text-transform:uppercase; color:#b45309; margin:14px 0 4px;">{{ __('Chapitre :n sur :total', ['n' => $s['number'], 'total' => $s['total']]) }}@if ($s['when']) · {{ $s['when'] }}@endif</p>
             <p style="font-family:{{ $serif }}; font-size:19px; color:#1c1917; margin:0 0 8px;">{{ $s['chapter'] }}</p>
             @if ($s['image'])<img src="{{ $s['image'] }}" alt="" style="display:block; max-width:100%; max-height:280px; border-radius:10px; margin:6px 0 12px;">@endif
             @if ($s['excerpt'])<p style="{{ $p }}">{{ $s['excerpt'] }}</p>@endif
             <a href="{{ $s['url'] }}" style="{{ $btn }}">{{ $s['number'] < $s['total'] ? __('Lire le chapitre') : __('Lire la fin') }}</a>
-            @if ($s['number'] < $s['total'])<p style="font-size:13px; color:#78716c; margin:10px 0 0;">{{ __('La suite dans une prochaine lettre, ou tout de suite en ligne.') }}</p>@endif
+            @if ($s['number'] < $s['total'])<p style="font-size:15px; color:#78716c; margin:10px 0 0;">{{ __('La suite dans une prochaine lettre, ou tout de suite en ligne.') }}</p>@endif
 
         @elseif ($s['key'] === 'person_of_week')
             <p style="{{ $kicker }}">{{ __('La personne de la semaine') }}</p>
@@ -139,8 +139,8 @@
                 @endif
                 <td style="vertical-align:top;">
                     <p style="{{ $h2 }} margin-bottom:4px;">{{ $s['name'] }}</p>
-                    @if ($s['relation'])<p style="font-size:14px; color:#b45309; margin:0 0 6px;">{{ ucfirst($s['relation']) }}</p>@endif
-                    @if ($s['life'])<p style="font-size:14px; color:#78716c; margin:0 0 10px;">{{ ucfirst($s['life']) }}</p>@endif
+                    @if ($s['relation'])<p style="font-size:16px; color:#b45309; margin:0 0 6px;">{{ ucfirst($s['relation']) }}</p>@endif
+                    @if ($s['life'])<p style="font-size:16px; color:#78716c; margin:0 0 10px;">{{ ucfirst($s['life']) }}</p>@endif
                     <p style="{{ $p }}">{{ trans_choice(':count photo dans tes souvenirs. Prends un moment pour parcourir sa fiche, sa frise de vie et son récit en diaporama.|:count photos dans tes souvenirs. Prends un moment pour parcourir sa fiche, sa frise de vie et son récit en diaporama.', $s['photos_count']) }}</p>
                     <a href="{{ $s['url'] }}" style="{{ $btn }}">{{ __('Voir sa fiche') }}</a>
                 </td>
@@ -212,7 +212,7 @@
 @endforeach
 
     {{-- Pied --}}
-    <tr><td align="center" style="padding:14px 16px 0; font-size:12px; line-height:1.6; color:#a8a29e;">
+    <tr><td align="center" style="padding:14px 16px 0; font-size:13px; line-height:1.6; color:#a8a29e;">
         {{ __('Tu reçois ce message chaque dimanche parce que tu fais partie de la famille sur MemoryLane.') }}<br>
         <a href="{{ $settingsUrl }}" style="color:#78716c;">{{ __('Mes préférences') }}</a> ·
         <a href="{{ $unsubscribeUrl }}" style="color:#78716c;">{{ __('Ne plus recevoir cette lettre') }}</a>

@@ -2550,7 +2550,6 @@
     "Résolution minimale": "Mindestauflösung",
     "Responsable": "Verantwortlicher",
     "Responsable seulement": "Nur Verantwortliche",
-    "ressemblance :percent %": ":percent % Ähnlichkeit",
     "Rester": "Bleiben",
     "Résumé de la semaine": "Wochenzusammenfassung",
     "Rétablir la modification": "Änderung wiederherstellen",
@@ -3923,5 +3922,6 @@
     "Partager l’album": "Album teilen",
     "Déjà sur MemoryLane": "Schon auf MemoryLane",
     "Depuis cet appareil": "Von diesem Gerät",
-    "Sinon l’album reste privé ; vous pourrez le partager plus tard depuis sa page.": "Sonst bleibt das Album privat; Sie können es später auf seiner Seite teilen."
+    "Sinon l’album reste privé ; vous pourrez le partager plus tard depuis sa page.": "Sonst bleibt das Album privat; Sie können es später auf seiner Seite teilen.",
+    "Message automatique de MemoryLane, la mémoire de vos proches.": "Automatische Nachricht von MemoryLane, dem Gedächtnis Ihrer Lieben."
 }

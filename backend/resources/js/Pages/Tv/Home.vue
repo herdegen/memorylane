@@ -45,6 +45,13 @@
         </div>
       </div>
 
+      <section v-if="recaps.length" class="flex flex-col gap-5">
+        <h2 class="font-display text-[2.5rem] font-bold">{{ $t('À travers le temps') }}</h2>
+        <div class="flex gap-7 overflow-x-auto -mx-24 px-24 py-6 -my-3" data-tv-row>
+          <TvTile v-for="r in recaps" :key="r.key" :tile="r" :width="26" wrap />
+        </div>
+      </section>
+
       <section v-if="albums.length" class="flex flex-col gap-5">
         <h2 class="font-display text-[2.5rem] font-bold">{{ $t('Albums') }}</h2>
         <div class="flex gap-7 overflow-x-auto -mx-24 px-24 py-6 -my-3" data-tv-row>
@@ -59,6 +66,7 @@
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import TvLayout from '@/Layouts/TvLayout.vue';
+import TvTile from '@/Components/Tv/TvTile.vue';
 import TvAlbumCard from '@/Components/Tv/TvAlbumCard.vue';
 import { t, tc } from '@/i18n';
 
@@ -71,6 +79,7 @@ const props = defineProps({
   person: Object,
   facesToName: Number,
   albums: Array,
+  recaps: { type: Array, default: () => [] },
 });
 
 const gameLabel = computed(() => {

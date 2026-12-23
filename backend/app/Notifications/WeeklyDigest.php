@@ -65,7 +65,7 @@ class WeeklyDigest extends Notification implements ShouldQueue
     {
         $mail = (new MailMessage)
             ->subject(__('Cette semaine sur MemoryLane'))
-            ->greeting(__('Bonjour :name,', ['name' => $notifiable->name]));
+            ->greeting(__('Bonjour :name,', ['name' => explode(' ', trim($notifiable->name))[0]]));
 
         $mail->line(trans_choice(
             'Un nouveau souvenir a été partagé avec vous cette semaine.|:count nouveaux souvenirs ont été partagés avec vous cette semaine.',

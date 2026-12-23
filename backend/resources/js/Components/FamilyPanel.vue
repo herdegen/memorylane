@@ -6,12 +6,12 @@
         <button
           v-if="canManage"
           type="button"
-          class="sm:hidden text-sm font-medium text-brand-700 dark:text-brand-400"
+          class="sm:hidden min-h-10 px-1 text-sm font-medium text-brand-700 dark:text-brand-400"
           @click="editing = !editing"
         >
           {{ editing ? $t('Terminer') : $t('Modifier') }}
         </button>
-        <Link href="/family-tree" class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 dark:text-brand-400 hover:underline">
+        <Link href="/family-tree" class="max-sm:min-h-10 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 dark:text-brand-400 hover:underline">
           <span class="hidden sm:inline">{{ $t("Voir dans l'arbre") }}</span><span class="sm:hidden">{{ $t("L'arbre") }}</span>
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
         </Link>

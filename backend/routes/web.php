@@ -133,6 +133,7 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::get('/carte', 'map')->name('map');
         Route::get('/carte/temps', 'timeline')->name('timeline');
         Route::get('/ce-jour-la', 'memories')->name('memories');
+        Route::get('/recaps/{theme}', 'recap')->where('theme', '[a-z0-9-]+')->name('recap');
         Route::get('/qui-est-ce', 'game')->name('game');
         Route::get('/histoires', 'stories')->name('stories');
         Route::get('/histoires/{story}', 'story')->name('story');
