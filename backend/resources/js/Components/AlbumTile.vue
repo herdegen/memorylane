@@ -6,7 +6,7 @@
     @mouseleave="hovering = false"
   >
     <!-- Photo seule : le titre est dessous, jamais par-dessus -->
-    <PhotoPrint small corners :date="album.first_at" class="transition duration-200 group-hover:-translate-y-0.5" image-class="relative aspect-[3/2] sm:aspect-[4/3] bg-surface-100">
+    <PhotoPrint small corners :date="printDate" class="transition duration-200 group-hover:-translate-y-0.5" image-class="relative aspect-[3/2] sm:aspect-[4/3] bg-surface-100">
       <!-- Couverture vivante : les photos défilent en fondu (survol sur
            ordinateur, carte au centre de l'écran sur téléphone). Seule la
            première est chargée tant que la carte n'a pas été animée. -->
@@ -117,6 +117,12 @@ const period = computed(() => {
 });
 
 // Dernier ajout ou retrait de photo, ou dernière modification de l'album.
+// Bord de l'époque ; un album qui traverse les décennies n'en a pas.
+const printDate = computed(() => {
+  const { first_at: a, last_at: b } = props.album;
+  return a && b && Number(b.slice(0, 4)) - Number(a.slice(0, 4)) > 25 ? null : a;
+});
+
 const updatedOn = computed(() => formatLongDate(props.album.content_updated_at));
 
 const subLine = computed(() => [

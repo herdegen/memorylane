@@ -159,7 +159,7 @@
         </div>
 
         <!-- Search & Filters Bar (téléphone : sans carte, une ligne de filtres qui défile) -->
-        <div class="mb-3 sm:mb-6 sm:bg-white sm:rounded-lg sm:shadow-xs sm:p-4 space-y-3 sm:space-y-4">
+        <div class="mb-3 sm:mb-6  space-y-3 sm:space-y-4">
           <!-- Search -->
           <div class="relative">
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -171,7 +171,7 @@
               v-model="searchQuery"
               type="text"
               :placeholder="$t('Rechercher dans vos médias...')"
-              class="block w-full pl-10 pr-3 py-2 border border-surface-300 rounded-chip sm:rounded-md leading-5 bg-white placeholder-surface-500 focus:outline-hidden focus:placeholder-surface-400 focus:ring-1 focus:ring-brand-500 focus:border-brand-500 sm:text-sm"
+              class="block w-full pl-10 pr-3 py-2 border border-surface-300 rounded-chip leading-5 bg-transparent placeholder-surface-500 focus:outline-hidden focus:placeholder-surface-400 focus:ring-1 focus:ring-brand-500 focus:border-brand-500 sm:text-sm"
               @input="debouncedSearch"
             />
           </div>
@@ -265,7 +265,7 @@
 
         <!-- Media Grid (téléphone : bord à bord, sans carte) -->
         <div
-          class="-mx-4 sm:mx-0 sm:bg-white sm:rounded-lg sm:shadow-xs sm:p-6"
+          class="-mx-4 sm:mx-0 "
           :class="selectedIds.length > 0 ? 'max-sm:pb-28' : ''"
           data-tour="gallery"
         >

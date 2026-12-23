@@ -46,6 +46,18 @@
   --color-brand-800: #6d2e0d;
   --color-brand-900: #552309;
 
+  /* L'ambre d'origine (avis, « nouveau ») suit le crayon. */
+  --color-amber-50: #efe7dc;
+  --color-amber-100: #e8d9c5;
+  --color-amber-200: #d9bd9b;
+  --color-amber-300: #f8dc7c;
+  --color-amber-400: #f4c93c;
+  --color-amber-500: #dcab22;
+  --color-amber-600: #984616;
+  --color-amber-700: #873a11;
+  --color-amber-800: #6d2e0d;
+  --color-amber-900: #552309;
+
   --color-surface-50: #e5e9e1;
   --color-surface-100: #d3d9cf;
   --color-surface-200: #bfc7bb;

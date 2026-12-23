@@ -112,7 +112,7 @@
               :key="tag.id"
               type="button"
               :class="[
-                'inline-flex items-center px-3 py-1 rounded-full text-sm font-medium transition',
+                'inline-flex items-center px-3 py-1 rounded-chip text-sm font-medium transition',
                 state.tags.includes(tag.id) ? 'text-white' : 'bg-surface-100 text-surface-700 hover:bg-surface-200'
               ]"
               :style="state.tags.includes(tag.id) ? { backgroundColor: tag.color || '#0D9488' } : {}"
@@ -316,7 +316,7 @@ const chips = computed(() => {
 
 // --- Styles -------------------------------------------------------------------
 const pillClass = (active) => [
-  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition max-w-[16rem]',
+  'inline-flex items-center gap-1.5 rounded-chip border px-3 py-1.5 text-sm font-medium transition max-w-[16rem]',
   active
     ? 'bg-brand-50 dark:bg-brand-500/15 border-brand-300 dark:border-brand-500/40 text-brand-800 dark:text-brand-300'
     : 'bg-white border-surface-300 text-surface-700 hover:border-surface-400',

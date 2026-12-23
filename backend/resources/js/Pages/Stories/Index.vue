@@ -105,7 +105,7 @@
               <Link href="/stories/create" class="text-sm font-semibold text-brand-700 dark:text-brand-300 hover:underline">{{ $t('Écrire la première') }}</Link>
             </div>
             <!-- Téléphone : une rangée qui défile ; ordinateur : une grille. -->
-            <div v-else class="flex gap-6 overflow-x-auto snap-x -mx-4 px-5 pt-1.5 pb-1 sm:mx-0 sm:px-1.5 sm:pb-0 sm:grid sm:gap-8 sm:overflow-visible" :class="sec.wide ? 'sm:grid-cols-2 xl:grid-cols-3' : ''">
+            <div v-else class="flex gap-6 overflow-x-auto snap-x scroll-px-5 -mx-4 px-5 pt-1.5 pb-1 sm:mx-0 sm:px-1.5 sm:pb-0 sm:grid sm:gap-8 sm:overflow-visible" :class="sec.wide ? 'sm:grid-cols-2 xl:grid-cols-3' : ''">
               <StoryCard v-for="s in sec.items" :key="s.id" :story="s" :tint="tintStyle(sec)" />
             </div>
           </section>

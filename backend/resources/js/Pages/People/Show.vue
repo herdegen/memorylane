@@ -266,7 +266,7 @@
           v-for="s in stories"
           :key="s.id"
           :href="`/stories/${s.id}`"
-          class="rounded-2xl bg-white border border-surface-200 px-4 py-3.5 flex flex-col gap-1.5 hover:border-brand-400 transition"
+          class="leaf !pt-3 flex flex-col gap-1.5 hover:border-brand-500 transition"
         >
           <span class="flex items-center gap-2 text-xs text-surface-500">
             <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 012-2h5v16H6a2 2 0 00-2 2V5zm16 0a2 2 0 00-2-2h-5v16h5a2 2 0 012 2V5z" /></svg>

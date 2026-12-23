@@ -365,7 +365,7 @@ const sections = computed(() => {
   }));
   if (archives.length) {
     out.push({
-      key: 'archives', short: `📜 ${t('Archives')}`, title: `📜 ${t('Archives de famille')}`,
+      key: 'archives', short: t('Archives'), title: t('Archives de famille'),
       hint: t('Des photos de plusieurs époques, rangées à part.'), albums: archives, media: media(archives),
     });
   }
