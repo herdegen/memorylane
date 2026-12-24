@@ -28,8 +28,11 @@
               </p>
             </div>
             <span v-if="isConnected" class="badge-teal shrink-0">{{ $t('Connecté') }}</span>
-            <a v-else href="/google-photos/connect" class="btn-primary shrink-0 max-sm:w-full max-sm:py-3">{{ $t('Se connecter') }}</a>
+            <a v-else-if="!nativeApp" href="/google-photos/connect" class="btn-primary shrink-0 max-sm:w-full max-sm:py-3">{{ $t('Se connecter') }}</a>
           </div>
+          <p v-if="nativeApp && !isConnected" class="mt-3 text-sm text-surface-600">
+            {{ $t("Dans l'application, Google demande de passer par le navigateur : ouvrez :site dans Chrome ou Safari pour connecter votre compte. Pour des photos du téléphone, utilisez plutôt « Ajouter des photos ».", { site: siteHost }) }}
+          </p>
         </div>
 
         <!-- Étape 2 : sélection -->
@@ -139,6 +142,7 @@
 </template>
 
 <script setup>
+import { isNativeApp } from '@/utils/nativeApp';
 import { ref, onBeforeUnmount } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
@@ -146,6 +150,9 @@ import { t } from '@/i18n';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import FormError from '@/Components/Forms/FormError.vue';
 import ImportProgress from '@/Components/ImportProgress.vue';
+
+const nativeApp = isNativeApp();
+const siteHost = window.location.host;
 
 const props = defineProps({
   isConnected: Boolean,

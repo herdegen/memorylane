@@ -41,6 +41,8 @@ class RouteInventoryTest extends TestCase
         'tablette/{token}' => ['mode grand-parent (jeton secret)', 'ThrottleRequests'],
         'tv/application' => ['téléchargement de l\'appli TV', null],
         'apk' => ['raccourci vers l\'appli TV', null],
+        'application' => ['téléchargement de l\'appli Android', null],
+        '.well-known/assetlinks.json' => ['liens ouverts dans l\'appli Android (empreinte publique)', null],
         'tv/ecran' => ['écran d\'appairage de la TV', null],
         'tv/ecran/code' => ['code d\'appairage de la TV', 'ThrottleRequests'],
         'albums/shared/{token}' => ['album partagé par lien secret', null],

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">MemoryLane</string>
+    <string name="title_activity_main" translatable="false">MemoryLane</string>
+    <string name="package_name" translatable="false">fr.memorylane.app</string>
+    <string name="custom_url_scheme" translatable="false">fr.memorylane.app</string>
+    <string name="offline">Pas de connexion à Internet pour l’instant. Nouvel essai dans quelques secondes…</string>
+    <string name="retry">Réessayer</string>
+    <string name="download_started">Téléchargement en cours…</string>
+    <string name="download_failed">Le téléchargement n’a pas pu commencer.</string>
+    <string name="webview_too_old">Un composant de votre téléphone (Android System WebView) est trop ancien pour afficher MemoryLane. Mettez-le à jour, puis rouvrez l’application.</string>
+    <string name="update">Mettre à jour</string>
+</resources>

@@ -25,12 +25,13 @@
         </div>
 
         <!-- Astuce selon l'appareil -->
-        <p v-if="device === 'ios'" class="mt-5 text-sm text-surface-500 px-1">
+        <!-- (dans l'application, rien à installer) -->
+        <p v-if="device === 'ios' && !nativeApp" class="mt-5 text-sm text-surface-500 px-1">
           <Trans text=":tip ajoutez MemoryLane à votre écran d'accueil (dans Safari, bouton Partager › « Sur l'écran d'accueil ») pour l'ouvrir comme une application.">
             <template #tip><strong class="text-surface-700">{{ $t('Astuce iPhone :') }}</strong></template>
           </Trans>
         </p>
-        <p v-else-if="device === 'android'" class="mt-5 text-sm text-surface-500 px-1">
+        <p v-else-if="device === 'android' && !nativeApp" class="mt-5 text-sm text-surface-500 px-1">
           <Trans text=":tip installez MemoryLane (menu ⋮ › « Installer l'application »), puis depuis votre Galerie : Partager › MemoryLane.">
             <template #tip><strong class="text-surface-700">{{ $t('Astuce Android :') }}</strong></template>
           </Trans>
@@ -104,6 +105,7 @@ import MediaUploader from '@/Components/MediaUploader.vue';
 import UploadTutorial from '@/Components/UploadTutorial.vue';
 import AddToAlbumModal from '@/Components/AddToAlbumModal.vue';
 import { detectDevice } from '@/utils/device';
+import { isNativeApp } from '@/utils/nativeApp';
 import { useCircle } from '@/Composables/useCircle';
 
 const { isFriends } = useCircle();
@@ -113,6 +115,7 @@ import { tourInProgress } from '@/Composables/useTour';
 const page = usePage();
 const toast = useToast();
 const device = detectDevice();
+const nativeApp = isNativeApp();
 
 // Mini-tuto : ouvert d'office à la première visite, puis via « Comment faire ».
 const showTutorial = ref(false);

@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { syncNativeAppearance } from '@/utils/nativeApp';
 
 // Clé localStorage : 'dark' | 'light' | absente (= suivre le système).
 const STORAGE_KEY = 'theme';
@@ -15,7 +16,11 @@ function apply(dark) {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', dark ? themeColorDark : themeColorLight);
+  syncNativeAppearance(dark);
 }
+
+// L'application démarre avec le thème du téléphone : lui dire celui du site.
+syncNativeAppearance(isDark.value);
 
 // Tant qu'aucun choix explicite n'est mémorisé, on suit les changements
 // de préférence système en direct.

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline">Sin conexión a Internet por ahora. Nuevo intento en unos segundos…</string>
+    <string name="retry">Reintentar</string>
+    <string name="download_started">Descargando…</string>
+    <string name="download_failed">No se pudo iniciar la descarga.</string>
+    <string name="webview_too_old">Un componente de tu teléfono (Android System WebView) es demasiado antiguo para mostrar MemoryLane. Actualízalo y vuelve a abrir la aplicación.</string>
+    <string name="update">Actualizar</string>
+</resources>

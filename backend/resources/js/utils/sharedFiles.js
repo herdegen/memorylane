@@ -1,10 +1,26 @@
-// Fichiers reçus par « Partager → MemoryLane » (Web Share Target) : le
+// Fichiers reçus par « Partager → MemoryLane ». Dans l'application, c'est elle
+// qui les remet (utils/nativeApp.js). Sur le web (Web Share Target), le
 // service worker (public/sw.js) les garde dans IndexedDB et ouvre la page
 // d'envoi avec ?partage=1 ; on les reprend ici, une seule fois.
+import { isNativeApp, takeNativeSharedFiles } from '@/utils/nativeApp';
+
 const SHARE_DB = 'ml-share';
 const MAX_AGE_MS = 24 * 3600 * 1000;
 
+/** @returns {Promise<{files: File[], failed: number}>} failed : fichiers que l'application n'a pas pu lire */
 export async function takeSharedFiles() {
+  if (isNativeApp()) {
+    try {
+      return await takeNativeSharedFiles();
+    } catch (e) {
+      console.error('Fichiers partagés indisponibles :', e);
+      return { files: [], failed: 0 };
+    }
+  }
+  return { files: await takeFromServiceWorker(), failed: 0 };
+}
+
+async function takeFromServiceWorker() {
   if (typeof indexedDB === 'undefined') return [];
   try {
     const db = await new Promise((resolve, reject) => {

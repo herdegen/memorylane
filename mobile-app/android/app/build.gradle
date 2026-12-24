@@ -1,0 +1,70 @@
+apply plugin: 'com.android.application'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+
+// Fournis par build.sh (variables d'environnement).
+def siteUrl = System.getenv('ML_URL') ?: 'https://memory-lane.fr'
+def keys = System.getenv('ML_KEYS')
+def quoted = { String v -> '"' + (v ?: '').replace('\\', '\\\\').replace('"', '\\"') + '"' }
+
+android {
+    buildFeatures { buildConfig = true }
+    namespace = "fr.memorylane.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "fr.memorylane.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        // À chaque version publiée : versionCode + 1.
+        versionCode 1
+        versionName "1.0"
+        manifestPlaceholders = [siteHost: new URI(siteUrl).host]
+        buildConfigField 'String', 'SITE_URL', quoted(siteUrl)
+        buildConfigField 'String', 'AUTH_USER', quoted(System.getenv('ML_AUTH_USER'))
+        buildConfigField 'String', 'AUTH_PASSWORD', quoted(System.getenv('ML_AUTH_PASSWORD'))
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        if (keys) {
+            release {
+                storeFile file("$keys/release.keystore")
+                storePassword file("$keys/password").text.trim()
+                keyAlias 'memorylane-app'
+                keyPassword file("$keys/password").text.trim()
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (keys) signingConfig signingConfigs.release
+            shrinkResources true
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "androidx.webkit:webkit:$rootProject.ext.androidxWebkitVersion"
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

@@ -107,6 +107,11 @@ Route::get('/tablette/{token}', [AuthController::class, 'loginWithTabletLink'])
 Route::get('/tv/application', [\App\Http\Controllers\TvPairingController::class, 'apk'])->name('tv.apk');
 Route::redirect('/apk', '/tv/application');
 
+// Application Android pour téléphone (APK, cf. mobile-app/) : téléchargement libre,
+// et fichier par lequel Android ouvre nos liens directement dans l'application.
+Route::get('/application', [\App\Http\Controllers\MobileAppController::class, 'apk'])->name('app.apk');
+Route::get('/.well-known/assetlinks.json', [\App\Http\Controllers\MobileAppController::class, 'assetLinks'])->name('app.assetlinks');
+
 // Appli télévision : écran d'appairage (TV pas encore reliée) et ses appels.
 Route::get('/tv/ecran', [\App\Http\Controllers\TvPairingController::class, 'screen'])->name('tv.screen');
 Route::post('/tv/ecran/code', [\App\Http\Controllers\TvPairingController::class, 'start'])

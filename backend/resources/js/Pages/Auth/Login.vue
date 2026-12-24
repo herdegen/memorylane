@@ -106,6 +106,7 @@
 
 <script setup>
 import LogoMark from '@/Components/LogoMark.vue';
+import { isNativeApp } from '@/utils/nativeApp';
 import { computed } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import FormField from '@/Components/Forms/FormField.vue';
@@ -124,7 +125,8 @@ const flashSuccess = computed(() => page.props.flash?.success);
 const form = useForm({
   email: '',
   password: '',
-  remember: false,
+  // L'application du téléphone reste connectée, comme toute application.
+  remember: isNativeApp(),
 });
 
 const magicForm = useForm({

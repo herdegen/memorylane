@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline">Zurzeit keine Internetverbindung. Neuer Versuch in wenigen Sekunden…</string>
+    <string name="retry">Erneut versuchen</string>
+    <string name="download_started">Wird heruntergeladen…</string>
+    <string name="download_failed">Der Download konnte nicht gestartet werden.</string>
+    <string name="webview_too_old">Eine Komponente deines Telefons (Android System WebView) ist zu alt, um MemoryLane anzuzeigen. Aktualisiere sie und öffne die App erneut.</string>
+    <string name="update">Aktualisieren</string>
+</resources>

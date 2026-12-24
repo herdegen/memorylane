@@ -224,6 +224,9 @@
     </div>
 
     <!-- Fichiers refusés à la sélection -->
+    <p v-if="sharedFailed" class="mt-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+      {{ $tc("Un fichier partagé n'a pas pu être lu : partagez-le de nouveau.|:count fichiers partagés n'ont pas pu être lus : partagez-les de nouveau.", sharedFailed) }}
+    </p>
     <div v-if="rejected.length" class="mt-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
       {{ $tc(':count fichier ignoré : :list|:count fichiers ignorés : :list', rejected.length, { list: rejected.slice(0, 3).join(' · ') }) }}<span v-if="rejected.length > 3"> …</span>
     </div>
@@ -293,7 +296,8 @@ onMounted(async () => {
   // fichiers repris du service worker ; plusieurs photos → « Nouvel album »
   // proposé d'office (on peut toujours changer ou ne rien ranger).
   if (!props.targetAlbumId && new URLSearchParams(window.location.search).has('partage')) {
-    const shared = await takeSharedFiles();
+    const { files: shared, failed } = await takeSharedFiles();
+    sharedFailed.value = failed;
     if (shared.length) {
       addFiles(shared);
       if (shared.length > 1) {
@@ -318,6 +322,8 @@ const fileInput = ref(null);
 const isDragging = ref(false);
 const items = ref([]);
 const rejected = ref([]);
+// Fichiers partagés que l'application n'a pas pu lire.
+const sharedFailed = ref(0);
 const phase = ref('select'); // select | uploading | done
 const summary = ref({});
 let idCounter = 0;
@@ -446,6 +452,7 @@ const removeItem = (id) => {
 };
 
 const clearAll = () => {
+  sharedFailed.value = 0;
   items.value.forEach(revoke);
   items.value = [];
   rejected.value = [];

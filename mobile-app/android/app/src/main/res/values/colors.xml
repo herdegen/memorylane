@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#984616</color>
+    <color name="colorPrimaryDark">#984616</color>
+    <color name="colorAccent">#984616</color>
+    <!-- Barre du haut du site (couleur « page », claire et sombre : resources/css/app.css) -->
+    <color name="bars_light">#DADFD6</color>
+    <color name="bars_dark">#1A1B1C</color>
+</resources>

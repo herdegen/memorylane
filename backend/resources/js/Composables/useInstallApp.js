@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue';
 import { detectDevice } from '@/utils/device';
+import { isNativeApp } from '@/utils/nativeApp';
 
 /**
  * Installation de MemoryLane comme application (PWA).
@@ -28,10 +29,11 @@ export function listenForInstallPrompt() {
   });
 }
 
-/** Ouverte depuis l'icône de l'écran d'accueil (et non dans le navigateur) ? */
+/** Ouverte depuis l'icône de l'écran d'accueil ou dans l'application (et non dans le navigateur) ? */
 export function isStandalone() {
   if (typeof window === 'undefined') return false;
-  return window.matchMedia?.('(display-mode: standalone)').matches
+  return isNativeApp()
+    || window.matchMedia?.('(display-mode: standalone)').matches
     || window.matchMedia?.('(display-mode: fullscreen)').matches
     || navigator.standalone === true;
 }
