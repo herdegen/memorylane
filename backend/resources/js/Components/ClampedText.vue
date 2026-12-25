@@ -3,7 +3,7 @@
     <p
       ref="textEl"
       :class="[textClass, expanded ? '' : clampClass]"
-    >{{ text }}</p>
+    ><slot>{{ text }}</slot></p>
     <button
       v-if="overflowing || expanded"
       type="button"
@@ -24,6 +24,8 @@ import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
  * Texte long coupé à quelques lignes, avec « Voir plus » / « Voir moins ».
  * Le bouton n'apparaît que si le texte dépasse VRAIMENT (mesuré, et remesuré
  * quand la largeur change : rotation du téléphone, fenêtre redimensionnée).
+ *
+ * Contenu mis en forme (liens…) : dans le slot, `text` restant le texte mesuré.
  *
  *   <ClampedText :text="moment.description" clamp-class="line-clamp-3" text-class="text-sm" />
  */

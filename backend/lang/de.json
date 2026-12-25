@@ -3926,5 +3926,9 @@
     "Message automatique de MemoryLane, la mémoire de vos proches.": "Automatische Nachricht von MemoryLane, dem Gedächtnis Ihrer Lieben.",
     "Ce qui y est écrit sera perdu.": "Was dort geschrieben steht, geht verloren.",
     "Retirer ce chapitre ?": "Dieses Kapitel entfernen?",
-    "Retirer ce passage ?": "Diesen Abschnitt entfernen?"
+    "Retirer ce passage ?": "Diesen Abschnitt entfernen?",
+    "Sources et recherches (:count)": "Quellen und Recherchen (:count)",
+    "Sources et recherches": "Quellen und Recherchen",
+    "Variantes et vérifications": "Varianten und Überprüfungen",
+    "Sources": "Quellen"
 }

@@ -3922,5 +3922,9 @@
     "Message automatique de MemoryLane, la mémoire de vos proches.": "Automatic message from MemoryLane, the memory of your loved ones.",
     "Ce qui y est écrit sera perdu.": "What is written there will be lost.",
     "Retirer ce chapitre ?": "Remove this chapter?",
-    "Retirer ce passage ?": "Remove this passage?"
+    "Retirer ce passage ?": "Remove this passage?",
+    "Sources et recherches (:count)": "Sources and research (:count)",
+    "Sources et recherches": "Sources and research",
+    "Variantes et vérifications": "Variants and checks",
+    "Sources": "Sources"
 }
