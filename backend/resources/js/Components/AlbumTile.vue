@@ -37,16 +37,13 @@
         </svg>
       </div>
 
+      <!-- Ajouté par d'autres depuis ma dernière visite -->
+      <span v-if="album.new_count" class="absolute top-2 left-2 px-2 py-0.5 rounded-chip bg-brand-400 text-ink text-[13px] font-bold">{{ $tc(':count nouvelle photo|:count nouvelles photos', album.new_count) }}</span>
     </PhotoPrint>
 
     <h3 class="mt-3 px-0.5 font-display text-base sm:text-[17px] font-semibold leading-snug text-surface-900 line-clamp-3 sm:line-clamp-2">
       {{ album.name }}
     </h3>
-    <p class="mt-0.5 px-0.5 text-[13px] text-surface-500">
-      {{ subLine }}<template v-if="album.is_smart"> · <span :title="$t('Album intelligent : se remplit automatiquement')">{{ $t('Auto') }}</span></template>
-      · <span class="whitespace-nowrap" :title="audience.title">{{ audience.label }}</span>
-    </p>
-    <p v-if="updatedOn" class="px-0.5 text-[11px] text-surface-400">{{ $t('Mis à jour le :date', { date: updatedOn }) }}</p>
   </Link>
 </template>
 
@@ -54,15 +51,11 @@
 import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import PhotoPrint from '@/Components/PhotoPrint.vue';
-import { t, tc, intlLocale } from '@/i18n';
-import { formatLongDate } from '@/utils/format';
 
 const props = defineProps({
   album: { type: Object, required: true },
   // Téléphone : la carte au centre de l'écran s'anime (choisie par la page).
   live: { type: Boolean, default: false },
-  // Nom du propriétaire, affiché quand l'album est partagé AVEC moi.
-  ownerName: { type: String, default: null },
 });
 
 // ---- Couverture vivante ------------------------------------------------------
@@ -83,51 +76,9 @@ watch(animating, (on) => {
 });
 onBeforeUnmount(stop);
 
-// Qui voit l'album, du plus large au plus restreint : un cercle, des
-// personnes choisies, les personnes identifiées sur ses photos, un lien
-// anonyme ; sinon privé (ou « partagé » pour un album d'un autre).
-const audience = computed(() => {
-  const a = props.album;
-  if (a.households_count > 0) {
-    return { icon: 'circle', label: t('Cercle'), title: t('Partagé avec le cercle') };
-  }
-  if (a.accesses_count > 0) {
-    return { icon: 'people', label: tc(':count personne|:count personnes', a.accesses_count), title: t('Partagé avec des personnes choisies') };
-  }
-  if (a.share_with_tagged) {
-    return { icon: 'people', label: t('Personnes identifiées'), title: t('Visible des personnes identifiées sur ses photos') };
-  }
-  if (a.has_share_link) {
-    return { icon: 'link', label: t('Lien'), title: t('Partagé par un lien') };
-  }
-  if (a.is_owner === false) {
-    return { icon: 'people', label: t('Partagé'), title: t('Partagé avec vous') };
-  }
-  return { icon: 'lock', label: t('Privé'), title: t('Privé : vous seul le voyez') };
-});
-
-// « juin 2020 », « 2018 », ou « 2009 → 2018 » pour un album sur plusieurs années.
-const monthYear = (d) => new Date(`${d}T12:00:00`).toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' });
-const period = computed(() => {
-  const { first_at: a, last_at: b } = props.album;
-  if (!a) return null;
-  if (!b || a.slice(0, 7) === b.slice(0, 7)) return monthYear(a);
-  if (a.slice(0, 4) === b.slice(0, 4)) return a.slice(0, 4);
-  return `${a.slice(0, 4)} → ${b.slice(0, 4)}`;
-});
-
-// Dernier ajout ou retrait de photo, ou dernière modification de l'album.
 // Bord de l'époque ; un album qui traverse les décennies n'en a pas.
 const printDate = computed(() => {
   const { first_at: a, last_at: b } = props.album;
   return a && b && Number(b.slice(0, 4)) - Number(a.slice(0, 4)) > 25 ? null : a;
 });
-
-const updatedOn = computed(() => formatLongDate(props.album.content_updated_at));
-
-const subLine = computed(() => [
-  tc(':count photo|:count photos', props.album.media_count || 0),
-  period.value,
-  props.ownerName ? t('partagé par :name', { name: props.ownerName }) : null,
-].filter(Boolean).join(' · '));
 </script>

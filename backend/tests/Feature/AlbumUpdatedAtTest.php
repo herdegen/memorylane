@@ -41,6 +41,27 @@ class AlbumUpdatedAtTest extends TestCase
         return $this->album->fresh()->content_updated_at;
     }
 
+    public function test_nouvelles_photos_depuis_ma_derniere_visite(): void
+    {
+        $reader = User::factory()->create();
+        $this->album->accesses()->create(['user_id' => $reader->id]);
+        $old = Media::factory()->photo()->create(['user_id' => $this->owner->id]);
+        $this->album->media()->attach($old->id);
+        $count = fn (User $u) => Album::newPhotosFor($u, [$this->album->id])[$this->album->id] ?? 0;
+
+        $this->assertSame(0, $count($reader), 'jamais ouvert : rien à signaler');
+        $this->withoutVite()->actingAs($reader)->get("/albums/{$this->album->id}")->assertOk();
+        $this->actingAs($this->owner)->get("/albums/{$this->album->id}")->assertOk();
+
+        $this->travel(1)->hours();
+        $this->album->media()->attach(Media::factory()->photo()->create(['user_id' => $this->owner->id])->id);
+        $this->assertSame(1, $count($reader));
+        $this->assertSame(0, $count($this->owner), 'mes propres ajouts ne sont pas des nouveautés');
+
+        $this->actingAs($reader)->get("/albums/{$this->album->id}")->assertOk();
+        $this->assertSame(0, $count($reader));
+    }
+
     public function test_un_album_cree_a_une_date_de_mise_a_jour(): void
     {
         $this->assertNotNull($this->contentUpdatedAt());

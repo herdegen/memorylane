@@ -183,12 +183,13 @@
             {{ albumTr.text(album.name) }}
           </h1>
           <div class="mt-1.5 flex items-center gap-3 text-sm" :class="heroLight ? 'text-surface-700' : 'text-snow/85'">
-            <span>{{ contentText }}</span>
+            <span>{{ [contentText, period].filter(Boolean).join(' · ') }}</span>
             <span
-              class="inline-flex items-center px-2.5 py-0.5 rounded-chip text-xs font-medium border"
+              class="inline-flex items-center shrink-0 px-2.5 py-0.5 rounded-chip text-xs font-medium border"
+              :title="audience.title"
               :class="heroLight ? 'bg-page/70 border-surface-400 text-surface-900' : 'bg-snow/20 border-snow/30 text-snow'"
             >
-              {{ album.is_owner ? $t('Mon album') : $t('Partagé avec moi') }}
+              {{ audience.label }}
             </span>
             <span v-if="album.description" class="hidden sm:inline truncate">{{ albumTr.text(album.description) }}</span>
             <TranslateButton :tr="albumTr" class="shrink-0" />
@@ -602,6 +603,7 @@ import { escapeHtml } from '@/utils/html';
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue';
 import { Head, Link, router, usePage, useRemember } from '@inertiajs/vue3';
 import axios from 'axios';
+import { albumAudience, albumPeriod } from '@/utils/albumInfo';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import MediaCard from '@/Components/MediaCard.vue';
 import AlbumFormModal from '@/Components/AlbumFormModal.vue';
@@ -920,6 +922,13 @@ watch([moreEl, shown], ([el]) => {
   moreObserver.observe(el);
 }, { flush: 'post' });
 onBeforeUnmount(() => moreObserver?.disconnect());
+
+// Période et qui voit l'album : dites ici, plus dans la liste des albums.
+const audience = computed(() => albumAudience(props.album));
+const period = computed(() => {
+  const dates = (props.album.media || []).map((m) => m.taken_at).filter(Boolean).sort();
+  return albumPeriod(dates[0], dates[dates.length - 1]);
+});
 
 // « 450 photos · 15 vidéos »
 const contentText = computed(() => {

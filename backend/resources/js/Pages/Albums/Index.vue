@@ -129,7 +129,6 @@
           <span class="flex-1 min-w-0 flex flex-col justify-center px-4 sm:px-10 py-6">
             <span class="block font-hand text-xl leading-tight">{{ discovery.featured.reason }}</span>
             <span class="block mt-1.5 font-display text-2xl sm:text-[34px] font-semibold leading-tight text-balance">{{ featured.name }}</span>
-            <span class="block mt-2 opacity-75">{{ $tc(':count photo|:count photos', featured.media_count) }}</span>
             <span class="mt-4 font-semibold underline underline-offset-4 group-hover:decoration-2">{{ $t(`Ouvrir l'album`) }}</span>
           </span>
           <span v-if="featuredExtras.length > 1" class="hidden lg:grid grid-cols-2 w-[32%] shrink-0 gap-px">
@@ -167,7 +166,7 @@
             <div class="flex items-baseline flex-wrap gap-x-2.5 gap-y-0.5 mb-3">
               <h2 class="font-hand text-[28px] sm:text-[36px] leading-tight text-surface-900">{{ s.title }}</h2>
               <span class="text-[13px] text-surface-500">
-                {{ $tc(':count album|:count albums', s.albums.length) }} · {{ $tc(':count photo|:count photos', s.media) }}
+                {{ $tc(':count album|:count albums', s.albums.length) }}
               </span>
               <p v-if="s.hint" class="w-full text-[13px] text-surface-600">{{ s.hint }}</p>
             </div>
@@ -181,7 +180,6 @@
                 :album="album"
                 :live="liveKey === album.id"
                 :data-live-card="album.id"
-                :owner-name="album.is_owner === false ? album.user?.name : null"
               />
             </div>
           </section>
@@ -218,7 +216,7 @@
             </button>
             <div v-if="elsewhereShown" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-5 gap-y-7 sm:gap-x-7 sm:gap-y-9 px-1 pb-6">
               <div v-for="album in elsewhereAlbums" :key="album.id" class="flex flex-col gap-2 min-w-0">
-                <AlbumTile :album="album" :owner-name="album.is_owner === false ? album.user?.name : null" />
+                <AlbumTile :album="album" />
                 <button
                   v-if="current && album.is_owner"
                   type="button"

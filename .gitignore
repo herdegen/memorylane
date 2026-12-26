@@ -34,3 +34,6 @@ auth.json
 
 # Claude Code — réglages locaux de session
 .claude/settings.local.json
+
+# Plantages (images mémoire) : jamais dans le dépôt
+core.[0-9]*

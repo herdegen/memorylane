@@ -354,4 +354,35 @@ class Album extends Model
             }
         });
     }
+
+    /** L'album vient d'être ouvert : ses photos ne sont plus « nouvelles » pour ce compte. */
+    public function markSeenBy(User $user): void
+    {
+        \Illuminate\Support\Facades\DB::table('album_views')
+            ->upsert(['user_id' => $user->id, 'album_id' => $this->id, 'seen_at' => now()], ['user_id', 'album_id'], ['seen_at']);
+    }
+
+    /**
+     * Photos ajoutées par d'autres depuis la dernière visite, pour les albums
+     * déjà ouverts au moins une fois : [album_id => nombre].
+     *
+     * @param  list<string>  $albumIds
+     * @return array<string, int>
+     */
+    public static function newPhotosFor(User $user, array $albumIds): array
+    {
+        return \Illuminate\Support\Facades\DB::table('album_views as v')
+            ->join('album_media as am', 'am.album_id', '=', 'v.album_id')
+            ->join('albums as a', 'a.id', '=', 'v.album_id')
+            ->join('media as m', 'm.id', '=', 'am.media_id')
+            ->whereNull('m.deleted_at')
+            ->where('v.user_id', $user->id)
+            ->whereIn('v.album_id', $albumIds)
+            ->whereColumn('am.created_at', '>', 'v.seen_at')
+            // Sans auteur : ajoutée par le propriétaire de l'album.
+            ->whereRaw('coalesce(am.added_by, a.user_id) <> ?', [$user->id])
+            ->groupBy('v.album_id')
+            ->selectRaw('v.album_id, count(*) as n')
+            ->pluck('n', 'album_id')->map(fn ($n) => (int) $n)->all();
+    }
 }

@@ -188,6 +188,8 @@ class AlbumController extends Controller
         }
 
         app(AlbumDiscovery::class)->attach($albums);
+        $news = Album::newPhotosFor($request->user(), $albums->pluck('id')->all());
+        $albums->each(fn ($album) => $album->new_count = $news[$album->id] ?? 0);
 
         return Inertia::render('Albums/Index', [
             'albums' => $albums,
@@ -274,7 +276,8 @@ class AlbumController extends Controller
         }
 
         $album->load(['coverMedia.conversions', 'media.conversions', 'media.tags']);
-        $album->loadCount('media');
+        $album->loadCount(['media', 'accesses', 'households']);
+        $album->load('user:id,name');
 
         // Nombre de visages reconnus (matched) par média : le diaporama animé
         // s'en sert pour donner la priorité aux photos où des personnes sont
@@ -348,6 +351,8 @@ class AlbumController extends Controller
         if ($request->wantsJson()) {
             return response()->json($album);
         }
+
+        $album->markSeenBy($request->user());
 
         return Inertia::render('Albums/Show', [
             'album' => $album,
