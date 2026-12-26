@@ -57,7 +57,7 @@ class NetworkService
     {
         return md5(json_encode(array_map(
             fn ($table) => [DB::table($table)->count(), DB::table($table)->max('updated_at')],
-            ['media_person', 'household_person', 'household_media', 'album_household', 'album_media', 'album_access', 'person_links', 'people', 'person_relationships'],
+            ['media_person', 'household_person', 'household_media', 'album_household', 'album_media', 'album_access', 'person_links'],
         )));
     }
 
@@ -106,15 +106,19 @@ class NetworkService
         $yearExpr = $this->yearExpression('m');
 
         // Liens forts : co-présence sur une même photo.
+        // Proximité : une photo à deux compte bien plus qu'une photo de groupe
+        // (chaque photo vaut 1, partagé entre les personnes qu'on y côtoie).
+        $crowd = DB::table('media_person')->groupBy('media_id')->selectRaw('media_id, COUNT(*) as people');
         $strong = DB::table('media_person as a')
             ->join('media_person as b', function ($j) {
                 $j->on('a.media_id', '=', 'b.media_id')->whereColumn('a.person_id', '<', 'b.person_id');
             })
             ->join('media as m', 'm.id', '=', 'a.media_id')
+            ->joinSub($crowd, 'crowd', 'crowd.media_id', '=', 'a.media_id')
             ->whereNull('m.deleted_at')
             ->whereIn('a.media_id', $accessible)
             ->groupBy('a.person_id', 'b.person_id')
-            ->selectRaw("a.person_id as source, b.person_id as target, COUNT(*) as weight, MIN({$yearExpr}) as first_year, MAX({$yearExpr}) as last_year")
+            ->selectRaw("a.person_id as source, b.person_id as target, COUNT(*) as weight, SUM(1.0 / (crowd.people - 1)) as near, MIN({$yearExpr}) as first_year, MAX({$yearExpr}) as last_year")
             ->get();
 
         // Liens faibles : présents dans un même album accessible (sur des
@@ -129,17 +133,25 @@ class NetworkService
             ->selectRaw("MIN({$yearExpr}) as year")
             ->groupBy('am.album_id', 'mp.person_id');
 
+        // Un album partagé rapproche aussi, d'autant plus qu'on y est peu.
+        $guests = DB::query()->fromSub($albumPresence, 'g')->groupBy('album_id')->selectRaw('album_id, COUNT(*) as people');
         $weak = DB::query()
             ->fromSub($albumPresence, 'x')
+            ->joinSub($guests, 'guests', 'guests.album_id', '=', 'x.album_id')
             ->joinSub($albumPresence, 'y', function ($j) {
                 $j->on('x.album_id', '=', 'y.album_id')->whereColumn('x.person_id', '<', 'y.person_id');
             })
             ->groupBy('x.person_id', 'y.person_id')
-            ->selectRaw('x.person_id as source, y.person_id as target, COUNT(*) as weight, MIN(CASE WHEN x.year > y.year THEN x.year ELSE y.year END) as first_year')
+            ->selectRaw('x.person_id as source, y.person_id as target, COUNT(*) as weight, SUM(1.0 / SQRT(guests.people)) as near, MIN(CASE WHEN x.year > y.year THEN x.year ELSE y.year END) as first_year')
             ->get();
 
+        $byAlbum = [];
+        foreach ($weak as $e) {
+            $byAlbum[$e->source.'|'.$e->target] = (float) $e->near;
+        }
         $strongKeys = [];
         foreach ($strong as $e) {
+            $e->near = (float) $e->near + ($byAlbum[$e->source.'|'.$e->target] ?? 0);
             $strongKeys[$e->source.'|'.$e->target] = true;
         }
 
@@ -279,45 +291,7 @@ class NetworkService
             'self_id' => $user->person_id,
             'context' => $circle ? ['id' => $circle->id, 'name' => $circle->name, 'kind' => $circle->kind] : null,
             'photo_count' => $photoCount,
-            'kin' => $circle?->isFriends() ? null : $this->kinMap($user),
         ];
-    }
-
-    /**
-     * L'arbre de la famille, en compact, pour ranger le réseau par parenté :
-     * `ids`, puis pour chacun ses voisins [rang, type] (p parent, s conjoint,
-     * c enfant). Les fiches intermédiaires sans photo y figurent (sans nom),
-     * jamais une fiche que le compte ne voit pas.
-     *
-     * @return array{ids: list<string>, links: list<list<array{0: int, 1: string}>>}
-     */
-    private function kinMap(User $user): array
-    {
-        $people = Person::inContext($user)->orderBy('people.id')->get(['people.id', 'people.father_id', 'people.mother_id']);
-        $rank = $people->pluck('id')->flip();
-        $links = array_fill(0, $people->count(), []);
-        foreach ($people as $p) {
-            foreach ([$p->father_id, $p->mother_id] as $parent) {
-                if ($parent && isset($rank[$parent])) {
-                    $links[$rank[$p->id]][] = [$rank[$parent], 'p'];
-                }
-            }
-        }
-        foreach (DB::table('person_relationships')->orderBy('id')->get(['person1_id', 'person2_id']) as $r) {
-            if (isset($rank[$r->person1_id], $rank[$r->person2_id])) {
-                $links[$rank[$r->person1_id]][] = [$rank[$r->person2_id], 's'];
-                $links[$rank[$r->person2_id]][] = [$rank[$r->person1_id], 's'];
-            }
-        }
-        foreach ($people as $p) {
-            foreach ([$p->father_id, $p->mother_id] as $parent) {
-                if ($parent && isset($rank[$parent])) {
-                    $links[$rank[$parent]][] = [$rank[$p->id], 'c'];
-                }
-            }
-        }
-
-        return ['ids' => $people->pluck('id')->all(), 'links' => $links];
     }
 
     /**
@@ -454,6 +428,7 @@ class NetworkService
             'source' => $e->source,
             'target' => $e->target,
             'weight' => (int) $e->weight,
+            'near' => round((float) $e->near, 2),
             'first_year' => $e->first_year !== null ? (int) $e->first_year : null,
             'last_year' => isset($e->last_year) ? (int) $e->last_year : null,
             'kind' => $kind,

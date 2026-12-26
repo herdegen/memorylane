@@ -58,22 +58,22 @@ class NetworkTest extends TestCase
         $this->assertSame(3, $graph['photo_count']);
     }
 
-    public function test_l_arbre_compact_range_le_reseau_familial(): void
+    public function test_proximite_photo_a_deux_et_albums_comptent_plus_que_la_foule(): void
     {
         $user = User::factory()->create();
-        $grandmother = Person::factory()->create(['user_id' => $user->id]);
-        $mother = Person::factory()->create(['user_id' => $user->id, 'mother_id' => $grandmother->id]);
-        $me = Person::factory()->create(['user_id' => $user->id, 'mother_id' => $mother->id]);
-        $user->forceFill(['person_id' => $me->id])->save();
-        // La mère n'est sur aucune photo : elle relie pourtant les deux autres.
-        $this->photoWith($user, [$me, $grandmother]);
+        [$me, $close, $far, $x, $y] = Person::factory()->count(5)->create(['user_id' => $user->id]);
+        $photo = $this->photoWith($user, [$me, $close]);
+        $crowd = $this->photoWith($user, [$me, $far, $x, $y]);
 
-        $kin = $this->actingAs($user)->getJson('/network/data')->assertOk()->json('kin');
-        $rank = array_flip($kin['ids']);
+        $graph = $this->actingAs($user)->getJson('/network/data')->assertOk()->json();
+        $this->assertEqualsWithDelta(1.0, $this->edge($graph, $me, $close)['near'], 0.01);
+        $this->assertEqualsWithDelta(0.33, $this->edge($graph, $me, $far)['near'], 0.01);
 
-        $this->assertContains([$rank[$mother->id], 'p'], $kin['links'][$rank[$me->id]]);
-        $this->assertContains([$rank[$grandmother->id], 'p'], $kin['links'][$rank[$mother->id]]);
-        $this->assertContains([$rank[$mother->id], 'c'], $kin['links'][$rank[$grandmother->id]]);
+        // Le même album rapproche encore.
+        $album = Album::factory()->create(['user_id' => $user->id]);
+        $album->media()->attach([$photo->id, $crowd->id]);
+        $graph = $this->actingAs($user)->getJson('/network/data')->assertOk()->json();
+        $this->assertGreaterThan(1.0, $this->edge($graph, $me, $close)['near']);
     }
 
     public function test_une_photo_invisible_ne_revele_aucun_lien(): void

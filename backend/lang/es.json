@@ -3943,12 +3943,8 @@
     "Quand aucun souvenir ne tombe ce jour-là, une personne de la famille est mise à l'honneur pour la semaine, ou une histoire que vous n'avez pas encore lue.": "Cuando ningún recuerdo coincide con ese día, se destaca a un miembro de la familia durante la semana, o una historia que aún no has leído.",
     "Ne pas poser de questions sur ces photos": "No hacer preguntas sobre estas fotos",
     "Pour des tableaux, des brochures ou des images trouvées sur internet : la famille ne pourrait pas répondre.": "Para cuadros, folletos o imágenes encontradas en internet: la familia no podría responder.",
-    "Au centre, une personne ; autour, ses proches, du plus près au plus loin. Touchez un visage marqué « + » pour dévoiler les siens.": "En el centro, una persona; alrededor, sus allegados, del más cercano al más lejano. Toca una cara marcada con «+» para descubrir a los suyos.",
     "Revenir à moi": "Volver a mí",
     "Mettre au centre": "Poner en el centro",
-    "Côté :name": "Lado de :name",
-    "Famille proche": "Familia cercana",
-    "Hors de l’arbre": "Fuera del árbol",
     "Toile": "Tela",
     "Biographie": "Biografía",
     "Récit, voyage": "Relato, viaje",
@@ -3965,5 +3961,6 @@
     "Haut, bas": "Arriba, abajo",
     "Couleur du livre": "Color del libro",
     "Couleur :n": "Color :n",
-    "Le haut de la photo est clair : écrire en foncé": "La parte superior de la foto es clara: escribir en oscuro"
+    "Le haut de la photo est clair : écrire en foncé": "La parte superior de la foto es clara: escribir en oscuro",
+    "Plus deux personnes sont ensemble sur les photos et dans les albums, plus elles sont proches ici. Déplacez-vous pour dévoiler les autres.": "Cuanto más aparecen dos personas juntas en fotos y álbumes, más cerca están aquí. Desplázate para descubrir a las demás."
 }

@@ -13,30 +13,20 @@
           @click="onBackgroundClick"
         >
           <g :transform="transformAttr">
-            <!-- Famille : les anneaux, et par qui chacun est relié -->
-            <template v-if="radial">
-              <circle v-for="(rr, i) in rings" :key="`r${i}`" :r="rr" fill="none" stroke="currentColor" stroke-dasharray="1 9" stroke-linecap="round" stroke-width="1.6" class="text-surface-300" />
-              <path
-                v-for="b in branches"
-                :key="b.key"
-                :d="b.d" fill="none"
-                :stroke="b.color" stroke-width="2" stroke-linecap="round"
-                :opacity="selectedId ? 0.25 : 0.75"
-              />
-            </template>
-
             <!-- Liens -->
             <line
               v-for="e in drawnEdges"
               :key="e.key"
               :x1="e.s.x" :y1="e.s.y" :x2="e.t.x" :y2="e.t.y"
               :stroke-width="e.width"
-              :stroke-dasharray="e.kind === 'album' ? '4 4' : null"
               :stroke="edgeStroke(e)"
               :class="edgeStroke(e) === 'currentColor' ? 'text-surface-300' : ''"
               :opacity="edgeOpacity(e)"
               stroke-linecap="round"
             />
+
+            <!-- Pas encore dévoilés : un point, en s'approchant un visage -->
+            <circle v-for="n in distantNodes" :key="`d${n.id}`" :cx="n.x" :cy="n.y" r="7" :fill="n.color" opacity="0.45" class="cursor-pointer" @click.stop="select(n.id)" />
 
             <!-- Nœuds -->
             <g
@@ -62,11 +52,6 @@
                 :font-size="Math.max(10, n.r * 0.7)" font-weight="700"
                 class="fill-surface-600"
               >{{ initials(n.name) }}</text>
-              <!-- D'autres personnes derrière celle-ci -->
-              <g v-if="n.more" :transform="`translate(${n.r}, ${-n.r})`">
-                <rect x="-13" y="-10" width="28" height="19" rx="3" class="fill-action" />
-                <text x="1" y="0" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="700" class="fill-white">+{{ n.more }}</text>
-              </g>
               <rect
                 v-if="n.id === selectedId"
                 :x="-n.r - 8" :y="-n.r - 8" :width="n.r * 2 + 16" :height="n.r * 2 + 16" rx="4" fill="none" :stroke="n.color" stroke-width="2"
@@ -98,7 +83,7 @@
               </div>
             </div>
             <p class="text-xs text-surface-500 mt-1 max-sm:hidden">
-              {{ radial ? $t('Au centre, une personne ; autour, ses proches, du plus près au plus loin. Touchez un visage marqué « + » pour dévoiler les siens.') : $tc('Tissé à partir de :count photo réunissant plusieurs personnes — seules les photos que vous pouvez voir comptent.|Tissé à partir de :count photos réunissant plusieurs personnes — seules les photos que vous pouvez voir comptent.', totalPhotos) }}
+              {{ $t('Plus deux personnes sont ensemble sur les photos et dans les albums, plus elles sont proches ici. Déplacez-vous pour dévoiler les autres.') }}
             </p>
           </div>
 
@@ -124,20 +109,7 @@
                 >{{ p.name }}</button>
               </div>
             </div>
-            <button v-if="radial && centerId !== selfId && selfId" type="button" class="btn-primary h-10" @click="recenter(selfId)">{{ $t('Revenir à moi') }}</button>
-            <button
-              v-if="!radial"
-              type="button"
-              class="inline-flex items-center gap-2 h-10 pl-2 pr-4 rounded-chip border border-surface-200 bg-white text-sm font-semibold text-surface-700"
-              :aria-pressed="showAlbumLinks"
-              @click="showAlbumLinks = !showAlbumLinks"
-            >
-              <span class="relative w-9 h-5 rounded-full transition-colors" :class="showAlbumLinks ? 'bg-action' : 'bg-surface-300'">
-                <span class="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all" :class="showAlbumLinks ? 'left-4.5' : 'left-0.5'"></span>
-              </span>
-              <span class="max-sm:hidden">{{ $t('Liens par album') }}</span>
-              <span class="sm:hidden">{{ $t('Albums') }}</span>
-            </button>
+            <button v-if="selfId && centerId !== selfId" type="button" class="btn-primary h-10" @click="recenter(selfId)">{{ $t('Revenir à moi') }}</button>
           </div>
         </div>
 
@@ -306,7 +278,7 @@
 
           <div class="flex gap-2 mt-5">
             <Link v-if="!selected.restricted" :href="`/people/${selected.id}`" class="btn btn-primary flex-1">{{ $t('Voir la fiche') }}</Link>
-            <button type="button" class="btn btn-secondary flex-1" @click="radial ? recenter(selected.id) : centerOn(selected.id)">{{ radial ? $t('Mettre au centre') : $t('Centrer') }}</button>
+            <button type="button" class="btn btn-secondary flex-1" @click="recenter(selected.id)">{{ $t('Mettre au centre') }}</button>
           </div>
         </template>
         <div v-else class="max-md:hidden text-sm text-surface-500">
@@ -324,12 +296,11 @@ import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PeopleSegments from '@/Components/PeopleSegments.vue';
 import axios from 'axios';
-import { forceSimulation, forceLink, forceManyBody, forceCollide, forceX, forceY } from 'd3-force';
 import { zoom as d3zoom, zoomIdentity } from 'd3-zoom';
 import { select as d3select } from 'd3-selection';
 import Graph from 'graphology';
 import louvain from 'graphology-communities-louvain';
-import { branchPath, placePeople, radialPositions } from '@/utils/radialNetwork';
+import { NEAREST, photoLayout } from '@/utils/photoNetwork';
 import { searchPeople } from '@/utils/personSearch';
 import { useCircle } from '@/Composables/useCircle';
 import HowWeMetPanel from '@/Components/HowWeMetPanel.vue';
@@ -356,7 +327,6 @@ const otherCircleLegend = ref([]);
 const contextName = ref(null);
 const selfId = ref(null);
 const selectedId = ref(null);
-const showAlbumLinks = ref(false);
 const yearLimit = ref(null);     // null = aujourd'hui (tout)
 const transform = ref(zoomIdentity);
 const searchQuery = ref('');
@@ -365,6 +335,9 @@ const togetherLoading = ref(false);
 
 let zoomBehavior = null;
 let byId = {};
+let apiNodes = [];
+const centerId = ref(null);
+const keptLinks = shallowRef([]);
 
 const transformAttr = computed(() => `translate(${transform.value.x},${transform.value.y}) scale(${transform.value.k})`);
 
@@ -378,94 +351,20 @@ async function fetchGraph() {
   selfId.value = data.self_id;
   totalPhotos.value = data.photo_count ?? 0;
   contextName.value = data.context?.kind === 'friends' ? data.context.name : null;
-  radial.value = Boolean(data.kin && data.self_id && data.nodes.some((n) => n.id === data.self_id));
-  if (!radial.value) {
-    layout(data.nodes, data.edges);
-    return;
-  }
-  const { ids, links } = data.kin;
-  kin = Object.fromEntries(ids.map((id, i) => [id, links[i].map(([k, type]) => [ids[k], type])]));
   apiNodes = data.nodes;
   rawEdges.value = data.edges;
-  centerId.value ??= data.self_id;
-  opened.clear();
-  layoutRadial();
+  centerId.value ??= data.self_id ?? mostSeen(data.nodes);
+  layout();
 }
 
-// ---------------------------------------------------------------------------
-// Famille : une personne au centre, ses proches en anneaux (utils/radialNetwork).
-// On ouvre sur les plus proches ; toucher quelqu'un dévoile les siens.
-// ---------------------------------------------------------------------------
-const NEAR = 3; // anneaux montrés d'emblée
-const BRANCH_COLORS = ['#b8566d', '#4f9a86', '#6b8fc7', '#c4963c', '#9a7fc0', '#c07a52'];
-const radial = ref(false);
-const centerId = ref(null);
-const rings = ref([]);
-const branches = ref([]);
-const opened = new Set();
-let kin = {};
-let apiNodes = [];
-let placed = {};
-
-function layoutRadial() {
-  const center = centerId.value;
-  placed = placePeople(center, apiNodes, rawEdges.value, kin);
-  const known = apiNodes.filter((n) => n.id === center || placed[n.id]);
-  const shown = new Set([center]);
-  known.forEach((n) => { if (placed[n.id] && placed[n.id].ring <= NEAR) shown.add(n.id); });
-  // Dévoilés : les proches des personnes ouvertes, et le chemin jusqu'à elles.
-  const reveal = (id) => { for (let at = id; at && at !== center && !shown.has(at); at = placed[at]?.parent) shown.add(at); };
-  opened.forEach((id) => {
-    reveal(id);
-    known.forEach((n) => { if (placed[n.id]?.parent === id) shown.add(n.id); });
-  });
-  const hiddenBehind = {};
-  known.forEach((n) => { const at = placed[n.id]?.parent; if (at && !shown.has(n.id)) hiddenBehind[at] = (hiddenBehind[at] ?? 0) + 1; });
-
-  const { positions, radii, parentOf } = radialPositions(center, known.filter((n) => shown.has(n.id)).map((n) => n.id), placed);
-  rings.value = radii;
-
-  // Une couleur par branche (père, mère, conjoint…), les plus fournies d'abord.
-  const size = {};
-  Object.values(placed).forEach((p) => { if (p.branch) size[p.branch] = (size[p.branch] ?? 0) + 1; });
-  const nameOf = Object.fromEntries(apiNodes.map((n) => [n.id, n.name]));
-  const lead = Object.keys(size).sort((a, b) => size[b] - size[a]).filter((id) => size[id] > 1 && nameOf[id]).slice(0, BRANCH_COLORS.length);
-  const colorOf = (id) => (lead.includes(id) ? BRANCH_COLORS[lead.indexOf(id)] : NEUTRAL);
-  groups.value = lead.map((id) => ({ id, lead: id, color: colorOf(id), label: t('Côté :name', { name: shortName(nameOf[id]) }) }));
-
-  const most = Math.max(1, ...Object.values(placed).map((p) => p.together));
-  const list = known.filter((n) => shown.has(n.id)).map((n, idx) => {
-    const p = placed[n.id];
-    return {
-      ...n,
-      idx,
-      ...positions[n.id],
-      color: n.id === center ? 'var(--color-brand-500)' : colorOf(p.branch),
-      groupLabel: n.id === center ? t('Au centre du réseau') : (lead.includes(p.branch) ? t('Côté :name', { name: shortName(nameOf[p.branch]) }) : (p.branch ? t('Famille proche') : t('Hors de l’arbre'))),
-      r: n.id === center ? 40 : Math.round(20 + 14 * Math.sqrt(p.together / most)),
-      more: hiddenBehind[n.id] ?? 0,
-    };
-  });
-  byId = Object.fromEntries(list.map((n) => [n.id, n]));
-  branches.value = Object.entries(parentOf).map(([id, parent]) => ({ key: `${parent}|${id}`, d: branchPath(byId[parent], byId[id]), color: byId[id].color }));
-  nodes.value = list;
-}
-
+// Une autre personne au centre : la carte se redessine autour d'elle.
 function recenter(id) {
   centerId.value = id;
-  opened.clear();
   selectedId.value = null;
-  layoutRadial();
-  nextTick(() => fitView(true));
+  layout();
+  nextTick(() => startView(true));
 }
-
-// Montre une personne encore cachée (recherche, lien d'un autre panneau).
-function discover(id) {
-  if (!radial.value || byId[id] || !apiNodes.some((n) => n.id === id)) return;
-  if (!placed[id]) { recenter(id); return; }
-  opened.add(placed[id].parent);
-  layoutRadial();
-}
+const mostSeen = (list) => list.reduce((best, n) => (n.photos > (best?.photos ?? -1) ? n : best), null)?.id ?? null;
 
 // Après l'ajout d'une fiche au cercle : elle passe du pourtour au centre.
 async function reloadGraph() {
@@ -489,7 +388,7 @@ onMounted(async () => {
 
   // « Voir dans le réseau » depuis une fiche : ?focus={id} sélectionne et centre.
   const focus = new URLSearchParams(window.location.search).get('focus');
-  if (focus && (byId[focus] || apiNodes.some((n) => n.id === focus))) select(focus, true);
+  if (focus && (byId[focus])) select(focus, true);
 });
 
 onBeforeUnmount(() => window.removeEventListener('resize', onResize));
@@ -512,18 +411,19 @@ function mulberry32(seed) {
   };
 }
 
-function layout(apiNodes, apiEdges) {
-  rawEdges.value = apiEdges;
+function layout() {
+  const apiEdges = rawEdges.value;
+  const center = centerId.value;
 
   // Groupes (Louvain) sur les liens photo, SANS la fiche « moi » : reliée à
   // presque tout le monde, elle fusionnerait les groupes.
   // Les personnes d'autres cercles ne participent pas aux groupes : elles
   // sont regroupées par leur propre cercle (îlots autour du cercle courant).
   const g = new Graph({ type: 'undirected' });
-  apiNodes.forEach((n) => { if (!n.is_self && !n.outside) g.addNode(n.id); });
+  apiNodes.forEach((n) => { if (n.id !== center && !n.outside) g.addNode(n.id); });
   apiEdges.forEach((e) => {
-    if (e.kind !== 'photo' || !g.hasNode(e.source) || !g.hasNode(e.target)) return;
-    g.mergeEdge(e.source, e.target, { weight: e.weight });
+    if (!e.near || !g.hasNode(e.source) || !g.hasNode(e.target)) return;
+    g.mergeEdge(e.source, e.target, { weight: e.near });
   });
   const communities = g.order > 0 && g.size > 0
     ? louvain(g, { getEdgeWeight: 'weight', rng: mulberry32(42) })
@@ -532,9 +432,8 @@ function layout(apiNodes, apiEdges) {
   // Degré pondéré : nomme le groupe d'après sa personne la plus reliée.
   const strength = {};
   apiEdges.forEach((e) => {
-    if (e.kind !== 'photo') return;
-    strength[e.source] = (strength[e.source] ?? 0) + e.weight;
-    strength[e.target] = (strength[e.target] ?? 0) + e.weight;
+    strength[e.source] = (strength[e.source] ?? 0) + e.near;
+    strength[e.target] = (strength[e.target] ?? 0) + e.near;
   });
 
   const members = {};
@@ -553,58 +452,33 @@ function layout(apiNodes, apiEdges) {
     return { id: c, color, lead, label: groupLabel[c] };
   });
 
-  // Autres cercles d'amis : une couleur et un ancrage (îlot) par cercle,
-  // répartis en couronne autour du cercle courant.
+  // Autres cercles d'amis : une couleur par cercle.
   const otherCircles = [...new Map(apiNodes.filter((n) => n.outside && n.circle).map((n) => [n.circle.id, n.circle])).values()];
-  const ringRadius = 260 + 25 * Math.sqrt(apiNodes.length);
-  const circleStyle = Object.fromEntries(otherCircles.map((c, i) => {
-    const angle = (i / otherCircles.length) * Math.PI * 2 - Math.PI / 2;
-    return [c.id, {
-      color: OTHER_PALETTE[i % OTHER_PALETTE.length],
-      x: Math.cos(angle) * ringRadius,
-      y: Math.sin(angle) * ringRadius,
-    }];
-  }));
+  const circleStyle = Object.fromEntries(otherCircles.map((c, i) => [c.id, { color: OTHER_PALETTE[i % OTHER_PALETTE.length] }]));
   otherCircleLegend.value = otherCircles.map((c) => ({ id: c.id, label: c.name, color: circleStyle[c.id].color }));
 
-  const maxPhotos = Math.max(1, ...apiNodes.map((n) => n.photos));
-  const simNodes = apiNodes.map((n, idx) => {
+  const { placed, links } = photoLayout(center, apiNodes.map((n) => n.id), apiEdges);
+  keptLinks.value = links;
+  const nearCenter = {};
+  apiEdges.forEach((e) => {
+    if (e.source === center) nearCenter[e.target] = e.near;
+    if (e.target === center) nearCenter[e.source] = e.near;
+  });
+  const nearest = Math.max(1, ...Object.values(nearCenter));
+  nodes.value = apiNodes.map((n, idx) => {
     const c = communities[n.id];
     const other = n.outside && n.circle ? circleStyle[n.circle.id] : null;
     return {
       ...n,
+      ...placed[n.id],
       idx,
       group: c ?? null,
-      anchor: other ? { x: other.x, y: other.y } : { x: 0, y: 0 },
-      color: n.is_self ? SELF_COLOR : (other?.color ?? groupColor[c] ?? NEUTRAL),
-      groupLabel: n.is_self ? t('Au centre du réseau') : (n.outside ? (n.circle?.name ?? t('Autre cercle')) : (groupLabel[c] ?? t('Hors groupe'))),
-      r: n.is_self ? 30 : Math.round(12 + 18 * Math.sqrt(n.photos / maxPhotos)),
-      // « Moi » épinglé au centre : le réseau se lit depuis soi.
-      ...(n.is_self ? { fx: 0, fy: 0 } : {}),
+      color: n.id === center ? 'var(--color-brand-500)' : (other?.color ?? groupColor[c] ?? NEUTRAL),
+      groupLabel: n.id === center ? t('Au centre du réseau') : (n.outside ? (n.circle?.name ?? t('Autre cercle')) : (groupLabel[c] ?? t('Hors groupe'))),
+      r: n.id === center ? 42 : Math.round(23 + 14 * Math.sqrt((nearCenter[n.id] ?? 0) / nearest)),
     };
-  });
-  byId = Object.fromEntries(simNodes.map((n) => [n.id, n]));
-
-  const simLinks = apiEdges.map((e) => ({
-    source: e.source,
-    target: e.target,
-    weight: e.weight,
-    kind: e.kind,
-  }));
-
-  const sim = forceSimulation(simNodes)
-    .force('link', forceLink(simLinks).id((d) => d.id)
-      .distance((l) => (l.kind === 'album' ? 220 : 110 + 190 / Math.sqrt(l.weight)))
-      .strength((l) => (l.kind === 'album' ? 0.02 : Math.min(1, 0.15 + l.weight / 20))))
-    .force('charge', forceManyBody().strength(-620))
-    .force('collide', forceCollide((d) => d.r + 26))
-    // Cercle courant au centre, autres cercles tirés vers leur îlot.
-    .force('x', forceX((d) => d.anchor.x).strength((d) => (d.outside ? 0.35 : 0.06)))
-    .force('y', forceY((d) => d.anchor.y).strength((d) => (d.outside ? 0.35 : 0.06)))
-    .stop();
-  for (let i = 0; i < 400; i++) sim.tick();
-
-  nodes.value = simNodes;
+  }).sort((a, b) => a.rank - b.rank);
+  byId = Object.fromEntries(nodes.value.map((n) => [n.id, n]));
 }
 
 // ---------------------------------------------------------------------------
@@ -614,36 +488,61 @@ function layout(apiNodes, apiEdges) {
 const inYear = (year) => yearLimit.value === null || (year !== null && year <= yearLimit.value);
 
 const visibleEdges = computed(() => rawEdges.value
-  .filter((e) => (showAlbumLinks.value || e.kind === 'photo') && inYear(e.first_year))
+  .filter((e) => inYear(e.first_year))
   .map((e) => ({
     ...e,
     key: `${e.source}|${e.target}`,
     s: byId[e.source],
     t: byId[e.target],
-    width: e.kind === 'album' ? 1.5 : Math.min(8, 1 + Math.sqrt(e.weight)),
+    width: Math.min(8, 1 + Math.sqrt(e.near)),
   }))
   .filter((e) => e.s && e.t));
 
-// Famille : seuls les liens de la personne choisie, sinon une pelote.
-const drawnEdges = computed(() => (radial.value ? visibleEdges.value.filter((e) => selectedId.value && touches(e)) : visibleEdges.value));
-
-const visibleNodes = computed(() => {
-  if (radial.value && yearLimit.value === null) return nodes.value;
-  const ids = new Set(radial.value ? [centerId.value] : []);
+const presentNodes = computed(() => {
+  if (yearLimit.value === null) return nodes.value;
+  const ids = new Set([centerId.value]);
   visibleEdges.value.forEach((e) => { ids.add(e.source); ids.add(e.target); });
-  if (selfId.value) ids.add(selfId.value);
   return nodes.value.filter((n) => ids.has(n.id));
 });
 
-const neighbors = computed(() => {
-  const map = {};
-  if (!selectedId.value) return map;
-  visibleEdges.value.forEach((e) => {
-    if (e.source === selectedId.value) map[e.target] = e;
-    if (e.target === selectedId.value) map[e.source] = e;
+// Ce qui se dévoile : les plus proches du centre toujours, puis, là où l'on
+// regarde, les plus proches d'abord. S'approcher ou se déplacer en montre
+// d'autres ; le reste attend sous forme de points.
+const FACES = 70;
+const box = ref({ width: 0, height: 0 });
+const visibleNodes = computed(() => {
+  const { x, y, k } = transform.value;
+  const margin = 40;
+  let left = FACES;
+  return presentNodes.value.filter((n) => {
+    if (n.rank < NEAREST || n.id === selectedId.value || strongLinks.value.has(n.id)) return true;
+    // Trop loin pour reconnaître un visage : on reste sur les proches.
+    if (k < 0.42) return false;
+    const sx = n.x * k + x;
+    const sy = n.y * k + y;
+    if (sx < -margin || sy < -margin || sx > box.value.width + margin || sy > box.value.height + margin) return false;
+    return left-- > 0;
   });
-  return map;
 });
+const distantNodes = computed(() => {
+  const shown = new Set(visibleNodes.value.map((n) => n.id));
+  return presentNodes.value.filter((n) => !shown.has(n.id));
+});
+
+// Personne choisie : ses liens les plus forts seulement.
+const strongLinks = computed(() => {
+  const id = selectedId.value;
+  if (!id) return new Map();
+  return new Map(visibleEdges.value.filter(touches).sort((a, b) => b.near - a.near).slice(0, 14).map((e) => [e.source === id ? e.target : e.source, e]));
+});
+const drawnEdges = computed(() => {
+  const shown = new Set(visibleNodes.value.map((n) => n.id));
+  const key = new Set(keptLinks.value.map((e) => `${e.source}|${e.target}`));
+  const chosen = new Set([...strongLinks.value.values()].map((e) => e.key));
+  return visibleEdges.value.filter((e) => chosen.has(e.key) || (key.has(e.key) && shown.has(e.source) && shown.has(e.target)));
+});
+
+const neighbors = computed(() => Object.fromEntries(strongLinks.value));
 
 const selected = computed(() => (selectedId.value ? byId[selectedId.value] ?? null : null));
 
@@ -657,8 +556,8 @@ function edgeStroke(e) {
 }
 
 function edgeOpacity(e) {
-  // Liens d'une seule photo très discrets : la structure ressort sans pelote.
-  const base = e.kind === 'album' ? 0.7 : 0.2 + 0.8 * Math.min(1, (e.weight - 1) / 8);
+  // Liens ténus très discrets : la structure ressort sans pelote.
+  const base = 0.16 + 0.6 * Math.min(1, e.near / 9);
   if (!selectedId.value) return base;
   return touches(e) ? 1 : base * 0.3;
 }
@@ -671,8 +570,7 @@ function nodeOpacity(n) {
 function showLabel(n) {
   if (n.id === selectedId.value || neighbors.value[n.id] || n.is_self) return true;
   if (selectedId.value) return false;
-  if (radial.value) return transform.value.k >= 0.55;
-  return n.r >= 18 || transform.value.k >= 1.3;
+  return transform.value.k >= 0.5 || n.rank < 12;
 }
 
 const totalPhotos = ref(0);
@@ -692,8 +590,7 @@ const yearSteps = computed(() => {
 const topLinks = computed(() => {
   const id = selectedId.value;
   if (!id) return [];
-  // Même les personnes pas encore dévoilées : les toucher les montre.
-  const people = Object.fromEntries((radial.value ? apiNodes : nodes.value).map((n) => [n.id, n]));
+  const people = Object.fromEntries(nodes.value.map((n) => [n.id, n]));
   return rawEdges.value
     .filter((e) => e.kind === 'photo' && inYear(e.first_year) && (e.source === id || e.target === id))
     .map((e) => ({ other: e.source === id ? e.target : e.source, weight: e.weight }))
@@ -739,11 +636,6 @@ watch(selectedId, async (id) => {
 // ---------------------------------------------------------------------------
 
 function select(id, center = false) {
-  if (radial.value) {
-    discover(id);
-    // Toucher dévoile les siens ; retoucher la même personne les replie.
-    if (byId[id]?.more) { opened.add(id); layoutRadial(); } else if (selectedId.value === id && opened.delete(id)) layoutRadial();
-  }
   selectedId.value = id;
   if (center) centerOn(id);
 }
@@ -754,7 +646,7 @@ function onBackgroundClick(event) {
 
 const searchResults = computed(() => {
   if (!searchQuery.value.trim()) return [];
-  return searchPeople(searchQuery.value, radial.value ? apiNodes : nodes.value).slice(0, 8);
+  return searchPeople(searchQuery.value, nodes.value).slice(0, 8);
 });
 
 function pickFromSearch(id) {
@@ -766,16 +658,17 @@ function pickFromSearch(id) {
 function setupZoom() {
   if (!svgRef.value) return;
   zoomBehavior = d3zoom()
-    .scaleExtent([0.2, 4])
+    .scaleExtent([0.15, 4])
     .on('zoom', (event) => { transform.value = event.transform; });
   d3select(svgRef.value).call(zoomBehavior).on('dblclick.zoom', null);
 }
 
-function fitView(animate) {
+function fitView(animate, list = nodes.value) {
   if (!svgRef.value || !zoomBehavior || !nodes.value.length) return;
   const { width, height } = svgRef.value.getBoundingClientRect();
-  const xs = nodes.value.map((n) => n.x);
-  const ys = nodes.value.map((n) => n.y);
+  box.value = { width, height };
+  const xs = list.map((n) => n.x);
+  const ys = list.map((n) => n.y);
   const pad = 80;
   const minX = Math.min(...xs) - pad, maxX = Math.max(...xs) + pad;
   const minY = Math.min(...ys) - pad, maxY = Math.max(...ys) + pad;
@@ -791,12 +684,12 @@ function fitView(animate) {
 
 // Téléphone : on part de soi, à une taille lisible — le réseau entier y fait
 // des points de quelques pixels. « Tout afficher » reste à portée.
-function startView() {
-  fitView(false);
-  const me = byId[centerId.value ?? selfId.value];
+function startView(animate = false) {
+  fitView(animate, nodes.value.slice(0, NEAREST));
+  const me = byId[centerId.value];
   if (!me || !svgRef.value || !window.matchMedia('(max-width: 639px)').matches) return;
   const { width, height } = svgRef.value.getBoundingClientRect();
-  if (transform.value.k < 0.7) apply(zoomIdentity.translate(width / 2, height / 2).scale(0.7).translate(-me.x, -me.y), false);
+  if (transform.value.k < 0.7) apply(zoomIdentity.translate(width / 2, height / 2).scale(0.7).translate(-me.x, -me.y), animate);
 }
 
 function centerOn(id) {

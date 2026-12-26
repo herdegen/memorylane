@@ -3939,12 +3939,8 @@
     "Quand aucun souvenir ne tombe ce jour-là, une personne de la famille est mise à l'honneur pour la semaine, ou une histoire que vous n'avez pas encore lue.": "When no memory falls on that day, a family member is featured for the week, or a story you haven't read yet.",
     "Ne pas poser de questions sur ces photos": "Don't ask questions about these photos",
     "Pour des tableaux, des brochures ou des images trouvées sur internet : la famille ne pourrait pas répondre.": "For paintings, brochures or images found online: the family couldn't answer.",
-    "Au centre, une personne ; autour, ses proches, du plus près au plus loin. Touchez un visage marqué « + » pour dévoiler les siens.": "One person in the centre; around them their relatives, from closest to furthest. Tap a face marked “+” to reveal theirs.",
     "Revenir à moi": "Back to me",
     "Mettre au centre": "Put in the centre",
-    "Côté :name": ":name’s side",
-    "Famille proche": "Close family",
-    "Hors de l’arbre": "Not in the tree",
     "Toile": "Cloth",
     "Biographie": "Biography",
     "Récit, voyage": "Story, travel",
@@ -3961,5 +3957,6 @@
     "Haut, bas": "Up, down",
     "Couleur du livre": "Book colour",
     "Couleur :n": "Colour :n",
-    "Le haut de la photo est clair : écrire en foncé": "The top of the photo is light: use dark lettering"
+    "Le haut de la photo est clair : écrire en foncé": "The top of the photo is light: use dark lettering",
+    "Plus deux personnes sont ensemble sur les photos et dans les albums, plus elles sont proches ici. Déplacez-vous pour dévoiler les autres.": "The more two people appear together in photos and albums, the closer they are here. Move around to reveal the others."
 }
