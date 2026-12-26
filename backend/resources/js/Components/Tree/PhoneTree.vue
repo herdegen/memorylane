@@ -12,7 +12,7 @@
           v-model="query"
           type="search"
           autocomplete="off"
-          class="form-input h-11 !pl-10"
+          class="form-input h-11 !pl-10 !border-0 !border-b !border-surface-400 !rounded-none !bg-transparent"
           :placeholder="$t('Chercher quelqu’un…')"
           :aria-label="$t('Chercher quelqu’un dans l’arbre')"
           @focus="loadPeople"
@@ -34,7 +34,7 @@
           <p v-if="!results.length" class="px-4 py-4 text-sm text-surface-500">{{ people ? $t('Personne de ce nom dans l’arbre.') : $t('Chargement…') }}</p>
         </div>
       </div>
-      <button v-if="canGoHome" type="button" class="shrink-0 h-11 px-4 rounded-xl border border-surface-300 bg-white font-semibold text-surface-900" @click="show(selfId)">
+      <button v-if="canGoHome" type="button" class="shrink-0 h-11 px-4 rounded-chip border border-surface-400 font-semibold text-surface-900" @click="show(selfId)">
         {{ $t('Moi') }}
       </button>
     </div>
@@ -48,7 +48,7 @@
         role="tab"
         :aria-selected="view === v.key"
         class="h-11 -mb-px border-b-2 text-[15px] font-semibold"
-        :class="view === v.key ? 'border-brand-600 text-surface-900' : 'border-transparent text-surface-600'"
+        :class="view === v.key ? 'border-brand-500 text-surface-900' : 'border-transparent text-surface-600'"
         @click="setView(v.key)"
       >{{ v.label }}</button>
     </div>
@@ -78,16 +78,16 @@
         <span class="tree-couple" aria-hidden="true"></span>
 
         <!-- Au centre -->
-        <section class="tree-focus rounded-2xl border-2 border-brand-600 bg-white p-3" aria-live="polite">
+        <section class="tree-focus rounded-card border border-surface-400 bg-white p-3" aria-live="polite">
           <Link :href="`/people/${family.focus.id}`" class="flex items-center gap-4">
-            <PersonAvatar :person="family.focus" alt="" shape="rounded" eager class="w-20 h-20 shrink-0" fallback-class="bg-brand-100 text-brand-800 text-3xl font-bold" />
+            <PersonAvatar :person="family.focus" alt="" shape="rounded" eager class="w-20 h-24 shrink-0" fallback-class="bg-surface-100 text-surface-400 font-display text-4xl font-semibold" />
             <span class="min-w-0">
               <span v-if="family.focus.relation" class="block text-sm font-semibold text-brand-700 dark:text-brand-300">{{ family.focus.relation }}</span>
               <span class="block font-display text-[22px] leading-tight font-bold text-surface-900">{{ family.focus.name }}</span>
-              <span v-if="family.focus.life" class="block mt-0.5 text-sm text-surface-600">{{ family.focus.life }}</span>
+              <span v-if="family.focus.life" class="block mt-1 font-hand text-[17px] leading-none text-surface-700">{{ family.focus.life }}</span>
             </span>
           </Link>
-          <Link :href="`/people/${family.focus.id}`" class="mt-3 h-11 rounded-xl bg-brand-600 text-white font-semibold flex items-center justify-center">
+          <Link :href="`/people/${family.focus.id}`" class="mt-3 h-11 rounded-chip bg-action text-white font-semibold flex items-center justify-center">
             {{ family.focus.photos ? $tc('Sa fiche et sa photo|Sa fiche et ses :count photos', family.focus.photos) : $t('Voir sa fiche') }}
           </Link>
           <!-- Conjoint(s) : à côté, dans la même carte -->
@@ -110,11 +110,11 @@
         <!-- Enfants, puis frères et sœurs -->
         <template v-for="group in groups" :key="group.key">
           <span v-if="group.key === 'children'" class="tree-join" aria-hidden="true"></span>
-          <h2 class="text-sm font-semibold text-surface-700" :class="group.key === 'children' ? 'text-center' : 'mt-6 pt-4 border-t border-surface-200'">{{ group.label }}</h2>
+          <h2 class="font-display text-lg font-semibold text-surface-900" :class="group.key === 'children' ? 'text-center' : 'mt-6 pt-4 border-t border-surface-200'">{{ group.label }}</h2>
           <div class="mt-1 grid gap-x-2 gap-y-2" :class="group.people.length === 1 ? 'grid-cols-1 max-w-40 mx-auto' : group.people.length === 2 ? 'grid-cols-2' : 'grid-cols-3'">
             <TreePerson v-for="p in group.shown" :key="p.id" :person="p" @pick="go($event, group.key === 'children' ? 'down' : 'side')" />
           </div>
-          <button v-if="group.people.length > group.shown.length" type="button" class="mt-2 w-full h-11 rounded-xl border border-surface-300 font-semibold text-surface-800" @click="opened[group.key] = true">
+          <button v-if="group.people.length > group.shown.length" type="button" class="mt-2 w-full h-11 rounded-chip border border-surface-400 font-semibold text-surface-800" @click="opened[group.key] = true">
             {{ $tc('Voir :count autre|Voir les :count autres', group.people.length - group.shown.length) }}
           </button>
         </template>
@@ -125,7 +125,7 @@
         <p v-if="!generations.length" class="py-10 text-center text-surface-600">{{ $t('Aucun parent connu pour :name.', { name: family?.focus.first_name }) }}</p>
         <section v-for="g in shownGenerations" :key="g.generation" class="mb-6">
           <h2 class="flex items-baseline justify-between gap-3 pb-1.5 border-b border-surface-300">
-            <span class="font-display text-lg font-bold text-surface-900">{{ generationLabel(g.generation) }}</span>
+            <span class="font-display text-xl font-semibold text-surface-900">{{ generationLabel(g.generation) }}</span>
             <span class="text-xs text-surface-500">{{ g.people.length }}<template v-if="g.around"> · {{ $t('nés vers :year', { year: g.around }) }}</template></span>
           </h2>
           <div class="mt-2 grid grid-cols-2 gap-x-4">
@@ -148,7 +148,7 @@
             </div>
           </div>
         </section>
-        <button v-if="generations.length > shownGenerations.length" type="button" class="w-full h-12 rounded-xl border border-surface-300 font-semibold text-surface-900" @click="depth += 3">
+        <button v-if="generations.length > shownGenerations.length" type="button" class="w-full h-12 rounded-chip border border-surface-400 font-semibold text-surface-900" @click="depth += 3">
           {{ $t('Remonter plus loin') }}
         </button>
       </div>
@@ -317,16 +317,16 @@ defineExpose({ show, selfId });
   width: 2px;
   height: 18px;
   margin: 2px auto;
-  background: var(--color-surface-300);
+  background: var(--color-surface-500);
 }
 /* Un couple au-dessus de son enfant : le trait part des deux et descend au milieu. */
 .tree-couple { display: block; position: relative; height: 18px; margin: 1px 0; }
 .tree-couple::before, .tree-couple::after { content: ''; position: absolute; }
 .tree-couple::before {
   left: 25%; right: 25%; top: 0; height: 9px;
-  border: 2px solid var(--color-surface-300); border-top: 0; border-radius: 0 0 6px 6px;
+  border: 2px solid var(--color-surface-500); border-top: 0;
 }
-.tree-couple::after { left: calc(50% - 1px); top: 9px; bottom: 0; width: 2px; background: var(--color-surface-300); }
+.tree-couple::after { left: calc(50% - 1px); top: 9px; bottom: 0; width: 2px; background: var(--color-surface-500); }
 .tree-fade-enter-active, .tree-fade-leave-active,
 .tree-up-enter-active, .tree-up-leave-active,
 .tree-down-enter-active, .tree-down-leave-active { transition: opacity .16s ease, transform .16s ease; }

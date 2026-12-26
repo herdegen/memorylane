@@ -64,7 +64,7 @@ const SIZES = {
 const SHAPES = {
   // Une photo d'identité, pas une pastille.
   circle: 'rounded-[3px]',
-  rounded: 'rounded-xl',
+  rounded: 'rounded-[3px]',
   none: '',
 };
 
