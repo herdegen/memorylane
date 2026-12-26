@@ -182,10 +182,23 @@ export function radialPositions(centerId, shown, placed, { gap = 92, step = 150 
   return { positions, radii, parentOf };
 }
 
-/** Trait d'une personne à celle par qui elle est liée : il suit les anneaux. */
+/**
+ * Trait d'une personne à celle par qui elle est liée, façon arbre circulaire :
+ * il sort vers l'extérieur, longe l'anneau, puis rejoint l'autre. Jamais à
+ * travers le centre. Même anneau : le long de l'anneau.
+ */
 export function branchPath(from, to) {
-  if (!from.d || Math.abs(from.d - to.d) < 1) return `M${from.x} ${from.y}L${to.x} ${to.y}`;
-  const mid = (from.d + to.d) / 2;
-  const at = (a, d) => `${(Math.cos(a) * d).toFixed(1)} ${(Math.sin(a) * d).toFixed(1)}`;
-  return `M${from.x} ${from.y}C${at(from.a, mid)} ${at(to.a, mid)} ${to.x} ${to.y}`;
+  if (!from.d || !to.d) return `M${from.x} ${from.y}L${to.x} ${to.y}`;
+  let turn = (to.a - from.a) % (2 * Math.PI);
+  if (turn > Math.PI) turn -= 2 * Math.PI;
+  if (turn < -Math.PI) turn += 2 * Math.PI;
+  const arc = (d, x, y) => `A${d} ${d} 0 0 ${turn > 0 ? 1 : 0} ${x.toFixed(1)} ${y.toFixed(1)}`;
+  if (Math.abs(from.d - to.d) < 1) return `M${from.x} ${from.y}${arc(from.d, to.x, to.y)}`;
+  // Chaque famille longe l'anneau à sa propre hauteur, pour ne pas se confondre.
+  const own = Math.abs(Math.sin(from.a * 7.3));
+  const d = from.d + (to.d - from.d) * (0.4 + 0.22 * own);
+  const at = (a) => [Math.cos(a) * d, Math.sin(a) * d];
+  const [x1, y1] = at(from.a);
+  const [x2, y2] = at(to.a);
+  return `M${from.x} ${from.y}L${x1.toFixed(1)} ${y1.toFixed(1)}${arc(d.toFixed(1), x2, y2)}L${to.x} ${to.y}`;
 }
