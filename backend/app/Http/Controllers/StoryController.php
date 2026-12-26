@@ -381,6 +381,7 @@ class StoryController extends Controller
             'cover.zoom' => 'nullable|numeric|between:1,4',
             'cover.color' => ['nullable', 'regex:/^#[0-9a-f]{6}$/i'],
             'cover.text' => 'nullable|in:light,dark',
+            'cover.at' => 'nullable|in:top,bottom',
             'sensitive' => 'boolean',
             'uncertain' => 'boolean',
             'share_with_families' => 'boolean',

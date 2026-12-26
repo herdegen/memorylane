@@ -7,7 +7,7 @@
     :is="preview ? 'span' : Link"
     :href="preview ? undefined : `/stories/${story.id}`"
     class="book"
-    :class="[`book--${look}`, { 'book--open': opening, 'book--preview': preview, 'book--dark-text': c.text === 'dark' }]"
+    :class="[`book--${look}`, { 'book--open': opening, 'book--preview': preview, 'book--dark-text': c.text === 'dark', 'book--low': c.at === 'bottom' }]"
     :style="{ '--cloth': c.color || cloth }"
     :aria-label="preview ? undefined : story.title"
     @click="open"
@@ -164,12 +164,16 @@ const open = (e) => {
 .book--place .book-title { font-size: 12.6cqw; }
 .book--place .book-sub { margin-top: 3%; font-style: italic; font-family: var(--font-display); }
 .book--place .book-author { position: absolute; z-index: 1; bottom: 4%; left: 8%; right: 6%; text-align: center; }
+/* Titre en bas, quand le sujet est en haut de la photo */
+.book--place.book--low .book-shade { background: linear-gradient(0deg, var(--cloth) 0, color-mix(in srgb, var(--cloth) 88%, transparent) 24%, color-mix(in srgb, var(--cloth) 18%, transparent) 46%, transparent 74%, color-mix(in srgb, var(--cloth) 60%, transparent)); }
+.book--place.book--low .book-text { top: auto; bottom: 6%; }
+.book--place.book--low .book-author { top: 4%; bottom: auto; }
 
 /* Livre d'art : l'œuvre en couleurs, un cartel dessous */
 .book--art .book-cover { background: #f4f2ec; color: #1b1c1d; }
-.book--art .book-image { inset: 0 0 31% 0; }
+.book--art .book-image { inset: 0 0 37% 0; }
 .book--art .book-shade { display: none; }
-.book--art .book-text { top: 72.5%; }
+.book--art .book-text { top: 66.5%; }
 .book--art .book-title { font-size: 9.6cqw; line-height: 1.08; }
 .book--art .book-sub { margin-top: 2.5%; font-size: 5.4cqw; color: #55575a; }
 .book--art .book-author { display: none; }

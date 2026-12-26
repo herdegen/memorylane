@@ -93,6 +93,10 @@
             <div v-if="['cloth', 'place', 'leather'].includes(form.cover.style)" class="flex flex-wrap gap-2" role="group" :aria-label="$t('Couleur du livre')">
               <button v-for="k in COVER_COLORS" :key="k" type="button" class="w-10 h-10 rounded-chip border-2" :class="form.cover.color === k ? 'border-brand-500' : 'border-transparent'" :style="{ background: k }" :aria-label="$t('Couleur :n', { n: COVER_COLORS.indexOf(k) + 1 })" :aria-pressed="form.cover.color === k" @click="form.cover.color = k"></button>
             </div>
+            <label v-if="form.cover.style === 'place'" class="flex items-center gap-2 text-sm text-surface-700">
+              <input type="checkbox" class="rounded-sm border-surface-300" :checked="form.cover.at === 'bottom'" @change="form.cover.at = $event.target.checked ? 'bottom' : 'top'" />
+              {{ $t('Mettre le titre en bas') }}
+            </label>
             <label v-if="form.cover.style === 'portrait'" class="flex items-center gap-2 text-sm text-surface-700">
               <input type="checkbox" class="rounded-sm border-surface-300" :checked="form.cover.text === 'dark'" @change="form.cover.text = $event.target.checked ? 'dark' : 'light'" />
               {{ $t('Le haut de la photo est clair : écrire en foncé') }}
@@ -340,6 +344,7 @@ const form = useForm({
     zoom: props.story.cover?.zoom ?? 1,
     color: props.story.cover?.color || COVER_COLORS[0],
     text: props.story.cover?.text || 'light',
+    at: props.story.cover?.at || 'top',
   },
   sensitive: !!props.story.sensitive,
   share_with_families: !!props.story.share_with_families,

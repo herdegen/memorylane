@@ -58,9 +58,9 @@
               />
               <text
                 v-if="showLabel(n)"
-                :y="n.r + 18"
+                :y="n.r + 6 + labelSize"
                 text-anchor="middle"
-                font-size="13"
+                :font-size="labelSize"
                 :font-weight="n.id === selectedId ? 700 : 600"
                 class="fill-current text-surface-800"
                 paint-order="stroke"
@@ -567,10 +567,13 @@ function nodeOpacity(n) {
   return 0.25;
 }
 
+// Les prénoms gardent la même taille à l'écran quand on s'éloigne.
+const labelSize = computed(() => Math.min(30, Math.max(12, 12.5 / transform.value.k)));
+
 function showLabel(n) {
   if (n.id === selectedId.value || neighbors.value[n.id] || n.is_self) return true;
   if (selectedId.value) return false;
-  return transform.value.k >= 0.5 || n.rank < 12;
+  return transform.value.k >= 0.42 || n.rank < 12;
 }
 
 const totalPhotos = ref(0);
