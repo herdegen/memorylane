@@ -101,7 +101,7 @@
         <!-- Avatar (clic = photo de profil : envoyer ou choisir) -->
         <div class="relative group shrink-0">
           <!-- Le portrait, collé sur la page dans le tirage de son époque. -->
-          <PhotoPrint v-if="person.avatar_url" :date="avatarDate" corners class="w-36 sm:w-44 -rotate-1">
+          <PhotoPrint v-if="person.avatar_url" :date="avatarDate" class="w-36 sm:w-44 -rotate-1">
             <PersonAvatar :person="person" :alt="person.name" eager shape="none" class="w-full aspect-[3/4] bg-surface-100" />
           </PhotoPrint>
           <PersonAvatar

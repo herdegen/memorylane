@@ -58,6 +58,24 @@ class NetworkTest extends TestCase
         $this->assertSame(3, $graph['photo_count']);
     }
 
+    public function test_l_arbre_compact_range_le_reseau_familial(): void
+    {
+        $user = User::factory()->create();
+        $grandmother = Person::factory()->create(['user_id' => $user->id]);
+        $mother = Person::factory()->create(['user_id' => $user->id, 'mother_id' => $grandmother->id]);
+        $me = Person::factory()->create(['user_id' => $user->id, 'mother_id' => $mother->id]);
+        $user->forceFill(['person_id' => $me->id])->save();
+        // La mère n'est sur aucune photo : elle relie pourtant les deux autres.
+        $this->photoWith($user, [$me, $grandmother]);
+
+        $kin = $this->actingAs($user)->getJson('/network/data')->assertOk()->json('kin');
+        $rank = array_flip($kin['ids']);
+
+        $this->assertContains([$rank[$mother->id], 'p'], $kin['links'][$rank[$me->id]]);
+        $this->assertContains([$rank[$grandmother->id], 'p'], $kin['links'][$rank[$mother->id]]);
+        $this->assertContains([$rank[$mother->id], 'c'], $kin['links'][$rank[$grandmother->id]]);
+    }
+
     public function test_une_photo_invisible_ne_revele_aucun_lien(): void
     {
         $owner = User::factory()->create();

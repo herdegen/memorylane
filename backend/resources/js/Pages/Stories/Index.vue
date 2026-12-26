@@ -63,26 +63,19 @@
         </div>
 
         <!-- À lire ensuite -->
-        <Link
-          v-if="nextStory && !filtering"
-          :href="`/stories/${nextStory.id}`"
-          class="group flex flex-col sm:flex-row gap-5 sm:gap-10 pl-1.5"
-        >
-          <PhotoPrint corners :date="nextStory.years?.[1]" class="w-full sm:w-96 shrink-0 self-start sm:-rotate-1" image-class="h-48 sm:h-64 bg-surface-100">
-            <img v-if="nextStory.cover?.url" :src="nextStory.cover.url" alt="" class="w-full h-full object-cover object-top" loading="lazy" />
-            <span v-else-if="nextStory.years" class="h-full grid place-items-center font-display text-5xl font-semibold text-surface-500 text-center">{{ nextStory.years[0] }}<br />{{ nextStory.years[1] }}</span>
-          </PhotoPrint>
-          <div class="py-1 flex flex-col gap-2.5 min-w-0 sm:self-center">
+        <div v-if="nextStory && !filtering" class="flex flex-col sm:flex-row gap-7 sm:gap-14 sm:items-center">
+          <StoryBook :story="nextStory" :cloth="clothOf(nextStory)" size="lg" class="!w-52 sm:!w-60 shrink-0" />
+          <div class="flex flex-col gap-2.5 min-w-0 max-w-xl">
             <span class="font-hand text-[22px] leading-none text-brand-700">{{ $t('À lire ensuite') }}</span>
+            <h2 class="font-display text-2xl sm:text-4xl font-semibold text-surface-900 leading-tight"><Link :href="`/stories/${nextStory.id}`" class="hover:underline">{{ nextStory.title }}</Link></h2>
             <StoryBadges :story="nextStory" />
-            <h2 class="font-display text-2xl sm:text-4xl font-semibold text-surface-900 leading-tight group-hover:underline">{{ nextStory.title }}</h2>
-            <p v-if="nextStory.summary" class="text-[15px] text-surface-600 line-clamp-3">{{ nextStory.summary }}</p>
-            <p class="mt-auto pt-1 text-sm text-surface-500">
+            <p v-if="nextStory.summary" class="text-surface-600 line-clamp-4">{{ nextStory.summary }}</p>
+            <p class="text-sm text-surface-500">
               <template v-if="nextStory.main">{{ nextStory.main.name }}<template v-if="nextStory.main.relation"> · <span class="font-semibold text-surface-800">{{ nextStory.main.relation }}</span></template> · </template>
               {{ $tc(':count chapitre|:count chapitres', nextStory.chapters_count) }} · {{ $t(':count min de lecture', { count: nextStory.minutes }) }}
             </p>
           </div>
-        </Link>
+        </div>
 
         <!-- Par grand-parent -->
         <div v-if="view === 'family'" class="grid gap-x-12 gap-y-10 lg:grid-cols-2 min-w-0">
@@ -105,8 +98,8 @@
               <Link href="/stories/create" class="text-sm font-semibold text-brand-700 dark:text-brand-300 hover:underline">{{ $t('Écrire la première') }}</Link>
             </div>
             <!-- Téléphone : une rangée qui défile ; ordinateur : une grille. -->
-            <div v-else class="flex gap-6 overflow-x-auto snap-x scroll-px-5 -mx-4 px-5 pt-1.5 pb-1 sm:mx-0 sm:px-1.5 sm:pb-0 sm:grid sm:gap-8 sm:overflow-visible" :class="sec.wide ? 'sm:grid-cols-2 xl:grid-cols-3' : ''">
-              <StoryCard v-for="s in sec.items" :key="s.id" :story="s" :tint="tintStyle(sec)" />
+            <div v-else class="flex gap-6 overflow-x-auto snap-x scroll-px-5 -mx-4 px-5 pt-1.5 pb-1 sm:mx-0 sm:px-1.5 sm:pb-0 sm:grid sm:gap-x-10 sm:gap-y-10 sm:overflow-visible" :class="sec.wide ? 'sm:grid-cols-3 lg:grid-cols-5' : 'sm:grid-cols-2'">
+              <StoryCard v-for="s in sec.items" :key="s.id" :story="s" />
             </div>
           </section>
         </div>
@@ -135,8 +128,8 @@
             </div>
             <p v-if="frise.compressed" class="mt-3 text-xs text-surface-500">{{ $t('Échelle resserrée avant 1700.') }}</p>
           </section>
-          <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <StoryCard v-for="s in chronological" :key="s.id" :story="s" :tint="tintStyle(sectionOf(s))" />
+          <div class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5 sm:gap-x-10">
+            <StoryCard v-for="s in chronological" :key="s.id" :story="s" />
           </div>
         </div>
 
@@ -155,7 +148,7 @@
 <script setup>
 import { computed, ref, h } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import PhotoPrint from '@/Components/PhotoPrint.vue';
+import StoryBook from '@/Components/StoryBook.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { storyKindLabel as kindLabel } from '@/utils/stories';
 import { t, tc } from '@/i18n';
@@ -166,25 +159,22 @@ const props = defineProps({
   next: { type: String, default: null },
 });
 
-// Une teinte par section (grand-parent), dans l'ordre.
+// Une toile de reliure par section (grand-parent), dans l'ordre ; `bar` : la
+// même teinte, plus claire, sur la frise.
 const TINTS = [
-  { bg: '#ccfbf1', ink: '#134e4a', bar: '#0f766e' },
-  { bg: '#dcfce7', ink: '#14532d', bar: '#15803d' },
-  { bg: '#ede9fe', ink: '#4c1d95', bar: '#6d28d9' },
-  { bg: '#dbeafe', ink: '#1e3a8a', bar: '#1d4ed8' },
+  { cloth: '#1f4d43', bar: '#4f9a86' },
+  { cloth: '#6b2434', bar: '#b8566d' },
+  { cloth: '#27416b', bar: '#6b8fc7' },
+  { cloth: '#6a4c1c', bar: '#c4963c' },
 ];
-const OTHERS = { bg: '#f5f5f4', ink: '#44403c', bar: '#78716c' };
+const OTHERS = { cloth: '#3b4048', bar: '#8a909a' };
 const tintOf = (key) => {
   if (key === 'others' || key === 'all') return OTHERS;
   const i = props.sections.findIndex((s) => s.key === key);
   return i < 0 ? OTHERS : TINTS[i % TINTS.length];
 };
-const tintStyle = (sec) => {
-  const c = tintOf(sec?.key);
-  return { backgroundColor: c.bg, color: c.ink };
-};
 const sectionOf = (s) => props.sections.find((x) => x.key === s.section) || { key: 'others' };
-const coverStyle = (s) => tintStyle(sectionOf(s));
+const clothOf = (s) => tintOf(sectionOf(s).key).cloth;
 
 // ---- Filtres ------------------------------------------------------------------
 const view = ref('family');
@@ -276,26 +266,19 @@ StoryBadges.props = ['story'];
 
 const StoryCard = (p) => {
   const s = p.story;
-  const cover = s.cover?.url ? s.cover : null; // un document sans image : les années
-  const years = s.years ? h('span', { class: 'font-display text-2xl font-bold leading-tight' }, [String(s.years[0]), h('br'), `– ${s.years[1]}`]) : null;
-  return h(Link, {
-    href: `/stories/${s.id}`,
-    class: ['group w-60 shrink-0 snap-start sm:w-auto flex flex-col'],
-  }, () => [
-    h(PhotoPrint, { small: true, corners: true, date: s.years?.[1], imageClass: 'h-36 bg-surface-100', class: 'transition group-hover:-translate-y-1' }, () => [
-      cover ? h('img', { src: cover.url, alt: '', class: 'w-full h-full object-cover object-top', loading: 'lazy' }) : h('span', { class: 'h-full grid place-items-center text-center text-surface-500' }, [years]),
-    ]),
-    h('div', { class: 'pt-3.5 flex flex-col gap-1 flex-1' }, [
+  return h('div', { class: 'w-44 shrink-0 snap-start sm:w-auto sm:max-w-52' }, [
+    h(StoryBook, { story: s, cloth: clothOf(s) }),
+    // Le titre est sur la couverture : dessous, seulement ce qu'elle ne dit pas.
+    h('div', { class: 'mt-3.5 flex flex-col gap-1 text-sm' }, [
       h(StoryBadges, { story: s }),
-      h('h3', { class: 'font-display text-lg font-bold text-surface-900 leading-snug group-hover:underline' }, s.title),
-      s.main ? h('p', { class: 'text-sm text-surface-600' }, [s.main.name, s.main.relation ? [' · ', h('span', { class: 'font-semibold text-surface-800' }, s.main.relation)] : null]) : null,
-      h('p', { class: 'text-xs text-surface-500' }, [
-        tc(':count chapitre|:count chapitres', s.chapters_count), ' · ', t(':count min de lecture', { count: s.minutes }),
+      s.main ? h('p', { class: 'text-surface-700' }, [s.main.name, s.main.relation ? `, ${s.main.relation}` : null]) : null,
+      h('p', { class: 'text-surface-500' }, [
+        t(':count min de lecture', { count: s.minutes }),
         s.read ? ` · ${t('Lu')}` : '',
         s.questions_count ? ` · ${tc(':count question ouverte|:count questions ouvertes', s.questions_count)}` : '',
       ]),
     ]),
   ]);
 };
-StoryCard.props = ['story', 'tint'];
+StoryCard.props = ['story'];
 </script>

@@ -57,7 +57,7 @@ class NetworkService
     {
         return md5(json_encode(array_map(
             fn ($table) => [DB::table($table)->count(), DB::table($table)->max('updated_at')],
-            ['media_person', 'household_person', 'household_media', 'album_household', 'album_media', 'album_access', 'person_links'],
+            ['media_person', 'household_person', 'household_media', 'album_household', 'album_media', 'album_access', 'person_links', 'people', 'person_relationships'],
         )));
     }
 
@@ -279,7 +279,45 @@ class NetworkService
             'self_id' => $user->person_id,
             'context' => $circle ? ['id' => $circle->id, 'name' => $circle->name, 'kind' => $circle->kind] : null,
             'photo_count' => $photoCount,
+            'kin' => $circle?->isFriends() ? null : $this->kinMap($user),
         ];
+    }
+
+    /**
+     * L'arbre de la famille, en compact, pour ranger le réseau par parenté :
+     * `ids`, puis pour chacun ses voisins [rang, type] (p parent, s conjoint,
+     * c enfant). Les fiches intermédiaires sans photo y figurent (sans nom),
+     * jamais une fiche que le compte ne voit pas.
+     *
+     * @return array{ids: list<string>, links: list<list<array{0: int, 1: string}>>}
+     */
+    private function kinMap(User $user): array
+    {
+        $people = Person::inContext($user)->orderBy('people.id')->get(['people.id', 'people.father_id', 'people.mother_id']);
+        $rank = $people->pluck('id')->flip();
+        $links = array_fill(0, $people->count(), []);
+        foreach ($people as $p) {
+            foreach ([$p->father_id, $p->mother_id] as $parent) {
+                if ($parent && isset($rank[$parent])) {
+                    $links[$rank[$p->id]][] = [$rank[$parent], 'p'];
+                }
+            }
+        }
+        foreach (DB::table('person_relationships')->orderBy('id')->get(['person1_id', 'person2_id']) as $r) {
+            if (isset($rank[$r->person1_id], $rank[$r->person2_id])) {
+                $links[$rank[$r->person1_id]][] = [$rank[$r->person2_id], 's'];
+                $links[$rank[$r->person2_id]][] = [$rank[$r->person1_id], 's'];
+            }
+        }
+        foreach ($people as $p) {
+            foreach ([$p->father_id, $p->mother_id] as $parent) {
+                if ($parent && isset($rank[$parent])) {
+                    $links[$rank[$parent]][] = [$rank[$p->id], 'c'];
+                }
+            }
+        }
+
+        return ['ids' => $people->pluck('id')->all(), 'links' => $links];
     }
 
     /**

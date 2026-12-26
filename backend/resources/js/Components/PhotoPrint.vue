@@ -1,7 +1,7 @@
 <template>
   <!-- Une photo dans le tirage de son époque (cf. utils/printEra). Sans `src`,
        le contenu vient du slot (couverture qui défile…). -->
-  <span class="print" :class="[`print--${era}`, { 'print--sm': small, 'print--corners': corners }]">
+  <span class="print" :class="[`print--${era}`, { 'print--sm': small }]">
     <span class="print-sheet">
       <span class="print-image" :class="imageClass">
         <slot>
@@ -31,7 +31,6 @@ const props = defineProps({
   alt: { type: String, default: '' },
   // Date ou année de la photo : elle décide du bord.
   date: { type: [String, Number], default: null },
-  corners: { type: Boolean, default: false },
   small: { type: Boolean, default: false },
   eager: { type: Boolean, default: false },
   imgClass: { type: [String, Array, Object], default: 'w-full h-full object-cover' },

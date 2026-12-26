@@ -35,7 +35,6 @@
                 <PhotoPrint
                   :src="p.src"
                   :date="p.media.taken_at"
-                  corners
                   :eager="i === 0"
                   :img-class="['block w-auto min-w-32 max-w-full object-cover', prints.length === 1 ? 'h-64 sm:h-80 sm:max-w-md' : 'h-56 sm:h-60 sm:max-w-60']"
                 />
@@ -67,15 +66,15 @@
         </section>
 
         <!-- ============ …ou une histoire pas encore lue ============ -->
-        <Link v-if="story" :href="`/stories/${story.id}`" class="-order-1 group flex flex-col sm:flex-row gap-6 sm:gap-12 sm:items-center">
-          <PhotoPrint v-if="story.cover" :src="story.cover" corners class="sm:w-80 shrink-0 mx-1.5 sm:-rotate-1" img-class="w-full h-52 object-cover object-top" />
-          <span class="min-w-0 max-w-xl">
-            <span class="block font-hand text-[22px] leading-none text-brand-700">{{ story.new ? $t('Nouvelle histoire de famille') : $t('Une histoire de famille') }}</span>
-            <span class="mt-2 block font-display text-2xl sm:text-[32px] font-semibold text-surface-900 leading-tight group-hover:underline">{{ story.title }}</span>
-            <span v-if="story.summary" class="mt-2.5 block text-surface-600 line-clamp-3">{{ story.summary }}</span>
-            <span class="mt-3 block text-sm font-semibold text-surface-900 underline underline-offset-4">{{ $tc('Lire l’histoire (:count chapitre)|Lire l’histoire (:count chapitres)', story.chapters) }}</span>
-          </span>
-        </Link>
+        <section v-if="story" class="-order-1 flex flex-col sm:flex-row gap-7 sm:gap-14 sm:items-center" data-tour="today">
+          <StoryBook :story="story" size="lg" cloth="#1f4d43" class="!w-52 sm:!w-60 shrink-0" />
+          <div class="min-w-0 max-w-xl">
+            <p class="font-hand text-[22px] leading-none text-brand-700">{{ story.new ? $t('Nouvelle histoire de famille') : $t('Une histoire de famille') }}</p>
+            <h2 class="mt-2 font-display text-2xl sm:text-4xl font-semibold text-surface-900 leading-tight">{{ story.title }}</h2>
+            <p v-if="story.summary" class="mt-3 text-surface-600 line-clamp-4">{{ story.summary }}</p>
+            <Link :href="`/stories/${story.id}`" class="btn-primary mt-5 min-h-11">{{ $tc('Lire l’histoire (:count chapitre)|Lire l’histoire (:count chapitres)', story.chapters) }}</Link>
+          </div>
+        </section>
 
         <!-- Installer l'application (téléphone, hors appli installée) -->
         <InstallAppBanner />
@@ -163,6 +162,7 @@ import { formatLongDate } from '@/utils/format';
 import { tc, intlLocale } from '@/i18n';
 import FullscreenSlideshow from '@/Components/FullscreenSlideshow.vue';
 import RecapStrip from '@/Components/RecapStrip.vue';
+import StoryBook from '@/Components/StoryBook.vue';
 import PhotoPrint from '@/Components/PhotoPrint.vue';
 import QuestCard from '@/Components/QuestCard.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';

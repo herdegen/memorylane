@@ -24,7 +24,7 @@
             class="group text-left"
             @click="player?.play(r)"
           >
-            <PhotoPrint corners class="transition group-hover:-translate-y-1" image-class="aspect-[3/2] bg-surface-100">
+            <PhotoPrint class="transition group-hover:-translate-y-1" image-class="aspect-[3/2] bg-surface-100">
               <img v-if="r.avatar_url" :src="r.avatar_url" alt="" class="w-full h-full object-cover" loading="lazy" />
             </PhotoPrint>
             <span class="mt-3.5 flex items-start gap-3">
@@ -51,7 +51,7 @@
             class="group text-left"
             @click="player?.play(r)"
           >
-            <PhotoPrint corners small :date="r.year" class="transition group-hover:-translate-y-1" image-class="aspect-[4/3] bg-surface-100">
+            <PhotoPrint small :date="r.year" class="transition group-hover:-translate-y-1" image-class="aspect-[4/3] bg-surface-100">
               <img v-if="r.avatar_url" :src="r.avatar_url" alt="" class="w-full h-full object-cover" loading="lazy" />
             </PhotoPrint>
             <span class="mt-3 block font-hand text-[27px] leading-none text-surface-900">{{ r.year }}</span>

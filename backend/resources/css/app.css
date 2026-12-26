@@ -31,8 +31,6 @@
      (qui s'inverse aussi). `brand` ne sert plus qu'à l'accent au crayon. */
   --color-action: #1d2320;
   --color-action-hover: #38413c;
-  /* Coins qui tiennent les photos sur la page */
-  --color-corner: #f6f7f3;
 
   /* Accent = crayon : terre rouge en clair, jaune gras en sombre. */
   --color-brand-50: #efe7dc;
@@ -143,7 +141,6 @@
 
   --color-action: #f0eee8;
   --color-action-hover: #ffffff;
-  --color-corner: #5a5c60;
 
   /* Crayon gras jaune : fonds assombris, textes éclaircis */
   --color-brand-50:  #2b2920;
@@ -648,7 +645,6 @@
 .print--sm .print-year { display: none; }
 .print--sm.print--mount .print-sheet, .print--sm.print--border .print-sheet { padding: 4%; }
 .print--sm.print--deckle .print-sheet { padding: 5%; }
-.print--sm.print--corners::after { inset: -4px; background-size: 16px 16px; }
 /* Une rubrique posée sur la page : un filet, jamais une boîte. */
 @layer components {
   .leaf { @apply border-t border-surface-300 pt-5; }
@@ -661,12 +657,3 @@
 .leaflet-container { background: var(--color-page); }
 .leaflet-tile-pane { filter: grayscale(0.9) sepia(0.1) contrast(0.92); mix-blend-mode: multiply; }
 [data-theme='dark'] .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(0.92) contrast(0.86); mix-blend-mode: lighten; }
-/* Quatre coins collés */
-.print--corners::after {
-  content: ''; position: absolute; inset: -5px; z-index: 2; pointer-events: none;
-  background:
-    linear-gradient(135deg, var(--color-corner) 50%, #0000 50.5%) 0 0 / 24px 24px no-repeat,
-    linear-gradient(225deg, var(--color-corner) 50%, #0000 50.5%) 100% 0 / 24px 24px no-repeat,
-    linear-gradient(45deg, var(--color-corner) 50%, #0000 50.5%) 0 100% / 24px 24px no-repeat,
-    linear-gradient(315deg, var(--color-corner) 50%, #0000 50.5%) 100% 100% / 24px 24px no-repeat;
-}

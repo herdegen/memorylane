@@ -14,7 +14,7 @@
         class="group shrink-0 w-28 text-left"
         @click="player?.play(r)"
       >
-        <PhotoPrint small corners class="transition group-hover:-translate-y-1" :class="i % 2 ? 'rotate-1' : '-rotate-1'">
+        <PhotoPrint small class="transition group-hover:-translate-y-1" :class="i % 2 ? 'rotate-1' : '-rotate-1'">
           <PersonAvatar :person="{ name: r.title, avatar_url: r.avatar_url, avatar_position: r.avatar_position }" shape="none" class="w-full aspect-[4/5]" />
         </PhotoPrint>
         <span class="mt-3 block text-sm font-semibold text-surface-900 leading-tight line-clamp-2">{{ r.title }}</span>

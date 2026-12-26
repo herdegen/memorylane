@@ -102,7 +102,7 @@
             :href="`/people/${person.id}`"
             class="group block"
           >
-            <PhotoPrint small corners class="transition group-hover:-translate-y-1">
+            <PhotoPrint small class="transition group-hover:-translate-y-1">
               <PersonAvatar
                 :person="person"
                 :alt="person.name"

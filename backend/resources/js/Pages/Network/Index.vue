@@ -13,9 +13,21 @@
           @click="onBackgroundClick"
         >
           <g :transform="transformAttr">
+            <!-- Famille : les anneaux, et par qui chacun est relié -->
+            <template v-if="radial">
+              <circle v-for="(rr, i) in rings" :key="`r${i}`" :r="rr" fill="none" stroke="currentColor" stroke-dasharray="1 9" stroke-linecap="round" stroke-width="1.6" class="text-surface-300" />
+              <line
+                v-for="b in branches"
+                :key="b.key"
+                :x1="b.s.x" :y1="b.s.y" :x2="b.t.x" :y2="b.t.y"
+                :stroke="b.color" stroke-width="2" stroke-linecap="round"
+                :opacity="selectedId ? 0.25 : 0.75"
+              />
+            </template>
+
             <!-- Liens -->
             <line
-              v-for="e in visibleEdges"
+              v-for="e in drawnEdges"
               :key="e.key"
               :x1="e.s.x" :y1="e.s.y" :x2="e.t.x" :y2="e.t.y"
               :stroke-width="e.width"
@@ -30,38 +42,40 @@
             <g
               v-for="n in visibleNodes"
               :key="n.id"
-              :transform="`translate(${n.x},${n.y})`"
-              class="cursor-pointer"
+              :style="{ transform: `translate(${n.x}px, ${n.y}px)` }"
+              class="cursor-pointer net-node"
               :opacity="nodeOpacity(n)"
               @click.stop="select(n.id)"
             >
-              <!-- Autre cercle : anneau en pointillés -->
-              <circle v-if="n.outside" :r="n.r + 4" fill="none" :stroke="n.color" stroke-width="2.5" stroke-dasharray="4 3" />
-              <circle v-else :r="n.r + 3" :fill="n.color" />
-              <clipPath :id="`clip-${n.idx}`"><circle :r="n.r" /></clipPath>
-              <circle :r="n.r" class="fill-current text-white" />
+              <!-- Une petite photo d'identité ; autre cercle : bord en pointillés -->
+              <rect :x="-n.r - 3" :y="-n.r - 3" :width="n.r * 2 + 6" :height="n.r * 2 + 6" rx="3" :fill="n.outside ? 'none' : n.color" :stroke="n.outside ? n.color : 'none'" stroke-width="2.5" :stroke-dasharray="n.outside ? '4 3' : undefined" />
+              <rect :x="-n.r" :y="-n.r" :width="n.r * 2" :height="n.r * 2" class="fill-surface-100" />
               <image
                 v-if="n.avatar_url"
-                :href="n.avatar_url"
+                :href="`${n.avatar_url}${n.avatar_url.includes('/portrait?') ? '&s=sm' : ''}`"
                 :x="-n.r" :y="-n.r" :width="n.r * 2" :height="n.r * 2"
-                :clip-path="`url(#clip-${n.idx})`"
                 preserveAspectRatio="xMidYMid slice"
               />
               <text
                 v-else
                 text-anchor="middle" dominant-baseline="central"
                 :font-size="Math.max(10, n.r * 0.7)" font-weight="700"
-                :fill="n.color"
+                class="fill-surface-600"
               >{{ initials(n.name) }}</text>
-              <circle
+              <!-- D'autres personnes derrière celle-ci -->
+              <g v-if="n.more" :transform="`translate(${n.r}, ${-n.r})`">
+                <rect x="-13" y="-10" width="28" height="19" rx="3" class="fill-action" />
+                <text x="1" y="0" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="700" class="fill-white">+{{ n.more }}</text>
+              </g>
+              <rect
                 v-if="n.id === selectedId"
-                :r="n.r + 7" fill="none" :stroke="n.color" stroke-width="2"
+                :x="-n.r - 8" :y="-n.r - 8" :width="n.r * 2 + 16" :height="n.r * 2 + 16" rx="4" fill="none" :stroke="n.color" stroke-width="2"
               />
               <text
                 v-if="showLabel(n)"
-                :y="n.r + 15"
+                :y="n.r + 18"
                 text-anchor="middle"
-                font-size="12"
+                font-size="13"
                 :font-weight="n.id === selectedId ? 700 : 600"
                 class="fill-current text-surface-800"
                 paint-order="stroke"
@@ -75,7 +89,7 @@
 
         <!-- En-tête flottant -->
         <div class="absolute top-4 left-4 right-4 flex flex-wrap items-start justify-between gap-3 pointer-events-none">
-          <div class="pointer-events-auto bg-white/90 backdrop-blur rounded-2xl border border-surface-200 shadow-warm-sm px-4 py-3 max-sm:p-1 max-sm:rounded-chip max-w-md">
+          <div class="pointer-events-auto bg-white/90 backdrop-blur px-4 py-3 max-sm:p-1 max-w-md">
             <div class="flex items-center gap-3">
               <h1 class="text-display text-2xl text-surface-900" :class="!isFriends && canSeeFamily ? 'max-sm:sr-only' : 'max-sm:text-lg max-sm:px-3'">{{ contextName ? $t('Réseau · :name', { name: contextName }) : $t('Réseau') }}</h1>
               <div v-if="!isFriends && canSeeFamily" class="inline-flex rounded-full border border-surface-200 p-0.5 text-xs font-semibold">
@@ -84,7 +98,7 @@
               </div>
             </div>
             <p class="text-xs text-surface-500 mt-1 max-sm:hidden">
-              {{ $tc('Tissé à partir de :count photo réunissant plusieurs personnes — seules les photos que vous pouvez voir comptent.|Tissé à partir de :count photos réunissant plusieurs personnes — seules les photos que vous pouvez voir comptent.', totalPhotos) }}
+              {{ radial ? $t('Au centre, une personne ; autour, ses proches, du plus près au plus loin. Touchez un visage marqué « + » pour dévoiler les siens.') : $tc('Tissé à partir de :count photo réunissant plusieurs personnes — seules les photos que vous pouvez voir comptent.|Tissé à partir de :count photos réunissant plusieurs personnes — seules les photos que vous pouvez voir comptent.', totalPhotos) }}
             </p>
           </div>
 
@@ -95,7 +109,7 @@
                 type="search"
                 :placeholder="$t('Rechercher…')"
                 :aria-label="$t('Trouver une personne')"
-                class="form-input !rounded-full !py-2 w-56 max-sm:w-36"
+                class="form-input !py-2 w-56 max-sm:w-36"
               />
               <div
                 v-if="searchResults.length"
@@ -110,7 +124,9 @@
                 >{{ p.name }}</button>
               </div>
             </div>
+            <button v-if="radial && centerId !== selfId && selfId" type="button" class="btn-primary h-10" @click="recenter(selfId)">{{ $t('Revenir à moi') }}</button>
             <button
+              v-if="!radial"
               type="button"
               class="inline-flex items-center gap-2 h-10 pl-2 pr-4 rounded-chip border border-surface-200 bg-white text-sm font-semibold text-surface-700"
               :aria-pressed="showAlbumLinks"
@@ -209,12 +225,12 @@
               v-if="selected.avatar_url"
               :src="selected.avatar_url"
               :alt="selected.name"
-              class="w-16 h-16 rounded-full object-cover border-[3px]"
+              class="w-16 h-20 rounded-chip object-cover border-[3px]"
               :style="{ borderColor: selected.color }"
             />
             <div
               v-else
-              class="w-16 h-16 rounded-full flex items-center justify-center text-xl font-bold text-white"
+              class="w-16 h-20 rounded-chip flex items-center justify-center text-xl font-bold text-white"
               :style="{ background: selected.color }"
             >{{ initials(selected.name) }}</div>
             <div class="min-w-0 flex-1">
@@ -260,8 +276,8 @@
               class="w-full flex items-center gap-2.5 p-1.5 rounded-lg hover:bg-surface-50 text-left"
               @click="select(l.id, true)"
             >
-              <img v-if="l.avatar_url" :src="l.avatar_url" alt="" class="w-8 h-8 rounded-full object-cover" loading="lazy" decoding="async" />
-              <span v-else class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold text-white" :style="{ background: l.color }">{{ initials(l.name) }}</span>
+              <img v-if="l.avatar_url" :src="l.avatar_url" alt="" class="w-8 h-8 rounded-chip object-cover" loading="lazy" decoding="async" />
+              <span v-else class="w-8 h-8 rounded-chip flex items-center justify-center text-[11px] font-bold text-white" :style="{ background: l.color }">{{ initials(l.name) }}</span>
               <span class="flex-1 text-sm font-semibold text-surface-800 truncate">{{ l.is_self ? $t('Moi') : l.name }}</span>
               <span class="text-xs text-surface-500">{{ $tc(':count photo|:count photos', l.weight) }}</span>
             </button>
@@ -290,7 +306,7 @@
 
           <div class="flex gap-2 mt-5">
             <Link v-if="!selected.restricted" :href="`/people/${selected.id}`" class="btn btn-primary flex-1">{{ $t('Voir la fiche') }}</Link>
-            <button type="button" class="btn btn-secondary flex-1" @click="centerOn(selected.id)">{{ $t('Centrer') }}</button>
+            <button type="button" class="btn btn-secondary flex-1" @click="radial ? recenter(selected.id) : centerOn(selected.id)">{{ radial ? $t('Mettre au centre') : $t('Centrer') }}</button>
           </div>
         </template>
         <div v-else class="max-md:hidden text-sm text-surface-500">
@@ -313,6 +329,7 @@ import { zoom as d3zoom, zoomIdentity } from 'd3-zoom';
 import { select as d3select } from 'd3-selection';
 import Graph from 'graphology';
 import louvain from 'graphology-communities-louvain';
+import { placePeople, radialPositions } from '@/utils/radialNetwork';
 import { searchPeople } from '@/utils/personSearch';
 import { useCircle } from '@/Composables/useCircle';
 import HowWeMetPanel from '@/Components/HowWeMetPanel.vue';
@@ -361,7 +378,93 @@ async function fetchGraph() {
   selfId.value = data.self_id;
   totalPhotos.value = data.photo_count ?? 0;
   contextName.value = data.context?.kind === 'friends' ? data.context.name : null;
-  layout(data.nodes, data.edges);
+  radial.value = Boolean(data.kin && data.self_id && data.nodes.some((n) => n.id === data.self_id));
+  if (!radial.value) {
+    layout(data.nodes, data.edges);
+    return;
+  }
+  const { ids, links } = data.kin;
+  kin = Object.fromEntries(ids.map((id, i) => [id, links[i].map(([k, type]) => [ids[k], type])]));
+  apiNodes = data.nodes;
+  rawEdges.value = data.edges;
+  centerId.value ??= data.self_id;
+  opened.clear();
+  layoutRadial();
+}
+
+// ---------------------------------------------------------------------------
+// Famille : une personne au centre, ses proches en anneaux (utils/radialNetwork).
+// On ouvre sur les plus proches ; toucher quelqu'un dévoile les siens.
+// ---------------------------------------------------------------------------
+const NEAR = 3; // anneaux montrés d'emblée
+const BRANCH_COLORS = ['#b8566d', '#4f9a86', '#6b8fc7', '#c4963c', '#9a7fc0', '#c07a52'];
+const radial = ref(false);
+const centerId = ref(null);
+const rings = ref([]);
+const branches = ref([]);
+const opened = new Set();
+let kin = {};
+let apiNodes = [];
+let placed = {};
+
+function layoutRadial() {
+  const center = centerId.value;
+  placed = placePeople(center, apiNodes, rawEdges.value, kin);
+  const known = apiNodes.filter((n) => n.id === center || placed[n.id]);
+  const shown = new Set([center]);
+  known.forEach((n) => { if (placed[n.id] && placed[n.id].ring <= NEAR) shown.add(n.id); });
+  // Dévoilés : les proches des personnes ouvertes, et le chemin jusqu'à elles.
+  const reveal = (id) => { for (let at = id; at && at !== center && !shown.has(at); at = placed[at]?.parent) shown.add(at); };
+  opened.forEach((id) => {
+    reveal(id);
+    known.forEach((n) => { if (placed[n.id]?.parent === id) shown.add(n.id); });
+  });
+  const hiddenBehind = {};
+  known.forEach((n) => { const at = placed[n.id]?.parent; if (at && !shown.has(n.id)) hiddenBehind[at] = (hiddenBehind[at] ?? 0) + 1; });
+
+  const { positions, radii, parentOf } = radialPositions(center, known.filter((n) => shown.has(n.id)).map((n) => n.id), placed);
+  rings.value = radii;
+
+  // Une couleur par branche (père, mère, conjoint…), les plus fournies d'abord.
+  const size = {};
+  Object.values(placed).forEach((p) => { if (p.branch) size[p.branch] = (size[p.branch] ?? 0) + 1; });
+  const nameOf = Object.fromEntries(apiNodes.map((n) => [n.id, n.name]));
+  const lead = Object.keys(size).sort((a, b) => size[b] - size[a]).filter((id) => size[id] > 1 && nameOf[id]).slice(0, BRANCH_COLORS.length);
+  const colorOf = (id) => (lead.includes(id) ? BRANCH_COLORS[lead.indexOf(id)] : NEUTRAL);
+  groups.value = lead.map((id) => ({ id, lead: id, color: colorOf(id), label: t('Côté :name', { name: shortName(nameOf[id]) }) }));
+
+  const most = Math.max(1, ...Object.values(placed).map((p) => p.together));
+  const list = known.filter((n) => shown.has(n.id)).map((n, idx) => {
+    const p = placed[n.id];
+    return {
+      ...n,
+      idx,
+      ...positions[n.id],
+      color: n.id === center ? 'var(--color-brand-500)' : colorOf(p.branch),
+      groupLabel: n.id === center ? t('Au centre du réseau') : (lead.includes(p.branch) ? t('Côté :name', { name: shortName(nameOf[p.branch]) }) : (p.branch ? t('Famille proche') : t('Hors de l’arbre'))),
+      r: n.id === center ? 40 : Math.round(20 + 14 * Math.sqrt(p.together / most)),
+      more: hiddenBehind[n.id] ?? 0,
+    };
+  });
+  byId = Object.fromEntries(list.map((n) => [n.id, n]));
+  branches.value = Object.entries(parentOf).map(([id, parent]) => ({ key: `${parent}|${id}`, s: byId[parent], t: byId[id], color: byId[id].color })).filter((b) => b.s && b.t);
+  nodes.value = list;
+}
+
+function recenter(id) {
+  centerId.value = id;
+  opened.clear();
+  selectedId.value = null;
+  layoutRadial();
+  nextTick(() => fitView(true));
+}
+
+// Montre une personne encore cachée (recherche, lien d'un autre panneau).
+function discover(id) {
+  if (!radial.value || byId[id] || !apiNodes.some((n) => n.id === id)) return;
+  if (!placed[id]) { recenter(id); return; }
+  opened.add(placed[id].parent);
+  layoutRadial();
 }
 
 // Après l'ajout d'une fiche au cercle : elle passe du pourtour au centre.
@@ -386,7 +489,7 @@ onMounted(async () => {
 
   // « Voir dans le réseau » depuis une fiche : ?focus={id} sélectionne et centre.
   const focus = new URLSearchParams(window.location.search).get('focus');
-  if (focus && byId[focus]) select(focus, true);
+  if (focus && (byId[focus] || apiNodes.some((n) => n.id === focus))) select(focus, true);
 });
 
 onBeforeUnmount(() => window.removeEventListener('resize', onResize));
@@ -491,10 +594,10 @@ function layout(apiNodes, apiEdges) {
 
   const sim = forceSimulation(simNodes)
     .force('link', forceLink(simLinks).id((d) => d.id)
-      .distance((l) => (l.kind === 'album' ? 220 : 70 + 140 / Math.sqrt(l.weight)))
+      .distance((l) => (l.kind === 'album' ? 220 : 110 + 190 / Math.sqrt(l.weight)))
       .strength((l) => (l.kind === 'album' ? 0.02 : Math.min(1, 0.15 + l.weight / 20))))
-    .force('charge', forceManyBody().strength(-260))
-    .force('collide', forceCollide((d) => d.r + 14))
+    .force('charge', forceManyBody().strength(-620))
+    .force('collide', forceCollide((d) => d.r + 26))
     // Cercle courant au centre, autres cercles tirés vers leur îlot.
     .force('x', forceX((d) => d.anchor.x).strength((d) => (d.outside ? 0.35 : 0.06)))
     .force('y', forceY((d) => d.anchor.y).strength((d) => (d.outside ? 0.35 : 0.06)))
@@ -521,8 +624,12 @@ const visibleEdges = computed(() => rawEdges.value
   }))
   .filter((e) => e.s && e.t));
 
+// Famille : seuls les liens de la personne choisie, sinon une pelote.
+const drawnEdges = computed(() => (radial.value ? visibleEdges.value.filter((e) => selectedId.value && touches(e)) : visibleEdges.value));
+
 const visibleNodes = computed(() => {
-  const ids = new Set();
+  if (radial.value && yearLimit.value === null) return nodes.value;
+  const ids = new Set(radial.value ? [centerId.value] : []);
   visibleEdges.value.forEach((e) => { ids.add(e.source); ids.add(e.target); });
   if (selfId.value) ids.add(selfId.value);
   return nodes.value.filter((n) => ids.has(n.id));
@@ -564,6 +671,7 @@ function nodeOpacity(n) {
 function showLabel(n) {
   if (n.id === selectedId.value || neighbors.value[n.id] || n.is_self) return true;
   if (selectedId.value) return false;
+  if (radial.value) return transform.value.k >= 0.55;
   return n.r >= 18 || transform.value.k >= 1.3;
 }
 
@@ -581,12 +689,20 @@ const yearSteps = computed(() => {
     .concat([{ value: null, label: t("Aujourd'hui") }]);
 });
 
-const topLinks = computed(() => Object.entries(neighbors.value)
-  // « Moi » est déjà résumé par la tuile « photos avec vous ».
-  .filter(([id, e]) => e.kind === 'photo' && (id !== selfId.value || selected.value?.is_self))
-  .sort((a, b) => b[1].weight - a[1].weight)
-  .slice(0, 6)
-  .map(([id, e]) => ({ ...byId[id], weight: e.weight })));
+const topLinks = computed(() => {
+  const id = selectedId.value;
+  if (!id) return [];
+  // Même les personnes pas encore dévoilées : les toucher les montre.
+  const people = Object.fromEntries((radial.value ? apiNodes : nodes.value).map((n) => [n.id, n]));
+  return rawEdges.value
+    .filter((e) => e.kind === 'photo' && inYear(e.first_year) && (e.source === id || e.target === id))
+    .map((e) => ({ other: e.source === id ? e.target : e.source, weight: e.weight }))
+    // « Moi » est déjà résumé par la tuile « photos avec vous ».
+    .filter((l) => people[l.other] && (l.other !== selfId.value || selected.value?.is_self))
+    .sort((x, y) => y.weight - x.weight)
+    .slice(0, 6)
+    .map((l) => ({ color: NEUTRAL, ...people[l.other], ...byId[l.other], weight: l.weight }));
+});
 
 const withSelfWeight = computed(() => {
   if (!selected.value || !selfId.value || selected.value.is_self) return null;
@@ -623,6 +739,11 @@ watch(selectedId, async (id) => {
 // ---------------------------------------------------------------------------
 
 function select(id, center = false) {
+  if (radial.value) {
+    discover(id);
+    // Toucher dévoile les siens ; retoucher la même personne les replie.
+    if (byId[id]?.more) { opened.add(id); layoutRadial(); } else if (selectedId.value === id && opened.delete(id)) layoutRadial();
+  }
   selectedId.value = id;
   if (center) centerOn(id);
 }
@@ -633,7 +754,7 @@ function onBackgroundClick(event) {
 
 const searchResults = computed(() => {
   if (!searchQuery.value.trim()) return [];
-  return searchPeople(searchQuery.value, nodes.value).slice(0, 8);
+  return searchPeople(searchQuery.value, radial.value ? apiNodes : nodes.value).slice(0, 8);
 });
 
 function pickFromSearch(id) {
@@ -672,7 +793,7 @@ function fitView(animate) {
 // des points de quelques pixels. « Tout afficher » reste à portée.
 function startView() {
   fitView(false);
-  const me = byId[selfId.value];
+  const me = byId[centerId.value ?? selfId.value];
   if (!me || !svgRef.value || !window.matchMedia('(max-width: 639px)').matches) return;
   const { width, height } = svgRef.value.getBoundingClientRect();
   if (transform.value.k < 0.7) apply(zoomIdentity.translate(width / 2, height / 2).scale(0.7).translate(-me.x, -me.y), false);
@@ -706,3 +827,9 @@ function initials(name) {
   return (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
 }
 </script>
+
+<style scoped>
+/* Les visages glissent vers leur nouvelle place quand on en dévoile d'autres. */
+.net-node { transition: transform .45s ease, opacity .2s; }
+@media (prefers-reduced-motion: reduce) { .net-node { transition: none; } }
+</style>

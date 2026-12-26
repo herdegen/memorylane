@@ -6,7 +6,7 @@
     @mouseleave="hovering = false"
   >
     <!-- Photo seule : le titre est dessous, jamais par-dessus -->
-    <PhotoPrint small corners :date="printDate" class="transition duration-200 group-hover:-translate-y-0.5" image-class="relative aspect-[3/2] sm:aspect-[4/3] bg-surface-100">
+    <PhotoPrint small :date="printDate" class="transition duration-200 group-hover:-translate-y-0.5" image-class="relative aspect-[3/2] sm:aspect-[4/3] bg-surface-100">
       <!-- Couverture vivante : les photos défilent en fondu (survol sur
            ordinateur, carte au centre de l'écran sur téléphone). Seule la
            première est chargée tant que la carte n'a pas été animée. -->

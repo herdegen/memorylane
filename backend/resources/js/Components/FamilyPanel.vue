@@ -56,7 +56,7 @@
               :href="`/people/${(slot === 'father' ? father : mother).id}`"
               class="group/p relative block w-36 self-start text-center"
             >
-<PhotoPrint small corners :date="(slot === 'father' ? father : mother).avatar_date" class="transition group-hover/p:-translate-y-1">
+<PhotoPrint small :date="(slot === 'father' ? father : mother).avatar_date" class="transition group-hover/p:-translate-y-1">
 <PersonAvatar
                 :person="slot === 'father' ? father : mother"
                 shape="none"
@@ -114,7 +114,7 @@
           :href="`/people/${sibling.id}`"
           class="group/p relative block w-32 self-start text-center"
         >
-<PhotoPrint small corners :date="(sibling).avatar_date" class="transition group-hover/p:-translate-y-1">
+<PhotoPrint small :date="(sibling).avatar_date" class="transition group-hover/p:-translate-y-1">
 <PersonAvatar :person="sibling" shape="none" class="w-full aspect-[3/4] bg-surface-100" fallback-class="text-3xl font-display font-semibold text-surface-400" />
 </PhotoPrint>
 <span class="mt-2.5 block">
@@ -125,7 +125,7 @@
 
         <!-- La personne, mise en avant -->
         <div class="group/p relative block w-40 self-start text-center">
-<PhotoPrint small corners :date="(person).avatar_date" class="transition group-hover/p:-translate-y-1">
+<PhotoPrint small :date="(person).avatar_date" class="transition group-hover/p:-translate-y-1">
 <PersonAvatar :person="person" shape="none" class="w-full aspect-[3/4] bg-surface-100" fallback-class="text-5xl font-display font-semibold text-surface-400" />
 </PhotoPrint>
 <span class="mt-2.5 block">
@@ -141,7 +141,7 @@
             :href="`/people/${spouse.id}`"
             class="group/p relative block w-36 self-start text-center"
           >
-<PhotoPrint small corners :date="(spouse).avatar_date" class="transition group-hover/p:-translate-y-1">
+<PhotoPrint small :date="(spouse).avatar_date" class="transition group-hover/p:-translate-y-1">
 <PersonAvatar :person="spouse" shape="none" class="w-full aspect-[3/4] bg-surface-100" fallback-class="text-4xl font-display font-semibold text-surface-400" />
 </PhotoPrint>
 <span class="mt-2.5 block">
@@ -204,7 +204,7 @@
           :href="`/people/${child.id}`"
           class="group/p relative block w-36 self-start text-center"
         >
-<PhotoPrint small corners :date="(child).avatar_date" class="transition group-hover/p:-translate-y-1">
+<PhotoPrint small :date="(child).avatar_date" class="transition group-hover/p:-translate-y-1">
 <PersonAvatar :person="child" shape="none" class="w-full aspect-[3/4] bg-surface-100" fallback-class="text-4xl font-display font-semibold text-surface-400" />
 </PhotoPrint>
 <span class="mt-2.5 block">

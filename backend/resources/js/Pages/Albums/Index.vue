@@ -107,29 +107,37 @@
         </ul>
       </div>
 
-      <!-- À redécouvrir : un seul album, change à chaque visite -->
+      <!-- À redécouvrir : un seul album, change à chaque visite. Une bande
+           d'une autre teinte, bord à bord : la grande photo, puis d'autres. -->
       <Link
         v-if="featured && !filtering"
         :href="`/albums/${featured.id}`"
-        class="group flex items-center gap-4 sm:gap-6 mb-8 sm:mb-10 pl-1.5"
+        class="group block -mx-4 sm:-mx-8 mb-10 sm:mb-14 bg-surface-900 text-page"
       >
-        <PhotoPrint small corners class="w-28 sm:w-44 shrink-0 -rotate-1" image-class="relative aspect-[4/3] bg-surface-100">
-          <img
-            v-for="(p, k) in featuredFrames"
-            :key="p"
-            :src="p"
-            alt=""
-            class="absolute inset-0 w-full h-full object-cover transition-opacity duration-1000"
-            :class="k === heroIndex ? 'opacity-100' : 'opacity-0'"
-            decoding="async"
-          />
-        </PhotoPrint>
-        <span class="min-w-0">
-          <span class="block font-hand text-xl leading-none text-brand-700">{{ discovery.featured.reason }}</span>
-          <span class="block mt-1.5 font-display text-xl sm:text-3xl font-semibold text-surface-900 leading-tight group-hover:underline">{{ featured.name }}</span>
-          <span class="block text-xs text-surface-500 mt-0.5">{{ $tc(':count photo|:count photos', featured.media_count) }}</span>
+        <span class="flex flex-col sm:flex-row sm:items-stretch sm:h-72">
+          <span class="relative block h-52 sm:h-auto sm:w-[34%] shrink-0 overflow-hidden bg-surface-700">
+            <img
+              v-for="(p, k) in featuredFrames"
+              :key="p"
+              :src="p"
+              alt=""
+              class="absolute inset-0 w-full h-full object-cover transition-opacity duration-1000"
+              :class="k === heroIndex ? 'opacity-100' : 'opacity-0'"
+              decoding="async"
+            />
+          </span>
+          <span class="flex-1 min-w-0 flex flex-col justify-center px-4 sm:px-10 py-6">
+            <span class="block font-hand text-xl leading-tight">{{ discovery.featured.reason }}</span>
+            <span class="block mt-1.5 font-display text-2xl sm:text-[34px] font-semibold leading-tight text-balance">{{ featured.name }}</span>
+            <span class="block mt-2 opacity-75">{{ $tc(':count photo|:count photos', featured.media_count) }}</span>
+            <span class="mt-4 font-semibold underline underline-offset-4 group-hover:decoration-2">{{ $t(`Ouvrir l'album`) }}</span>
+          </span>
+          <span v-if="featuredExtras.length > 1" class="hidden lg:grid grid-cols-2 w-[32%] shrink-0 gap-px">
+            <span v-for="p in featuredExtras" :key="p" class="relative block overflow-hidden bg-surface-700">
+              <img :src="p" alt="" class="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" />
+            </span>
+          </span>
         </span>
-        
       </Link>
 
       <div v-if="listed.length" class="lg:grid lg:grid-cols-[7.5rem_minmax(0,1fr)] lg:gap-8">
@@ -288,7 +296,6 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
-import PhotoPrint from '@/Components/PhotoPrint.vue';
 import AlbumTile from '@/Components/AlbumTile.vue';
 import AlbumFormModal from '@/Components/AlbumFormModal.vue';
 import BaseModal from '@/Components/BaseModal.vue';
@@ -386,7 +393,10 @@ const resetFilters = () => { theme.value = null; query.value = ''; };
 
 // ---- Album à l'honneur ---------------------------------------------------------
 const featured = computed(() => props.albums.find((a) => a.id === props.discovery?.featured?.id) || null);
-const featuredFrames = computed(() => (featured.value?.previews || []).map((p) => p.small));
+// Moitié pour la grande photo (qui change), moitié pour la mosaïque.
+const featuredPreviews = computed(() => (featured.value?.previews || []).map((p) => p.medium || p.small));
+const featuredExtras = computed(() => (featuredPreviews.value.length >= 5 ? featuredPreviews.value.slice(-4) : featuredPreviews.value.length >= 3 ? featuredPreviews.value.slice(-2) : []));
+const featuredFrames = computed(() => featuredPreviews.value.slice(0, Math.max(1, featuredPreviews.value.length - featuredExtras.value.length)));
 const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const heroIndex = ref(0);
 let heroTimer = null;

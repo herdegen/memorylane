@@ -19,7 +19,7 @@
       >
         <!-- Visuel : avatar / visage / photo (cliquable si une photo entière existe) -->
         <div class="shrink-0 flex sm:block justify-center">
-          <PhotoPrint v-if="visualUrl" corners class="mx-1.5 sm:-rotate-1">
+          <PhotoPrint v-if="visualUrl" class="mx-1.5 sm:-rotate-1">
           <component
             :is="fullPhotoUrl ? 'button' : 'div'"
             :type="fullPhotoUrl ? 'button' : undefined"
