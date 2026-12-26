@@ -27,7 +27,7 @@
             <img v-if="person.avatar_url" :src="person.avatar_url" alt="" class="w-[7.5rem] h-[7.5rem] shrink-0 rounded-full object-cover bg-[#3a2f1e]" />
             <span v-else class="w-[7.5rem] h-[7.5rem] shrink-0 rounded-full bg-[#3a2f1e] text-[#fcd34d] text-[3.5rem] font-bold flex items-center justify-center">{{ person.name.slice(0, 1) }}</span>
             <span class="flex flex-col gap-2 min-w-0">
-              <span class="text-[1.375rem] font-extrabold tracking-[.08em] uppercase text-[#fcd34d]">{{ $t('Personne du jour') }}</span>
+              <span class="text-[1.375rem] font-extrabold tracking-[.08em] uppercase text-[#fcd34d]">{{ $t('Personne de la semaine') }}</span>
               <span class="font-display text-[2.5rem] font-bold leading-tight line-clamp-2">{{ person.name }}</span>
               <span class="text-[1.625rem] text-[#c9bfb1]">{{ person.sub }}</span>
             </span>

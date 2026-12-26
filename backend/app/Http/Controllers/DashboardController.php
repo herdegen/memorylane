@@ -33,11 +33,11 @@ class DashboardController extends Controller
             'celebrations' => $this->celebrations(),
             // Récaps à la une (anniversaire : « Prénom au fil des ans »)
             'recaps' => app(\App\Services\RecapService::class)->featured(auth()->user()),
-            // La personne du jour est le REPLI quand aucun souvenir daté du jour.
-            'personOfTheDay' => $onThisDay->isEmpty() ? $this->personOfTheDay() : null,
+            // Sans souvenir daté du jour : le sujet de la SEMAINE, une histoire
+            // pas encore lue de temps en temps, sinon une personne.
+            'story' => $story = $onThisDay->isEmpty() ? $this->storyOfTheWeek() : null,
+            'personOfTheWeek' => $onThisDay->isEmpty() && ! $story ? $this->personOfTheWeek() : null,
             'showGuide' => auth()->user()->dashboard_guide_hidden_at === null,
-            // « Une histoire de famille » : la plus récente du mois, sinon une par semaine.
-            'story' => $this->storyOfTheWeek(),
             // Invitations reçues dans un cercle, à accepter ou refuser.
             'circleInvitations' => \App\Models\CircleInvitation::waitingFor(auth()->user()),
             // Personnes qui se sont identifiées sur MES photos, à confirmer.
@@ -61,19 +61,26 @@ class DashboardController extends Controller
     }
 
     /**
-     * Histoire mise en avant sur l'accueil : celle publiée ce mois-ci (la plus
-     * récente), sinon une histoire tirée au sort pour la semaine.
+     * Histoire proposée à la place de la personne de la semaine : seulement si
+     * le visiteur ne l'a pas lue (ni écrite). Une nouvelle passe tout de suite
+     * (deux semaines), les autres une semaine sur trois.
      */
     private function storyOfTheWeek(): ?array
     {
         $user = auth()->user();
         $stories = \App\Models\Story::inContext($user)->whereNotNull('published_at')
+            ->where('user_id', '!=', $user->id)
+            ->whereNotIn('id', DB::table('story_reads')->where('user_id', $user->id)->select('story_id'))
             ->with(['people', 'chapters'])->orderByDesc('published_at')->get();
         if ($stories->isEmpty()) {
             return null;
         }
-        $story = $stories->first(fn ($s) => $s->published_at->gte(now()->subDays(30)))
-            ?? $stories[crc32($user->id.now()->format('o-W')) % $stories->count()];
+        $week = (int) floor(now()->startOfWeek()->timestamp / 604800);
+        $story = $stories->first(fn ($s) => $s->published_at->gte(now()->subDays(14)))
+            ?? ($week % 3 === 0 ? $stories[intdiv($week, 3) % $stories->count()] : null);
+        if (! $story) {
+            return null;
+        }
 
         $mediaId = $story->mediaIds()[0] ?? null;
         $cover = $mediaId ? \App\Models\Media::accessibleBy($user)->with('conversions')->find($mediaId) : null;
@@ -340,11 +347,10 @@ class DashboardController extends Controller
     }
 
     /**
-     * Personne du jour (repli sans souvenir daté) : tirage déterministe par
-     * date parmi les personnes ayant des médias — la même pour tout le monde,
-     * toute la journée.
+     * Personne de la semaine (repli sans souvenir daté) : tirage déterministe
+     * parmi les personnes ayant des photos ; personne ne vient tous les jours.
      */
-    protected function personOfTheDay(): ?array
+    protected function personOfTheWeek(): ?array
     {
         // Trois photos au moins si possible : une seule fait vide sur la page.
         $visible = fn ($q) => $q->inContext(auth()->user())->notAText()->where('type', 'photo');
@@ -357,7 +363,7 @@ class DashboardController extends Controller
             return null;
         }
 
-        $pick = $ids[crc32(now()->toDateString()) % $ids->count()];
+        $pick = $ids[crc32(now()->format('o-W')) % $ids->count()];
 
         $person = Person::with('avatar.conversions')
             ->withCount('media')

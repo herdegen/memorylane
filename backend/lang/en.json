@@ -3933,5 +3933,10 @@
     "il y a :count an|il y a :count ans": ":count year ago|:count years ago",
     "À souhaiter bientôt": "Coming up soon",
     ":count photo prise ce jour-là, en :from.|:count photos prises ce jour-là, en :from.": ":count photo taken on this day, in :from.|:count photos taken on this day, in :from.",
-    ":count photo prise ce jour-là, de :from à :to.|:count photos prises ce jour-là, de :from à :to.": ":count photo taken on this day, from :from to :to.|:count photos taken on this day, from :from to :to."
+    ":count photo prise ce jour-là, de :from à :to.|:count photos prises ce jour-là, de :from à :to.": ":count photo taken on this day, from :from to :to.|:count photos taken on this day, from :from to :to.",
+    "Personne de la semaine": "Person of the week",
+    "L'accueil vous montre les photos du même jour les années passées, la personne de la semaine, les anniversaires et les fêtes.": "The home page shows you photos from this day in past years, the person of the week, birthdays and celebrations.",
+    "Quand aucun souvenir ne tombe ce jour-là, une personne de la famille est mise à l'honneur pour la semaine, ou une histoire que vous n'avez pas encore lue.": "When no memory falls on that day, a family member is featured for the week, or a story you haven't read yet.",
+    "Ne pas poser de questions sur ces photos": "Don't ask questions about these photos",
+    "Pour des tableaux, des brochures ou des images trouvées sur internet : la famille ne pourrait pas répondre.": "For paintings, brochures or images found online: the family couldn't answer."
 }

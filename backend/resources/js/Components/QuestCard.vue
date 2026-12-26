@@ -1,10 +1,10 @@
 <template>
-  <div v-if="question || completedCount > 0" class="space-y-4">
+  <div v-if="question || completedCount > 0" class="bg-white border border-surface-300 rounded-card px-5 py-6 sm:px-10 sm:py-9 space-y-5 sm:space-y-6">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-      <h2 class="font-display text-xl sm:text-2xl font-semibold text-surface-900">{{ isFriends ? $t('Complétez vos souvenirs communs') : $t('Complétez la mémoire familiale') }}</h2>
+      <h2 class="font-display text-2xl sm:text-[32px] leading-tight font-semibold text-surface-900">{{ isFriends ? $t('Complétez vos souvenirs communs') : $t('Complétez la mémoire familiale') }}</h2>
       <span
         v-if="completedCount > 0"
-        class="text-sm text-brand-700 shrink-0"
+        class="font-hand text-lg text-brand-700 shrink-0"
       >
         {{ $tc(':count souvenir complété|:count souvenirs complétés', completedCount) }}
       </span>
@@ -19,12 +19,12 @@
       >
         <!-- Visuel : avatar / visage / photo (cliquable si une photo entière existe) -->
         <div class="shrink-0 flex sm:block justify-center">
+          <PhotoPrint v-if="visualUrl" corners class="mx-1.5 sm:-rotate-1">
           <component
             :is="fullPhotoUrl ? 'button' : 'div'"
-            v-if="visualUrl"
             :type="fullPhotoUrl ? 'button' : undefined"
             class="relative block bg-surface-100 group"
-            :class="[isMediaQuestion ? 'w-44 h-44' : 'w-24 h-24', fullPhotoUrl ? 'cursor-zoom-in' : '']"
+            :class="[isMediaQuestion ? 'w-64 h-56 sm:w-80 sm:h-64' : 'w-40 h-48', fullPhotoUrl ? 'cursor-zoom-in' : '']"
             :aria-label="fullPhotoUrl ? $t('Voir la photo en grand') : undefined"
             @click="fullPhotoUrl && (showLightbox = true)"
           >
@@ -38,12 +38,13 @@
               </svg>
             </span>
           </component>
+          </PhotoPrint>
           <PersonAvatar
             v-else-if="question.person"
             :name="question.person.name"
             shape="rounded"
-            class="w-24 h-24"
-            fallback-class="bg-brand-100 text-brand-700 text-3xl font-bold"
+            class="w-40 h-48"
+            fallback-class="bg-surface-100 text-surface-400 font-display text-6xl font-semibold"
           />
         </div>
 
@@ -51,7 +52,7 @@
         <div class="flex-1 min-w-0 flex flex-col gap-3">
           <div>
             <div class="text-sm font-semibold text-brand-700">{{ question.type === 'research_question' ? $t('Qui sait ?') : $t('Le saviez-vous ?') }}</div>
-            <div class="font-display text-xl font-semibold text-surface-900 mt-1">{{ question.prompt }}</div>
+            <div class="font-display text-2xl font-semibold leading-snug text-surface-900 mt-1 text-balance">{{ question.prompt }}</div>
             <Link
               v-if="question.person"
               :href="`/people/${question.person.id}`"
@@ -448,6 +449,7 @@ import { formatPartialDate } from '@/utils/format';
 import { Link } from '@inertiajs/vue3';
 import axios from 'axios';
 import RelationshipPicker from '@/Components/RelationshipPicker.vue';
+import PhotoPrint from '@/Components/PhotoPrint.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import { useToast } from '@/Composables/useToast';
 import { useCircle } from '@/Composables/useCircle';

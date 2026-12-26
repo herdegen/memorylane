@@ -3937,5 +3937,10 @@
     "il y a :count an|il y a :count ans": "vor :count Jahr|vor :count Jahren",
     "À souhaiter bientôt": "Demnächst zu gratulieren",
     ":count photo prise ce jour-là, en :from.|:count photos prises ce jour-là, en :from.": ":count Foto von diesem Tag, aus dem Jahr :from.|:count Fotos von diesem Tag, aus dem Jahr :from.",
-    ":count photo prise ce jour-là, de :from à :to.|:count photos prises ce jour-là, de :from à :to.": ":count Foto von diesem Tag, von :from bis :to.|:count Fotos von diesem Tag, von :from bis :to."
+    ":count photo prise ce jour-là, de :from à :to.|:count photos prises ce jour-là, de :from à :to.": ":count Foto von diesem Tag, von :from bis :to.|:count Fotos von diesem Tag, von :from bis :to.",
+    "Personne de la semaine": "Person der Woche",
+    "L'accueil vous montre les photos du même jour les années passées, la personne de la semaine, les anniversaires et les fêtes.": "Die Startseite zeigt dir Fotos vom selben Tag vergangener Jahre, die Person der Woche, Geburtstage und Feste.",
+    "Quand aucun souvenir ne tombe ce jour-là, une personne de la famille est mise à l'honneur pour la semaine, ou une histoire que vous n'avez pas encore lue.": "Wenn keine Erinnerung auf diesen Tag fällt, steht eine Person aus der Familie für die Woche im Mittelpunkt oder eine Geschichte, die du noch nicht gelesen hast.",
+    "Ne pas poser de questions sur ces photos": "Keine Fragen zu diesen Fotos stellen",
+    "Pour des tableaux, des brochures ou des images trouvées sur internet : la famille ne pourrait pas répondre.": "Für Gemälde, Broschüren oder Bilder aus dem Internet: Die Familie könnte nicht antworten."
 }

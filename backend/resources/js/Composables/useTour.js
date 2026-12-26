@@ -66,7 +66,7 @@ function welcomeSteps(page) {
     {
       element: '[data-tour="today"]',
       title: t('Chaque jour, un souvenir'),
-      text: t('L\'accueil vous montre les photos du même jour les années passées, la personne du jour, les anniversaires et les fêtes.'),
+      text: t('L\'accueil vous montre les photos du même jour les années passées, la personne de la semaine, les anniversaires et les fêtes.'),
     },
     {
       element: '[data-tour="quests"]',

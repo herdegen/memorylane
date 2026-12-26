@@ -35,6 +35,7 @@ class Album extends Model
         'description',
         'date',
         'theme',
+        'no_questions',
         'cover_media_id',
         'is_public',
         'is_smart',
@@ -72,6 +73,7 @@ class Album extends Model
             'smart_rules' => 'array',
             'share_with_tagged' => 'boolean',
             'open_to_contributions' => 'boolean',
+            'no_questions' => 'boolean',
             'date' => 'date:Y-m-d',
             'content_updated_at' => 'datetime',
         ];

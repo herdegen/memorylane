@@ -377,6 +377,12 @@ class Media extends Model
             ->where(fn ($q) => $q->whereNull('media.transcription')->orWhere('media.transcription', ''));
     }
 
+    /** Peut faire l'objet d'une question de la mémoire familiale (cf. albums.no_questions). */
+    public function scopeAskable($query)
+    {
+        return $query->whereDoesntHave('albums', fn ($q) => $q->where('no_questions', true));
+    }
+
     public function scopeInContext($query, User $user)
     {
         // Une vidéo découpée en clips ne s'affiche plus dans les listes : ses

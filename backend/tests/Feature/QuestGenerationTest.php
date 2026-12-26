@@ -197,6 +197,20 @@ class QuestGenerationTest extends TestCase
         $this->assertNotContains("marital_status:{$child->id}", $keys);
     }
 
+    public function test_album_sans_questions_et_documents_ecartes(): void
+    {
+        $painting = Media::factory()->photo()->create(['user_id' => $this->user->id, 'taken_at' => null]);
+        $letter = Media::factory()->photo()->create(['user_id' => $this->user->id, 'taken_at' => null, 'is_document' => true]);
+        \App\Models\Album::factory()->create(['user_id' => $this->user->id, 'no_questions' => true])->media()->attach($painting->id);
+
+        $keys = $this->candidateKeys($this->user);
+
+        $this->assertNotContains("media_date:{$painting->id}", $keys);
+        $this->assertNotContains("media_geo:{$painting->id}", $keys);
+        $this->assertContains("media_date:{$letter->id}", $keys);
+        $this->assertNotContains("media_geo:{$letter->id}", $keys);
+    }
+
     public function test_question_media_uniquement_pour_le_proprietaire_du_media(): void
     {
         $mine = Media::factory()->photo()->create(['user_id' => $this->user->id, 'taken_at' => null]);

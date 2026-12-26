@@ -72,6 +72,14 @@
         </span>
       </label>
 
+      <label class="flex items-start gap-3 cursor-pointer">
+        <input v-model="form.no_questions" type="checkbox" class="mt-0.5 h-5 w-5 rounded-sm border-surface-300 text-brand-600 focus:ring-brand-500" />
+        <span>
+          <span class="block text-sm font-medium text-surface-900">{{ $t('Ne pas poser de questions sur ces photos') }}</span>
+          <span class="block text-sm text-surface-500">{{ $t('Pour des tableaux, des brochures ou des images trouvées sur internet : la famille ne pourrait pas répondre.') }}</span>
+        </span>
+      </label>
+
       <!-- Album intelligent -->
       <div class="border-t border-surface-200 pt-4">
         <div class="flex items-center">
@@ -282,6 +290,7 @@ const form = useForm({
   theme: props.album?.theme || null,
   cover_media_id: props.album?.cover_media_id || null,
   is_smart: props.album?.is_smart || false,
+  no_questions: Boolean(props.album?.no_questions),
   smart_rules: {
     person_ids: initialPeople,
     tag_id: rules.tag_id || null,

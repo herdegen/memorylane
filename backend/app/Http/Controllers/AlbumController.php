@@ -47,6 +47,7 @@ class AlbumController extends Controller
             // Date de l'album : héritée par ses photos et vidéos sans date.
             'date' => 'nullable|date',
             'theme' => ['nullable', 'string', \Illuminate\Validation\Rule::in(Album::THEMES)],
+            'no_questions' => 'sometimes|boolean',
             'cover_media_id' => 'nullable|uuid|exists:media,id',
             'is_smart' => 'boolean',
             'smart_rules' => 'nullable|array',

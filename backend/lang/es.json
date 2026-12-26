@@ -3937,5 +3937,10 @@
     "il y a :count an|il y a :count ans": "hace :count año|hace :count años",
     "À souhaiter bientôt": "Para felicitar pronto",
     ":count photo prise ce jour-là, en :from.|:count photos prises ce jour-là, en :from.": ":count foto tomada este mismo día, en :from.|:count fotos tomadas este mismo día, en :from.",
-    ":count photo prise ce jour-là, de :from à :to.|:count photos prises ce jour-là, de :from à :to.": ":count foto tomada este mismo día, de :from a :to.|:count fotos tomadas este mismo día, de :from a :to."
+    ":count photo prise ce jour-là, de :from à :to.|:count photos prises ce jour-là, de :from à :to.": ":count foto tomada este mismo día, de :from a :to.|:count fotos tomadas este mismo día, de :from a :to.",
+    "Personne de la semaine": "Persona de la semana",
+    "L'accueil vous montre les photos du même jour les années passées, la personne de la semaine, les anniversaires et les fêtes.": "La página de inicio te muestra las fotos de este mismo día en años pasados, la persona de la semana, los cumpleaños y las fiestas.",
+    "Quand aucun souvenir ne tombe ce jour-là, une personne de la famille est mise à l'honneur pour la semaine, ou une histoire que vous n'avez pas encore lue.": "Cuando ningún recuerdo coincide con ese día, se destaca a un miembro de la familia durante la semana, o una historia que aún no has leído.",
+    "Ne pas poser de questions sur ces photos": "No hacer preguntas sobre estas fotos",
+    "Pour des tableaux, des brochures ou des images trouvées sur internet : la famille ne pourrait pas répondre.": "Para cuadros, folletos o imágenes encontradas en internet: la familia no podría responder."
 }

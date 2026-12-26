@@ -223,7 +223,7 @@ const sections = [
     points: [
       { title: t('Vos souvenirs du jour'), text: t('« Il y a N ans, ce jour-là » — cliquez une carte pour revivre les photos en diaporama.') },
       { title: t('Fêtes & anniversaires'), text: t('Anniversaires, fêtes des prénoms et anniversaires de mariage des 15 prochains jours.') },
-      { title: t('La personne du jour'), text: t('Quand aucun souvenir ne tombe ce jour-là, une personne de la famille est mise à l\'honneur.') },
+      { title: t('La personne de la semaine'), text: t('Quand aucun souvenir ne tombe ce jour-là, une personne de la famille est mise à l\'honneur pour la semaine, ou une histoire que vous n\'avez pas encore lue.') },
       { title: t('Les petites questions'), text: t('« Complétez la mémoire familiale » : une question à la fois (une date, un visage, un lieu…). Répondez si vous savez — chaque réponse enrichit les fiches pour tout le monde. « Je ne sais pas » et « Passer » existent aussi !') },
     ],
     link: { href: '/dashboard', label: t('Ouvrir l\'accueil') },

@@ -76,7 +76,7 @@ class TvController extends Controller
         return Inertia::render('Tv/Home', [
             ...$this->frame($request, 'home'),
             'hero' => $this->onThisDayHero($user) ?? $this->seasonHero($user) ?? $this->featuredHero($albums, $sections['featured']),
-            'person' => $this->personOfTheDay($user),
+            'person' => $this->personOfTheWeek($user),
             'facesToName' => $this->quests->faceQuestions($user, null, [], 0)['total'],
             'recaps' => $this->recapTiles($user),
             'albums' => $albums->sortByDesc('added_at')->take(self::ROW_LIMIT)->map(fn ($a) => $this->albumCard($a))->values(),
@@ -260,7 +260,7 @@ class TvController extends Controller
         return __('Les années :decade', ['decade' => $decade]);
     }
 
-    /** Photos d'un proche (onglet Proches, carte « Personne du jour », recherche). */
+    /** Photos d'un proche (onglet Proches, carte « Personne de la semaine », recherche). */
     public function person(Request $request, string $person)
     {
         $user = $request->user();
@@ -987,8 +987,8 @@ class TvController extends Controller
         ];
     }
 
-    /** Un proche du cercle, tiré au sort pour la journée, parmi ceux qui ont des photos. */
-    private function personOfTheDay(User $user): ?array
+    /** Un proche du cercle, tiré au sort pour la semaine, parmi ceux qui ont des photos. */
+    private function personOfTheWeek(User $user): ?array
     {
         $ids = Person::inContext($user)
             ->whereHas('media', fn ($q) => $q->inContext($user))
@@ -999,7 +999,7 @@ class TvController extends Controller
         }
 
         $person = Person::with('avatar')->withMatchedFacesCount()
-            ->find($ids[crc32(today()->toDateString()) % $ids->count()]);
+            ->find($ids[crc32(today()->format('o-W')) % $ids->count()]);
         $count = $person->media()->inContext($user)->count();
         $years = $person->birth_date
             ? $person->birth_date->year.($person->death_date ? ' – '.$person->death_date->year : '')

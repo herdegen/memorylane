@@ -524,7 +524,7 @@ class QuestService
         // Photos du contexte : en mode amis, seulement les photos du cercle.
         $faces = DetectedFace::where('status', 'unmatched')
             ->whereNull('person_id')
-            ->whereHas('media', fn ($q) => $q->inContext($user)->where('type', 'photo')
+            ->whereHas('media', fn ($q) => $q->inContext($user)->askable()->where('type', 'photo')
                 ->when($album, fn ($q) => $q->whereHas('albums', fn ($a) => $a->where('albums.id', $album->id))))
             // Écartés AVANT la limite (sinon quelques « inconnu » ou « passer »
             // sur les plus récents suffisaient à tarir les questions) :
@@ -652,6 +652,7 @@ class QuestService
     {
         $undated = Media::inContext($user)->where('user_id', $user->id)
             ->where('type', 'photo')
+            ->askable()
             ->whereNull('taken_at')
             ->latest()
             ->limit(self::DETECTOR_LIMIT)
@@ -659,7 +660,9 @@ class QuestService
             ->map(fn ($id) => ['type' => QuestType::MediaDate->value, 'subject_id' => $id, 'distance' => 1]);
 
         $unlocated = Media::inContext($user)->where('user_id', $user->id)
-            ->where('type', 'photo')
+            // Où a-t-on photographié une lettre ou un article ? Sans intérêt.
+            ->notAText()
+            ->askable()
             ->whereDoesntHave('metadata', fn ($q) => $q->whereNotNull('latitude'))
             ->latest()
             ->limit(self::DETECTOR_LIMIT)

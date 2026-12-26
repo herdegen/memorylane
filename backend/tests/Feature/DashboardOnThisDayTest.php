@@ -142,7 +142,7 @@ class DashboardOnThisDayTest extends TestCase
     }
 
     /**
-     * La personne du jour n'apparaît QUE sans souvenir daté du jour.
+     * La personne de la semaine n'apparaît QUE sans souvenir daté du jour.
      */
     public function test_personne_du_jour_est_le_repli_sans_souvenir(): void
     {
@@ -153,9 +153,9 @@ class DashboardOnThisDayTest extends TestCase
         $response = $this->actingAs($this->user)->get('/dashboard');
         $response->assertInertia(fn ($page) => $page
             ->has('onThisDay', 0)
-            ->where('personOfTheDay.id', $person->id));
+            ->where('personOfTheWeek.id', $person->id));
 
-        // Avec un souvenir du jour : pas de personne du jour.
+        // Avec un souvenir du jour : pas de personne de la semaine.
         Media::factory()->photo()->create([
             'user_id' => $this->user->id,
             'taken_at' => now()->subYears(2),
@@ -163,7 +163,26 @@ class DashboardOnThisDayTest extends TestCase
         $response = $this->actingAs($this->user)->get('/dashboard');
         $response->assertInertia(fn ($page) => $page
             ->has('onThisDay', 1)
-            ->where('personOfTheDay', null));
+            ->where('personOfTheWeek', null));
+    }
+
+    /** Histoire pas encore lue : à la place de la personne, puis plus jamais. */
+    public function test_histoire_non_lue_a_la_place_de_la_personne(): void
+    {
+        $person = Person::factory()->create(['user_id' => $this->user->id]);
+        $person->media()->attach(Media::factory()->photo()->create(['user_id' => $this->user->id, 'taken_at' => null])->id);
+        $story = \App\Models\Story::create(['user_id' => User::factory()->create()->id, 'title' => 'Le magasin', 'kind' => 'story', 'published_at' => now()->subDay()]);
+        $story->people()->attach($person->id, ['is_main' => true]);
+
+        $this->travelTo(now()->startOfWeek()->addDay());
+        $visible = \App\Models\Story::inContext($this->user)->whereKey($story->id)->exists();
+        $this->assertTrue($visible, 'histoire visible du lecteur');
+        $this->actingAs($this->user)->get('/dashboard')->assertInertia(fn ($page) => $page
+            ->where('story.id', $story->id)->where('personOfTheWeek', null));
+
+        \Illuminate\Support\Facades\DB::table('story_reads')->insert(['user_id' => $this->user->id, 'story_id' => $story->id, 'read_at' => now()]);
+        $this->actingAs($this->user)->get('/dashboard')->assertInertia(fn ($page) => $page
+            ->where('story', null)->where('personOfTheWeek.id', $person->id));
     }
 
     /**

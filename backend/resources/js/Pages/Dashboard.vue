@@ -5,17 +5,20 @@
       <div class="page-content flex flex-col gap-10 sm:gap-14 px-4 sm:px-6 lg:px-8">
 
         <!-- ============ Mot d'accueil ============ -->
-        <header class="-order-3">
+        <header class="-order-4">
           <p class="font-hand text-xl sm:text-2xl leading-none text-surface-600">{{ formattedToday }}</p>
           <h1 class="mt-2 font-display text-[34px] sm:text-5xl font-semibold leading-tight text-surface-900">
             {{ user ? $t('Bonjour, :name.', { name: user.name.split(' ')[0] }) : $t('Bonjour.') }}
           </h1>
         </header>
 
+        <!-- Récaps : en haut, sur téléphone seulement (ordinateur : page Récaps) -->
+        <RecapStrip v-if="recaps.length" :recaps="recaps" class="sm:hidden -order-3" />
+
         <!-- ============ Un seul sujet par jour : les souvenirs du jour, sinon
              une personne. Photos et texte côte à côte, même avec une photo ============ -->
-        <section v-if="onThisDay.length || personOfTheDay" class="-order-2" data-tour="today">
-          <h2 class="font-display text-2xl font-semibold text-surface-900">{{ onThisDay.length ? $t('Vos souvenirs du jour') : $t('La personne du jour') }}</h2>
+        <section v-if="onThisDay.length || personOfTheWeek" class="-order-1" data-tour="today">
+          <h2 class="font-display text-2xl font-semibold text-surface-900">{{ onThisDay.length ? $t('Vos souvenirs du jour') : $t('La personne de la semaine') }}</h2>
           <div class="mt-5 flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-14">
             <div class="flex items-center gap-8 sm:gap-10 overflow-x-auto sm:overflow-visible snap-x -mx-4 px-6 sm:mx-0 sm:px-2 py-3 shrink-0 [scrollbar-width:none]">
               <component
@@ -39,9 +42,9 @@
                 <span v-if="p.caption" class="mt-4 block text-center font-hand text-xl leading-none text-surface-900">{{ p.caption }}</span>
               </component>
               <PersonAvatar
-                v-if="!prints.length && personOfTheDay"
-                :name="personOfTheDay.name"
-                :src="personOfTheDay.avatar_url"
+                v-if="!prints.length && personOfTheWeek"
+                :name="personOfTheWeek.name"
+                :src="personOfTheWeek.avatar_url"
                 shape="none"
                 eager
                 class="w-48 aspect-[3/4] bg-surface-100"
@@ -56,12 +59,23 @@
               </button>
             </div>
             <div v-else class="max-w-xs">
-              <p class="font-display text-2xl font-semibold leading-snug text-surface-900">{{ personOfTheDay.name }}</p>
-              <p class="mt-2 text-surface-600">{{ personOfTheDayLine }}</p>
-              <Link :href="`/people/${personOfTheDay.id}`" class="btn-secondary mt-4 min-h-11">{{ $t('Voir sa fiche') }}</Link>
+              <p class="font-display text-2xl font-semibold leading-snug text-surface-900">{{ personOfTheWeek.name }}</p>
+              <p class="mt-2 text-surface-600">{{ personOfTheWeekLine }}</p>
+              <Link :href="`/people/${personOfTheWeek.id}`" class="btn-secondary mt-4 min-h-11">{{ $t('Voir sa fiche') }}</Link>
             </div>
           </div>
         </section>
+
+        <!-- ============ …ou une histoire pas encore lue ============ -->
+        <Link v-if="story" :href="`/stories/${story.id}`" class="-order-1 group flex flex-col sm:flex-row gap-6 sm:gap-12 sm:items-center">
+          <PhotoPrint v-if="story.cover" :src="story.cover" corners class="sm:w-80 shrink-0 mx-1.5 sm:-rotate-1" img-class="w-full h-52 object-cover object-top" />
+          <span class="min-w-0 max-w-xl">
+            <span class="block font-hand text-[22px] leading-none text-brand-700">{{ story.new ? $t('Nouvelle histoire de famille') : $t('Une histoire de famille') }}</span>
+            <span class="mt-2 block font-display text-2xl sm:text-[32px] font-semibold text-surface-900 leading-tight group-hover:underline">{{ story.title }}</span>
+            <span v-if="story.summary" class="mt-2.5 block text-surface-600 line-clamp-3">{{ story.summary }}</span>
+            <span class="mt-3 block text-sm font-semibold text-surface-900 underline underline-offset-4">{{ $tc('Lire l’histoire (:count chapitre)|Lire l’histoire (:count chapitres)', story.chapters) }}</span>
+          </span>
+        </Link>
 
         <!-- Installer l'application (téléphone, hors appli installée) -->
         <InstallAppBanner />
@@ -77,6 +91,9 @@
 
         <!-- Corrections proposées par une autre famille sur une fiche commune -->
         <SharedPeopleCard />
+
+        <!-- ============ Quêtes : complétez la mémoire familiale (téléphone : en premier) ============ -->
+        <QuestCard data-tour="quests" class="max-sm:-order-2" />
 
         <!-- ============ Fêtes & anniversaires : une ligne ============ -->
         <section v-if="celebrations.length" class="leaf">
@@ -103,23 +120,6 @@
           </ul>
         </section>
 
-        <!-- ============ Une histoire de famille ============ -->
-        <Link v-if="story" :href="`/stories/${story.id}`" class="leaf group flex flex-col sm:flex-row gap-6 sm:gap-12 sm:items-center !pt-8">
-          <PhotoPrint v-if="story.cover" :src="story.cover" corners class="sm:w-80 shrink-0 mx-1.5 sm:-rotate-1" img-class="w-full h-52 object-cover object-top" />
-          <span class="min-w-0 max-w-xl">
-            <span class="block font-hand text-[22px] leading-none text-brand-700">{{ story.new ? $t('Nouvelle histoire de famille') : $t('Une histoire de famille') }}</span>
-            <span class="mt-2 block font-display text-2xl sm:text-[32px] font-semibold text-surface-900 leading-tight group-hover:underline">{{ story.title }}</span>
-            <span v-if="story.summary" class="mt-2.5 block text-surface-600 line-clamp-3">{{ story.summary }}</span>
-            <span class="mt-3 block text-sm font-semibold text-surface-900 underline underline-offset-4">{{ $tc('Lire l’histoire (:count chapitre)|Lire l’histoire (:count chapitres)', story.chapters) }}</span>
-          </span>
-        </Link>
-
-        <!-- Récaps à la une : « Prénom au fil des ans » autour de son anniversaire -->
-        <RecapStrip v-if="recaps.length" :recaps="recaps" class="leaf" />
-
-        <!-- ============ Quêtes : complétez la mémoire familiale (téléphone : en premier) ============ -->
-        <QuestCard data-tour="quests" class="leaf max-sm:-order-1" />
-
         <!-- ============ Notifications push (seulement si l'appareil peut en recevoir) ============ -->
         <PushPromptCard />
 
@@ -141,6 +141,7 @@
         <nav class="hidden sm:flex flex-wrap gap-x-10 gap-y-2 leaf font-display text-lg font-semibold text-surface-900" :aria-label="$t('Accès rapide')">
           <Link href="/media/upload" class="hover:underline underline-offset-4">{{ $t('Ajouter des photos') }}</Link>
           <Link href="/media" class="hover:underline underline-offset-4">{{ $t('Mes photos') }}</Link>
+          <Link href="/recaps" class="hover:underline underline-offset-4">{{ $t('Récaps') }}</Link>
           <Link href="/people" class="hover:underline underline-offset-4">{{ isFriends ? $t('Amis') : $t('Proches') }}</Link>
           <Link :href="isFriends ? '/network' : '/family-tree'" class="hover:underline underline-offset-4">{{ isFriends ? $t('Réseau') : $t('Arbre') }}</Link>
         </nav>
@@ -189,7 +190,7 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
-  personOfTheDay: {
+  personOfTheWeek: {
     type: Object,
     default: null,
   },
@@ -227,10 +228,10 @@ const formattedToday = computed(() =>
   new Date().toLocaleDateString(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
 );
 
-// Phrase de la personne du jour : cercle famille / amis, et année de la
+// Phrase de la personne de la semaine : cercle famille / amis, et année de la
 // photo la plus ancienne quand elle est connue.
-const personOfTheDayLine = computed(() => {
-  const p = props.personOfTheDay;
+const personOfTheWeekLine = computed(() => {
+  const p = props.personOfTheWeek;
   if (!p) return '';
   const n = p.media_count;
   if (p.oldest_year) {
@@ -244,14 +245,14 @@ const personOfTheDayLine = computed(() => {
 });
 
 // Tirages posés sur la page : une photo par année, puis d'autres de ces mêmes
-// années tant qu'il reste de la place ; sans souvenir, ceux de la personne du jour.
+// années tant qu'il reste de la place ; sans souvenir, ceux de la personne de la semaine.
 const TILTS = [-1.4, 1, -0.6];
 const PRINTS = 3;
 const srcOf = (m) => conversionUrl(m, 'medium') || thumbnailUrl(m);
 const prints = computed(() => {
   const groups = props.onThisDay;
   if (!groups.length) {
-    return (props.personOfTheDay?.photos ?? []).filter(srcOf).slice(0, PRINTS)
+    return (props.personOfTheWeek?.photos ?? []).filter(srcOf).slice(0, PRINTS)
       .map((m) => ({ media: m, src: srcOf(m), href: `/media/${m.id}`, caption: m.taken_at ? String(m.taken_at).slice(0, 4) : '' }));
   }
   const taken = groups.map((_, i) => (i < PRINTS ? 1 : 0));
