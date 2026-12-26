@@ -69,6 +69,38 @@
         </label>
       </section>
 
+      <!-- La couverture : l'histoire est un livre -->
+      <section class="flex flex-col gap-4">
+        <div>
+          <h2 class="font-display text-xl font-bold text-surface-900">{{ $t('La couverture') }}</h2>
+          <p class="text-sm text-surface-500">{{ $t('L’histoire se présente comme un livre : choisissez son genre, puis son image.') }}</p>
+        </div>
+        <div class="grid gap-8 sm:grid-cols-[13rem_1fr]">
+          <StoryBook :story="bookPreview" preview class="!w-44 sm:!w-52" />
+          <div class="flex flex-col gap-5 min-w-0">
+            <div class="flex flex-wrap gap-x-5" role="group" :aria-label="$t('Genre de couverture')">
+              <button v-for="k in COVER_STYLES" :key="k" type="button" class="tab" :class="form.cover.style === k ? 'tab--on' : ''" :aria-pressed="form.cover.style === k" @click="form.cover.style = k">{{ coverStyleLabel(k) }}</button>
+            </div>
+            <div v-if="form.cover.style !== 'leather'" class="flex flex-wrap items-center gap-3">
+              <button type="button" class="btn-secondary min-h-11" @click="pickCover = true">{{ $t('Choisir l’image') }}</button>
+              <button v-if="form.cover.media_id" type="button" class="btn-ghost min-h-11" @click="form.cover.media_id = null; coverUrl = null">{{ form.cover.style === 'thriller' ? $t('Sans photo : la rue la nuit') : $t('Reprendre la première image') }}</button>
+            </div>
+            <div v-if="bookPreview.cover.url && !['cloth', 'leather'].includes(form.cover.style)" class="grid gap-3 max-w-sm text-sm text-surface-700">
+              <label class="grid grid-cols-[6.5rem_1fr] items-center gap-3">{{ $t('Agrandir') }}<input v-model.number="form.cover.zoom" type="range" min="1" max="4" step="0.05" /></label>
+              <label class="grid grid-cols-[6.5rem_1fr] items-center gap-3">{{ $t('Gauche, droite') }}<input v-model.number="form.cover.x" type="range" min="0" max="100" /></label>
+              <label class="grid grid-cols-[6.5rem_1fr] items-center gap-3">{{ $t('Haut, bas') }}<input v-model.number="form.cover.y" type="range" min="0" max="100" /></label>
+            </div>
+            <div v-if="['cloth', 'place', 'leather'].includes(form.cover.style)" class="flex flex-wrap gap-2" role="group" :aria-label="$t('Couleur du livre')">
+              <button v-for="k in COVER_COLORS" :key="k" type="button" class="w-10 h-10 rounded-chip border-2" :class="form.cover.color === k ? 'border-brand-500' : 'border-transparent'" :style="{ background: k }" :aria-label="$t('Couleur :n', { n: COVER_COLORS.indexOf(k) + 1 })" :aria-pressed="form.cover.color === k" @click="form.cover.color = k"></button>
+            </div>
+            <label v-if="form.cover.style === 'portrait'" class="flex items-center gap-2 text-sm text-surface-700">
+              <input type="checkbox" class="rounded-sm border-surface-300" :checked="form.cover.text === 'dark'" @change="form.cover.text = $event.target.checked ? 'dark' : 'light'" />
+              {{ $t('Le haut de la photo est clair : écrire en foncé') }}
+            </label>
+          </div>
+        </div>
+      </section>
+
       <!-- Les personnes -->
       <section class="flex flex-col gap-3">
         <h2 class="font-display text-xl font-bold text-surface-900">{{ $t('Les personnes') }}</h2>
@@ -249,16 +281,27 @@
       @close="pickFor = null"
       @done="addMedia"
     />
+    <PhotoPicker
+      :open="pickCover"
+      :album-id="story.album_id"
+      :person-id="mainPerson?.id"
+      :person-name="mainPerson?.name || ''"
+      :max="1"
+      @close="pickCover = false"
+      @done="setCover"
+    />
   </AppLayout>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import PhotoPicker from '@/Components/PhotoPicker.vue';
+import StoryBook from '@/Components/StoryBook.vue';
+import { COVER_COLORS, COVER_STYLES, coverStyleLabel } from '@/utils/bookCover';
 import MoveButtons from '@/Components/Stories/MoveButtons.vue';
 import { usePeopleDirectory } from '@/Composables/usePeopleDirectory';
 import { useConfirm } from '@/Composables/useConfirm';
@@ -289,6 +332,15 @@ const form = useForm({
   summary: props.story.summary || '',
   kind: props.story.kind || 'memory',
   credits: props.story.credits || '',
+  cover: {
+    style: props.story.cover?.style || 'cloth',
+    media_id: props.story.cover?.media_id || null,
+    x: props.story.cover?.x ?? 50,
+    y: props.story.cover?.y ?? 30,
+    zoom: props.story.cover?.zoom ?? 1,
+    color: props.story.cover?.color || COVER_COLORS[0],
+    text: props.story.cover?.text || 'light',
+  },
   sensitive: !!props.story.sensitive,
   share_with_families: !!props.story.share_with_families,
   uncertain: !!props.story.uncertain,
@@ -345,6 +397,21 @@ const removeChapter = (i) => {
 };
 const removeBlock = (c, i) => removeAfterAsking(c.blocks, i, blockWritten(c.blocks[i]), t('Retirer ce passage ?'));
 const addBlock = (c, type) => c.blocks.push(...withKeys([{ type }]));
+// Couverture : aperçu en direct du livre.
+const pickCover = ref(false);
+const coverUrl = ref(form.cover.media_id ? props.story.cover?.url : null);
+const setCover = ([m]) => {
+  pickCover.value = false;
+  if (!m) return;
+  form.cover.media_id = m.id;
+  coverUrl.value = m.thumbnail_url;
+};
+const firstImage = computed(() => form.chapters.flatMap((c) => c.blocks).find((b) => b.type === 'media' && thumb(b)));
+const bookPreview = computed(() => ({
+  title: form.title || t('Titre de l’histoire'),
+  author: props.story.author || usePage().props.auth?.user?.name,
+  cover: { ...form.cover, url: coverUrl.value || (form.cover.style === 'thriller' ? null : firstImage.value ? (firstImage.value.media?.url || thumb(firstImage.value)) : null) },
+}));
 const pickFor = ref(null);
 const addMedia = (selected) => {
   if (pickFor.value) {

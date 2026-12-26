@@ -43,7 +43,7 @@ class StoryController extends Controller
             ->sortBy(fn (Story $s) => [$closeness[$s->mainPerson()?->id] ?? PHP_INT_MAX, -($s->published_at ?? $s->updated_at)->timestamp])
             ->values();
 
-        $covers = $this->accessibleMedia($user, $stories->map(fn (Story $s) => $s->mediaIds()[0] ?? null)->filter()->all());
+        $covers = $this->accessibleMedia($user, $stories->map(fn (Story $s) => $s->coverMediaId())->filter()->all());
         $this->preparePaths($user, $stories->map(fn (Story $s) => $s->mainPerson())->filter());
         // Rangement par grand-parent ; lues ou non (par compte).
         ['sections' => $sections, 'sectionOf' => $sectionOf] = app(\App\Services\StoryShelf::class)->arrange($user, $stories);
@@ -81,6 +81,7 @@ class StoryController extends Controller
         return Inertia::render('Stories/Show', [
             'story' => [
                 ...$this->basePayload($story),
+                'cover' => $this->coverPayload($story, $this->accessibleMedia($user, array_filter([$story->coverMediaId()]))),
                 'author' => $story->user?->name,
                 'published' => $story->published_at !== null,
                 'people' => $this->peoplePayload($story, $user),
@@ -207,6 +208,8 @@ class StoryController extends Controller
                 'share_with_families' => $story->share_with_families,
                 'uncertain' => (bool) $story->uncertain,
                 'disagreements' => $story->disagreements ?? '',
+                'cover' => $this->coverPayload($story, $this->accessibleMedia($user, array_filter([$story->coverMediaId()]))),
+                'author' => $story->user?->name,
                 'album_id' => $story->album_id,
                 'published' => $story->published_at !== null,
                 'people' => $story->people->map(fn (Person $p) => $this->editPersonPayload($p, (bool) $p->pivot->is_main, $p->pivot->role))->all(),
@@ -370,6 +373,14 @@ class StoryController extends Controller
             'summary' => 'nullable|string|max:2000',
             'kind' => ['required', Rule::in(Story::KINDS)],
             'credits' => 'nullable|string|max:255',
+            'cover' => 'nullable|array',
+            'cover.style' => ['required_with:cover', \Illuminate\Validation\Rule::in(Story::COVER_STYLES)],
+            'cover.media_id' => 'nullable|uuid',
+            'cover.x' => 'nullable|numeric|between:0,100',
+            'cover.y' => 'nullable|numeric|between:0,100',
+            'cover.zoom' => 'nullable|numeric|between:1,4',
+            'cover.color' => ['nullable', 'regex:/^#[0-9a-f]{6}$/i'],
+            'cover.text' => 'nullable|in:light,dark',
             'sensitive' => 'boolean',
             'uncertain' => 'boolean',
             'share_with_families' => 'boolean',
@@ -412,6 +423,12 @@ class StoryController extends Controller
             abort_if(Media::accessibleBy($user)->whereIn('id', $newIds)->count() !== $newIds->count(), 422, __('Un des documents n’est pas visible pour vous.'));
         }
 
+        // Image de couverture : une photo que l'auteur voit (ou celle déjà là).
+        $coverId = $data['cover']['media_id'] ?? null;
+        if ($coverId && $coverId !== ($story?->cover['media_id'] ?? null) && ! Media::accessibleBy($user)->whereKey($coverId)->exists()) {
+            abort(422, __('Un des documents n’est pas visible pour vous.'));
+        }
+
         if (! empty($data['album_id'])) {
             $data['album_id'] = Album::accessibleBy($user)->whereKey($data['album_id'])->exists() ? $data['album_id'] : null;
         }
@@ -428,6 +445,8 @@ class StoryController extends Controller
             'summary' => self::clean($data['summary'] ?? null),
             'kind' => $data['kind'],
             'credits' => self::clean($data['credits'] ?? null),
+            // Champ absent (ancien formulaire, version restaurée) : on garde la couverture.
+            'cover' => array_key_exists('cover', $data) ? $data['cover'] : $story?->cover,
             'sensitive' => (bool) ($data['sensitive'] ?? false),
             'uncertain' => (bool) ($data['uncertain'] ?? false),
             'share_with_families' => (bool) ($data['share_with_families'] ?? false),
@@ -537,6 +556,15 @@ class StoryController extends Controller
         ];
     }
 
+    /** Couverture : l'image (si le lecteur la voit) et sa mise en page. */
+    private function coverPayload(Story $story, array $media): ?array
+    {
+        $image = $media[$story->coverMediaId() ?? ''] ?? null;
+        $layout = $story->cover ?? [];
+
+        return $image || $layout ? [...($image ?? []), ...$layout, 'url' => $image['url'] ?? null] : null;
+    }
+
     private function cardPayload(Story $story, User $user, array $covers): array
     {
         $main = $story->mainPerson();
@@ -544,7 +572,8 @@ class StoryController extends Controller
         return [
             ...$this->basePayload($story),
             'published' => $story->published_at !== null,
-            'cover' => $covers[$story->mediaIds()[0] ?? ''] ?? null,
+            'cover' => $this->coverPayload($story, $covers),
+            'author' => $story->user?->name,
             'main' => $main ? ['id' => $main->id, 'name' => $main->name, 'avatar_url' => $main->avatarUrl(), 'relation' => $this->relation($user, $main)] : null,
             'people_count' => $story->people->count(),
             'chapters_count' => $story->chapters->count(),

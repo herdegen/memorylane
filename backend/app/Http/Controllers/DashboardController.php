@@ -82,7 +82,7 @@ class DashboardController extends Controller
             return null;
         }
 
-        $mediaId = $story->mediaIds()[0] ?? null;
+        $mediaId = $story->coverMediaId();
         $cover = $mediaId ? \App\Models\Media::accessibleBy($user)->with('conversions')->find($mediaId) : null;
         $main = $story->mainPerson();
 
@@ -92,7 +92,8 @@ class DashboardController extends Controller
             'summary' => \Illuminate\Support\Str::limit((string) $story->summary, 220),
             'kind' => $story->kind,
             'chapters' => $story->chapters->count(),
-            'cover' => $cover ? $this->mediaService->thumbnailUrl($cover, ['medium', 'small']) : null,
+            'cover' => [...($story->cover ?? []), 'url' => $cover ? $this->mediaService->thumbnailUrl($cover, ['large', 'medium', 'small']) : null],
+            'author' => $story->user?->name,
             'main' => $main ? ['id' => $main->id, 'name' => $main->name] : null,
             'new' => $story->published_at->gte(now()->subDays(30)),
         ];

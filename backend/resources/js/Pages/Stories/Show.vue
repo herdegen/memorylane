@@ -263,6 +263,8 @@ const others = computed(() => props.story.people.length - 1);
 // Une vraie image de préférence ; une page de texte (elle a une transcription)
 // n'est qu'une matière discrète : du texte sur du texte ne se lit pas.
 const cover = computed(() => {
+  // L'image choisie pour le livre d'abord.
+  if (props.story.cover?.media_id && props.story.cover.url) return { url: props.story.cover.url, text: false };
   const usable = storyMedia.value.filter((m) => m.preview);
   const m = usable.find((x) => !x.transcription) || usable[0];
   return m ? { url: m.url, text: !!m.transcription } : null;

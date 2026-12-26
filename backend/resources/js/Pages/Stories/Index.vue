@@ -64,7 +64,7 @@
 
         <!-- À lire ensuite -->
         <div v-if="nextStory && !filtering" class="flex flex-col sm:flex-row gap-7 sm:gap-14 sm:items-center">
-          <StoryBook :story="nextStory" :cloth="clothOf(nextStory)" size="lg" class="!w-52 sm:!w-60 shrink-0" />
+          <StoryBook :story="nextStory" :cloth="clothOf(nextStory)" class="!w-52 sm:!w-60 shrink-0" />
           <div class="flex flex-col gap-2.5 min-w-0 max-w-xl">
             <span class="font-hand text-[22px] leading-none text-brand-700">{{ $t('À lire ensuite') }}</span>
             <h2 class="font-display text-2xl sm:text-4xl font-semibold text-surface-900 leading-tight"><Link :href="`/stories/${nextStory.id}`" class="hover:underline">{{ nextStory.title }}</Link></h2>

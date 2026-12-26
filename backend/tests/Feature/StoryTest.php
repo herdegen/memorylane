@@ -73,6 +73,26 @@ class StoryTest extends TestCase
         ], $overrides);
     }
 
+    public function test_couverture_du_livre_enregistree_et_gardee(): void
+    {
+        $person = Person::factory()->create(['user_id' => $this->alice->id]);
+        $photo = Media::factory()->photo()->create(['user_id' => $this->alice->id]);
+        $hidden = Media::factory()->photo()->create();
+        $payload = ['title' => 'François, un Lorrain', 'kind' => 'memory', 'publish' => true, 'people' => [['id' => $person->id, 'is_main' => true]], 'chapters' => []];
+
+        $this->actingAs($this->alice)->postJson('/stories', $payload + ['cover' => ['style' => 'portrait', 'media_id' => $hidden->id]])->assertStatus(422);
+        $this->actingAs($this->alice)->postJson('/stories', $payload + ['cover' => ['style' => 'inconnu']])->assertStatus(422);
+        $this->actingAs($this->alice)->post('/stories', $payload + ['cover' => ['style' => 'portrait', 'media_id' => $photo->id, 'x' => 40, 'y' => 20, 'zoom' => 1.5]])->assertRedirect();
+
+        $story = Story::where('title', 'François, un Lorrain')->sole();
+        $this->assertSame('portrait', $story->cover['style']);
+        $this->assertSame($photo->id, $story->coverMediaId());
+
+        // Un enregistrement sans ce champ ne l'efface pas.
+        $this->actingAs($this->alice)->put("/stories/{$story->id}", $payload)->assertRedirect();
+        $this->assertSame('portrait', $story->fresh()->cover['style']);
+    }
+
     public function test_ecrire_publier_et_lire_une_histoire(): void
     {
         $this->actingAs($this->alice)->post('/stories', $this->payload())->assertRedirect();

@@ -577,7 +577,7 @@ class TvController extends Controller
         $stories = Story::inContext($user)->with(['people', 'chapters'])->get()
             ->sortBy(fn (Story $s) => [$closeness[$s->mainPerson()?->id] ?? PHP_INT_MAX, -($s->published_at ?? $s->updated_at)->timestamp])
             ->values();
-        $covers = Media::accessibleBy($user)->whereIn('id', $stories->map(fn (Story $s) => $s->mediaIds()[0] ?? null)->filter()->all())
+        $covers = Media::accessibleBy($user)->whereIn('id', $stories->map(fn (Story $s) => $s->coverMediaId() ?? $s->mediaIds()[0] ?? null)->filter()->all())
             ->with('conversions')->get()->keyBy('id');
 
         return Inertia::render('Tv/Stories', [
@@ -591,7 +591,7 @@ class TvController extends Controller
                 'chapters' => $s->chapters->count(),
                 'main' => $s->mainPerson()?->name,
                 'draft' => $s->published_at === null,
-                'cover' => ($c = $covers->get($s->mediaIds()[0] ?? '')) ? $this->mediaService->thumbnailUrl($c, ['large', 'medium']) : null,
+                'cover' => ($c = $covers->get($s->coverMediaId() ?? $s->mediaIds()[0] ?? '')) ? $this->mediaService->thumbnailUrl($c, ['large', 'medium']) : null,
             ])->values(),
         ]);
     }
@@ -616,7 +616,7 @@ class TvController extends Controller
             'period' => self::storyPeriod($story),
             'people' => $story->people->filter(fn (Person $p) => $p->isVisibleTo($user))->map(fn (Person $p) => $p->name)->values(),
             'credits' => $story->credits,
-            'image' => ($c = $media->get($story->mediaIds()[0] ?? '')) ? $this->mediaService->thumbnailUrl($c, ['large', 'medium']) : null,
+            'image' => ($c = $media->get($story->coverMediaId() ?? $story->mediaIds()[0] ?? '')) ? $this->mediaService->thumbnailUrl($c, ['large', 'medium']) : null,
         ]];
         $total = $story->chapters->count();
         foreach ($story->chapters->values() as $i => $chapter) {

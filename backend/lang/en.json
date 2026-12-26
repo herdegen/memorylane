@@ -3944,5 +3944,22 @@
     "Mettre au centre": "Put in the centre",
     "Côté :name": ":name’s side",
     "Famille proche": "Close family",
-    "Hors de l’arbre": "Not in the tree"
+    "Hors de l’arbre": "Not in the tree",
+    "Toile": "Cloth",
+    "Biographie": "Biography",
+    "Récit, voyage": "Story, travel",
+    "Livre d’art": "Art book",
+    "Polar": "Crime novel",
+    "Vieux cuir": "Old leather",
+    "La couverture": "The cover",
+    "L’histoire se présente comme un livre : choisissez son genre, puis son image.": "The story appears as a book: choose its genre, then its picture.",
+    "Genre de couverture": "Cover style",
+    "Choisir l’image": "Choose the picture",
+    "Sans photo : la rue la nuit": "No photo: the street at night",
+    "Reprendre la première image": "Use the first picture",
+    "Gauche, droite": "Left, right",
+    "Haut, bas": "Up, down",
+    "Couleur du livre": "Book colour",
+    "Couleur :n": "Colour :n",
+    "Le haut de la photo est clair : écrire en foncé": "The top of the photo is light: use dark lettering"
 }

@@ -18,8 +18,11 @@ class Story extends Model
 
     public const KINDS = ['documented', 'memory', 'legend'];
 
+    /** Genres de couverture (mêmes clés que resources/js/utils/bookCover.js). */
+    public const COVER_STYLES = ['cloth', 'portrait', 'place', 'art', 'thriller', 'leather'];
+
     protected $fillable = [
-        'user_id', 'household_id', 'share_with_families', 'title', 'summary', 'kind', 'credits', 'album_id', 'sensitive', 'uncertain', 'disagreements', 'published_at',
+        'cover', 'user_id', 'household_id', 'share_with_families', 'title', 'summary', 'kind', 'credits', 'album_id', 'sensitive', 'uncertain', 'disagreements', 'published_at',
     ];
 
     public function toSearchableArray(): array
@@ -41,6 +44,7 @@ class Story extends Model
     protected function casts(): array
     {
         return [
+            'cover' => 'array',
             'sensitive' => 'boolean',
             'uncertain' => 'boolean',
             'share_with_families' => 'boolean',
@@ -168,6 +172,15 @@ class Story extends Model
     public function mainPerson(): ?Person
     {
         return $this->people->first(fn (Person $p) => $p->pivot->is_main) ?? $this->people->first();
+    }
+
+    /** Image de couverture : celle choisie, sinon la première de l'histoire. */
+    public function coverMediaId(): ?string
+    {
+        // Polar et vieux cuir se passent d'image tant qu'on n'en choisit pas.
+        $drawn = in_array($this->cover['style'] ?? null, ['thriller', 'leather'], true);
+
+        return $this->cover['media_id'] ?? ($drawn ? null : ($this->mediaIds()[0] ?? null));
     }
 
     /** Identifiants des médias cités dans les chapitres, dans l'ordre. */

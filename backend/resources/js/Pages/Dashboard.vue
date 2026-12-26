@@ -67,7 +67,7 @@
 
         <!-- ============ …ou une histoire pas encore lue ============ -->
         <section v-if="story" class="-order-1 flex flex-col sm:flex-row gap-7 sm:gap-14 sm:items-center" data-tour="today">
-          <StoryBook :story="story" size="lg" cloth="#1f4d43" class="!w-52 sm:!w-60 shrink-0" />
+          <StoryBook :story="story" cloth="#1f4d43" class="!w-52 sm:!w-60 shrink-0" />
           <div class="min-w-0 max-w-xl">
             <p class="font-hand text-[22px] leading-none text-brand-700">{{ story.new ? $t('Nouvelle histoire de famille') : $t('Une histoire de famille') }}</p>
             <h2 class="mt-2 font-display text-2xl sm:text-4xl font-semibold text-surface-900 leading-tight">{{ story.title }}</h2>
