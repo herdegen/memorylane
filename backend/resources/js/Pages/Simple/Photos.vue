@@ -52,14 +52,14 @@
         <div class="flex flex-col gap-1 min-w-0">
           <div v-if="current.title" class="font-display text-3xl sm:text-4xl font-bold leading-tight">{{ current.title }}</div>
           <div v-if="captionLine" class="text-[22px] text-[#e7e5e4]">{{ captionLine }}</div>
-          <div v-if="current.voice_notes_count" class="text-[20px] text-brand-200 flex items-center gap-2">
+          <div v-if="current.voice_notes_count" class="text-[20px] text-brand-300 flex items-center gap-2">
             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
             {{ $tc('Déjà un souvenir raconté|Déjà :count souvenirs racontés', current.voice_notes_count) }}
           </div>
         </div>
         <Link
           :href="`/simple/photos/${current.id}/raconter`"
-          class="min-h-[84px] px-8 rounded-[22px] bg-[#fff] text-brand-900 flex items-center gap-3 text-[24px] font-bold shrink-0"
+          class="min-h-[84px] px-8 rounded-[22px] bg-[#fff] text-ink flex items-center gap-3 text-[24px] font-bold shrink-0"
         >
           <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
           {{ $t('Raconter cette photo') }}

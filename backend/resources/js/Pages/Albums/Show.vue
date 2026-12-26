@@ -183,7 +183,7 @@
             {{ albumTr.text(album.name) }}
           </h1>
           <div class="mt-1.5 flex items-center gap-3 text-sm" :class="heroLight ? 'text-surface-700' : 'text-snow/85'">
-            <span>{{ [contentText, period].filter(Boolean).join(' · ') }}</span>
+            <span class="shrink-0">{{ [contentText, period].filter(Boolean).join(' · ') }}</span>
             <span
               class="inline-flex items-center shrink-0 px-2.5 py-0.5 rounded-chip text-xs font-medium border"
               :title="audience.title"

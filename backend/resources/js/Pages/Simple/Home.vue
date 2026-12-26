@@ -28,7 +28,7 @@
       >
         <img :src="memory.url" alt="" class="absolute inset-0 w-full h-full object-cover" />
         <div class="absolute inset-x-0 bottom-0 px-7 py-6 bg-[#1c1917]/65 text-[#fff] flex flex-col gap-1">
-          <div class="text-[22px] font-semibold text-brand-200">{{ memory.heading }}</div>
+          <div class="text-[22px] font-semibold text-brand-300">{{ memory.heading }}</div>
           <div v-if="memory.title" class="font-display text-3xl sm:text-4xl font-bold">{{ memory.title }}</div>
           <div v-if="captionLine(memory)" class="text-[22px]">{{ captionLine(memory) }}</div>
         </div>
@@ -55,7 +55,7 @@
         </div>
         <Link
           :href="`/simple/photos?person=${celebration.person_id}`"
-          class="mt-auto min-h-[88px] rounded-[22px] bg-action text-[#fff] text-[26px] font-bold flex items-center justify-center gap-3 px-6 text-center"
+          class="mt-auto min-h-[88px] rounded-[22px] bg-action text-white text-[26px] font-bold flex items-center justify-center gap-3 px-6 text-center"
         >
           {{ $t('Voir ses photos') }}
         </Link>
@@ -80,7 +80,7 @@
         :href="memory ? `/simple/photos/${memory.id}/raconter` : '/simple/photos'"
         class="min-h-[132px] rounded-[28px] bg-action text-white shadow-warm-md flex items-center gap-5 px-7"
       >
-        <span class="w-20 h-20 rounded-3xl bg-[#fff]/15 flex items-center justify-center shrink-0">
+        <span class="w-20 h-20 rounded-3xl bg-white/20 flex items-center justify-center shrink-0">
           <svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
         </span>
         <span class="text-[28px] font-bold leading-tight">{{ $t('Raconter un souvenir') }}</span>
