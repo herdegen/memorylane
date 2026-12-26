@@ -85,7 +85,7 @@ export function placePeople(centerId, nodes, edges, kin) {
 
 /**
  * Positions des personnes montrées. gap : place d'un visage et de son prénom.
- * @returns {{ positions: Record<string,{x,y}>, radii: number[], parentOf: Record<string,string> }}
+ * @returns {{ positions: Record<string,{x,y,a,d}>, radii: number[], parentOf: Record<string,string> }} a, d : angle et distance au centre
  */
 export function radialPositions(centerId, shown, placed, { gap = 92, step = 150 } = {}) {
   const ids = shown.filter((id) => id !== centerId && placed[id]);
@@ -99,47 +99,56 @@ export function radialPositions(centerId, shown, placed, { gap = 92, step = 150 
     (children[parent] ??= []).push(id);
   });
 
-  // Une part de cercle à chacun, selon le nombre de personnes derrière lui.
-  const weight = {};
-  const seen = new Set();
-  const measure = (id) => {
-    if (seen.has(id)) return 0;
-    seen.add(id);
-    weight[id] = Math.max(1, (children[id] ?? []).reduce((sum, c) => sum + measure(c), 0));
-    return weight[id];
-  };
-  measure(centerId);
-  const angle = {};
+  // Le cercle se partage entre des groupes : un couple (ou une personne) et
+  // tous ceux qui en viennent. Le couple est au milieu de sa part ; ses
+  // descendants devant lui, les ancêtres de l'un et de l'autre sur les côtés.
   const lastStep = (id) => placed[id].steps?.at(-1);
-  const spread = (id, from, to) => {
+  const of = (id, type) => (children[id] ?? []).filter((c) => (type === 'other' ? !['p', 'c', 's'].includes(lastStep(c)) : lastStep(c) === type));
+  const parents = (id) => { const list = of(id, 'p'); return list.length ? [{ who: list, pair: true }] : []; };
+  const below = (id) => [
+    ...of(id, 'c').map((c) => ({ who: [c, ...of(c, 's')] })),
+    ...of(id, 'other').map((o) => ({ who: [o] })),
+  ];
+  const inside = ({ who, pair }) => {
+    if (pair && who.length === 2) {
+      const [father, mother] = who;
+      return [...parents(mother), ...below(mother), ...below(father), ...parents(father)];
+    }
+    const [first, ...partners] = who;
+    return [
+      ...parents(first),
+      ...below(first),
+      ...partners.flatMap((s) => [...below(s), ...parents(s)]),
+    ];
+  };
+  const size = (group) => (group.size ??= Math.max(group.who.length, (group.parts = inside(group)).reduce((sum, g) => sum + size(g), 0)));
+  const angle = {};
+  const spread = (groups, from, to) => {
+    const total = groups.reduce((sum, g) => sum + size(g), 0) || 1;
     let at = from;
-    const list = children[id] ?? [];
-    const total = list.reduce((sum, c) => sum + weight[c], 0) || 1;
-    let before = null;
-    list.forEach((c) => {
-      const part = ((to - from) * weight[c]) / total;
-      angle[c] = at + part / 2;
-      // Les deux parents d'une même personne se touchent, à la frontière de
-      // leurs parts : leurs enfants partent du même endroit.
-      if (before && lastStep(before) === 'p' && lastStep(c) === 'p') {
-        angle[before] = at - 0.01;
-        angle[c] = at + 0.01;
-      }
-      spread(c, at, at + part);
+    groups.forEach((g) => {
+      const part = ((to - from) * size(g)) / total;
+      // Mère à gauche de ses ancêtres, père de l'autre côté : même ordre.
+      const order = g.pair && g.who.length === 2 ? [...g.who].reverse() : g.who;
+      order.forEach((id, i) => { angle[id] = at + part / 2 + (i - (order.length - 1) / 2) * 0.01; });
+      spread(g.parts, at, at + part);
       at += part;
-      before = c;
-    });
-    // Un conjoint se tient à côté du sien, quand ils sont sur le même anneau.
-    list.forEach((c) => {
-      if (id !== centerId && lastStep(c) === 's' && placed[c].ring === placed[id].ring) angle[c] = angle[id] + 0.005;
     });
   };
-  spread(centerId, -Math.PI, Math.PI);
+  const around = [
+    ...parents(centerId),
+    ...of(centerId, 's').map((s) => ({ who: [s] })),
+    ...below(centerId),
+  ];
+  const everyone = around.reduce((sum, g) => sum + size(g), 0) || 1;
+  // Ses parents en haut.
+  const start = -Math.PI / 2 - (Math.PI * (around[0] ? size(around[0]) : 0)) / everyone;
+  spread(around, start, start + 2 * Math.PI);
 
   const rings = {};
   ids.forEach((id) => { (rings[placed[id].ring] ??= []).push(id); });
   const radii = [];
-  const positions = { [centerId]: { x: 0, y: 0 } };
+  const positions = { [centerId]: { x: 0, y: 0, a: 0, d: 0 } };
   let radius = 0;
   Object.keys(rings).map(Number).sort((a, b) => a - b).forEach((ring) => {
     const list = rings[ring].sort((a, b) => angle[a] - angle[b]);
@@ -163,7 +172,15 @@ export function radialPositions(centerId, shown, placed, { gap = 92, step = 150 
       }
       if (moved < 1e-3) break;
     }
-    list.forEach((id, i) => { positions[id] = { x: Math.cos(at[i]) * radius, y: Math.sin(at[i]) * radius }; });
+    list.forEach((id, i) => { positions[id] = { x: Math.cos(at[i]) * radius, y: Math.sin(at[i]) * radius, a: at[i], d: radius }; });
   });
   return { positions, radii, parentOf };
+}
+
+/** Trait d'une personne à celle par qui elle est liée : il suit les anneaux. */
+export function branchPath(from, to) {
+  if (!from.d || Math.abs(from.d - to.d) < 1) return `M${from.x} ${from.y}L${to.x} ${to.y}`;
+  const mid = (from.d + to.d) / 2;
+  const at = (a, d) => `${(Math.cos(a) * d).toFixed(1)} ${(Math.sin(a) * d).toFixed(1)}`;
+  return `M${from.x} ${from.y}C${at(from.a, mid)} ${at(to.a, mid)} ${to.x} ${to.y}`;
 }

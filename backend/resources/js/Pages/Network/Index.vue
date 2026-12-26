@@ -16,10 +16,10 @@
             <!-- Famille : les anneaux, et par qui chacun est relié -->
             <template v-if="radial">
               <circle v-for="(rr, i) in rings" :key="`r${i}`" :r="rr" fill="none" stroke="currentColor" stroke-dasharray="1 9" stroke-linecap="round" stroke-width="1.6" class="text-surface-300" />
-              <line
+              <path
                 v-for="b in branches"
                 :key="b.key"
-                :x1="b.s.x" :y1="b.s.y" :x2="b.t.x" :y2="b.t.y"
+                :d="b.d" fill="none"
                 :stroke="b.color" stroke-width="2" stroke-linecap="round"
                 :opacity="selectedId ? 0.25 : 0.75"
               />
@@ -329,7 +329,7 @@ import { zoom as d3zoom, zoomIdentity } from 'd3-zoom';
 import { select as d3select } from 'd3-selection';
 import Graph from 'graphology';
 import louvain from 'graphology-communities-louvain';
-import { placePeople, radialPositions } from '@/utils/radialNetwork';
+import { branchPath, placePeople, radialPositions } from '@/utils/radialNetwork';
 import { searchPeople } from '@/utils/personSearch';
 import { useCircle } from '@/Composables/useCircle';
 import HowWeMetPanel from '@/Components/HowWeMetPanel.vue';
@@ -447,7 +447,7 @@ function layoutRadial() {
     };
   });
   byId = Object.fromEntries(list.map((n) => [n.id, n]));
-  branches.value = Object.entries(parentOf).map(([id, parent]) => ({ key: `${parent}|${id}`, s: byId[parent], t: byId[id], color: byId[id].color })).filter((b) => b.s && b.t);
+  branches.value = Object.entries(parentOf).map(([id, parent]) => ({ key: `${parent}|${id}`, d: branchPath(byId[parent], byId[id]), color: byId[id].color }));
   nodes.value = list;
 }
 
