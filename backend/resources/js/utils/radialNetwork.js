@@ -105,6 +105,7 @@ export function radialPositions(centerId, shown, placed, { gap = 92, step = 150 
   const lastStep = (id) => placed[id].steps?.at(-1);
   const of = (id, type) => (children[id] ?? []).filter((c) => (type === 'other' ? !['p', 'c', 's'].includes(lastStep(c)) : lastStep(c) === type));
   const parents = (id) => { const list = of(id, 'p'); return list.length ? [{ who: list, pair: true }] : []; };
+  const others = (id) => of(id, 's').map((x) => ({ who: [x] })); // autre union
   const below = (id) => [
     ...of(id, 'c').map((c) => ({ who: [c, ...of(c, 's')] })),
     ...of(id, 'other').map((o) => ({ who: [o] })),
@@ -112,13 +113,14 @@ export function radialPositions(centerId, shown, placed, { gap = 92, step = 150 
   const inside = ({ who, pair }) => {
     if (pair && who.length === 2) {
       const [father, mother] = who;
-      return [...parents(mother), ...below(mother), ...below(father), ...parents(father)];
+      return [...parents(mother), ...others(mother), ...below(mother), ...below(father), ...others(father), ...parents(father)];
     }
     const [first, ...partners] = who;
     return [
       ...parents(first),
+      ...others(first).filter((g) => !partners.includes(g.who[0])),
       ...below(first),
-      ...partners.flatMap((s) => [...below(s), ...parents(s)]),
+      ...partners.flatMap((s) => [...below(s), ...others(s), ...parents(s)]),
     ];
   };
   const size = (group) => (group.size ??= Math.max(group.who.length, (group.parts = inside(group)).reduce((sum, g) => sum + size(g), 0)));
@@ -144,6 +146,9 @@ export function radialPositions(centerId, shown, placed, { gap = 92, step = 150 
   // Ses parents en haut.
   const start = -Math.PI / 2 - (Math.PI * (around[0] ? size(around[0]) : 0)) / everyone;
   spread(around, start, start + 2 * Math.PI);
+
+  // Sécurité : personne sans place, même dans un arbre inattendu.
+  ids.forEach((id) => { angle[id] ??= (angle[parentOf[id]] ?? 0) + 0.02; });
 
   const rings = {};
   ids.forEach((id) => { (rings[placed[id].ring] ??= []).push(id); });
