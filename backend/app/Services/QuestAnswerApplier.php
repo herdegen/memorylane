@@ -89,7 +89,7 @@ class QuestAnswerApplier
                 : $subject->update(['death_date' => $payload['death_date']]),
             QuestType::DeathPlace => $subject->update(['death_place' => $payload['value']]),
             QuestType::Gender => $subject->update(['gender' => $payload['value']]),
-            QuestType::MaidenName => $subject->update(['maiden_name' => $payload['value']]),
+            QuestType::MaidenName => $subject->update(['maiden_name' => \App\Support\Surname::format($payload['value'])]),
             // Le hook saving de Person géocode l'adresse (BAN) au passage.
             QuestType::Address => $subject->update(['address' => $payload['value']]),
             QuestType::ParentFather => $this->applyParent($user, $subject, $payload['parent_id'], 'father'),

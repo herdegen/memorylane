@@ -119,12 +119,12 @@ class PersonControllerTest extends TestCase
         ]);
 
         $response->assertStatus(201)
-            ->assertJsonPath('person.name', 'Marie Dupont')
+            ->assertJsonPath('person.name', 'Marie DUPONT')
             ->assertJsonPath('person.slug', 'marie-dupont');
 
         $this->assertDatabaseHas('people', [
             'user_id' => $this->user->id,
-            'name' => 'Marie Dupont',
+            'name' => 'Marie DUPONT',
             'slug' => 'marie-dupont',
         ]);
     }
@@ -152,7 +152,7 @@ class PersonControllerTest extends TestCase
 
         $response->assertStatus(201);
 
-        $person = Person::where('name', 'Jean Dupont')
+        $person = Person::where('name', 'Jean DUPONT')
             ->where('slug', '!=', 'jean-dupont')
             ->first();
 
@@ -236,11 +236,11 @@ class PersonControllerTest extends TestCase
         ]);
 
         $response->assertStatus(200)
-            ->assertJsonPath('person.name', 'New Name');
+            ->assertJsonPath('person.name', 'New NAME');
 
         $this->assertDatabaseHas('people', [
             'id' => $person->id,
-            'name' => 'New Name',
+            'name' => 'New NAME',
             'slug' => 'new-name',
         ]);
     }
@@ -254,7 +254,7 @@ class PersonControllerTest extends TestCase
         ]);
 
         $response->assertOk();
-        $this->assertSame('Jeanne Martin', $person->fresh()->name);
+        $this->assertSame('Jeanne MARTIN', $person->fresh()->name);
     }
 
     public function test_can_delete_person(): void

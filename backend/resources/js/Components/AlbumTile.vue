@@ -18,7 +18,7 @@
           alt=""
           class="absolute inset-0 w-full h-full object-cover transition-[opacity,transform] ease-out"
           :class="k === index ? 'opacity-100' : 'opacity-0'"
-          :style="{ transitionDuration: k === index && animating ? '700ms, 2600ms' : '700ms, 300ms', transform: k === index && animating ? 'scale(1.08)' : 'scale(1)' }"
+          :style="{ objectPosition: focusOf(k), transitionDuration: k === index && animating ? '700ms, 2600ms' : '700ms, 300ms', transform: k === index && animating ? 'scale(1.08)' : 'scale(1)' }"
           loading="lazy"
           decoding="async"
         />
@@ -60,6 +60,7 @@ const props = defineProps({
 
 // ---- Couverture vivante ------------------------------------------------------
 const frames = computed(() => (props.album.previews || []).map((p) => p.small));
+const focusOf = (k) => props.album.previews?.[k]?.focus || undefined;
 const index = ref(0);
 const hovering = ref(false);
 const activated = ref(false);

@@ -3,16 +3,15 @@
   <div v-if="circles.length > 1" class="relative" ref="rootRef">
     <button
       type="button"
-      class="flex items-center gap-1.5 h-10 pr-1 rounded-chip text-sm font-semibold text-surface-900
-             hover:underline underline-offset-4 decoration-brand-500 decoration-2
-             focus:outline-hidden focus:ring-2 focus:ring-brand-500 transition-colors max-w-full xl:max-w-44 min-[1400px]:max-w-56"
+      class="flex items-center gap-2 h-10 pl-2.5 pr-2 rounded-chip border border-surface-400 bg-white text-[15px] font-semibold text-surface-900
+             hover:border-brand-500 focus:outline-hidden focus:ring-2 focus:ring-brand-500 transition-colors max-w-full xl:max-w-52 min-[1400px]:max-w-72"
       :aria-expanded="sheet ? undefined : open"
       :aria-haspopup="sheet ? 'dialog' : 'menu'"
       @click="sheet ? $emit('open') : (open = !open)"
     >
-      <CircleKindIcon :kind="current?.kind" class="w-4.5 h-4.5 shrink-0 text-brand-600" />
+      <CircleKindIcon :kind="current?.kind" class="w-5 h-5 shrink-0 text-brand-600" />
       <span class="truncate">{{ current?.name }}</span>
-      <IconChevron class="w-4 h-4 shrink-0 text-surface-500 transition-transform" :class="{ 'rotate-180': open }" />
+      <IconChevron class="w-4.5 h-4.5 shrink-0 text-surface-900 transition-transform" :class="{ 'rotate-180': open }" />
     </button>
 
     <div v-show="open && !sheet" role="menu" class="absolute left-0 mt-2 w-80 bg-white border border-surface-200 rounded-2xl shadow-warm-lg p-2 z-50">

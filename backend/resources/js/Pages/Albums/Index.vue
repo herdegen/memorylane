@@ -123,6 +123,7 @@
               alt=""
               class="absolute inset-0 w-full h-full object-cover transition-opacity duration-1000"
               :class="k === heroIndex ? 'opacity-100' : 'opacity-0'"
+              :style="{ objectPosition: focusOf(p) }"
               decoding="async"
             />
           </span>
@@ -133,7 +134,7 @@
           </span>
           <span v-if="featuredExtras.length > 1" class="hidden lg:grid grid-cols-2 w-[32%] shrink-0 gap-px">
             <span v-for="p in featuredExtras" :key="p" class="relative block overflow-hidden bg-surface-700">
-              <img :src="p" alt="" class="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" />
+              <img :src="p" alt="" class="absolute inset-0 w-full h-full object-cover" :style="{ objectPosition: focusOf(p) }" loading="lazy" decoding="async" />
             </span>
           </span>
         </span>
@@ -393,6 +394,7 @@ const resetFilters = () => { theme.value = null; query.value = ''; };
 const featured = computed(() => props.albums.find((a) => a.id === props.discovery?.featured?.id) || null);
 // Moitié pour la grande photo (qui change), moitié pour la mosaïque.
 const featuredPreviews = computed(() => (featured.value?.previews || []).map((p) => p.medium || p.small));
+const focusOf = (src) => (featured.value?.previews || []).find((p) => (p.medium || p.small) === src)?.focus || undefined;
 const featuredExtras = computed(() => (featuredPreviews.value.length >= 5 ? featuredPreviews.value.slice(-4) : featuredPreviews.value.length >= 3 ? featuredPreviews.value.slice(-2) : []));
 const featuredFrames = computed(() => featuredPreviews.value.slice(0, Math.max(1, featuredPreviews.value.length - featuredExtras.value.length)));
 const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

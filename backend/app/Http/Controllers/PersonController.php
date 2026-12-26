@@ -166,6 +166,12 @@ class PersonController extends Controller
             }
         }
 
+        foreach (['last_name', 'maiden_name'] as $field) {
+            if (isset($validated[$field])) {
+                $validated[$field] = \App\Support\Surname::format($validated[$field]);
+            }
+        }
+
         return $validated;
     }
 
@@ -900,6 +906,12 @@ class PersonController extends Controller
 
         // Appel « photo de profil » (nom complet + avatar) : le nom inchangé
         // n'est pas redécoupé (il ne deviendrait pas une correction).
+        // Seule la casse du nom diffère : ce n'est pas une correction (fiche commune).
+        foreach (['last_name', 'maiden_name'] as $field) {
+            if (isset($validated[$field]) && mb_strtoupper((string) $person->{$field}) === mb_strtoupper($validated[$field])) {
+                $validated[$field] = $person->{$field};
+            }
+        }
         if (! $request->has('first_name') && ! $request->has('last_name')
             && isset($validated['name']) && $validated['name'] === $person->name) {
             unset($validated['name'], $validated['first_name'], $validated['last_name']);

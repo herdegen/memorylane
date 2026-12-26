@@ -33,8 +33,8 @@ class PersonNameTest extends TestCase
         $response->assertStatus(201);
         $this->assertDatabaseHas('people', [
             'first_name' => 'Jean-Marie',
-            'last_name' => 'Dupont',
-            'name' => 'Jean-Marie Dupont',
+            'last_name' => 'DUPONT',
+            'name' => 'Jean-Marie DUPONT',
         ]);
     }
 
@@ -50,8 +50,8 @@ class PersonNameTest extends TestCase
         $response->assertStatus(201);
         $this->assertDatabaseHas('people', [
             'first_name' => 'Marie Claire',
-            'last_name' => 'Fontaine',
-            'name' => 'Marie Claire Fontaine',
+            'last_name' => 'FONTAINE',
+            'name' => 'Marie Claire FONTAINE',
         ]);
     }
 

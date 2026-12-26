@@ -40,11 +40,11 @@ class AlbumDiscovery
             'select album_id, media_id from (
                 select am.album_id, am.media_id, row_number() over (
                     partition by am.album_id
-                    order by '.$isText.', (am.pin_order is not null) desc,
+                    order by '.$isText.', (al.cover_media_id = am.media_id) desc nulls last, (am.pin_order is not null) desc,
                              exists (select 1 from detected_faces df where df.media_id = m.id and df.person_id is not null) desc,
                              random()
                 ) as rn, '.$isText.' as is_text, min('.$isText.') over (partition by am.album_id) as only_texts
-                from album_media am join media m on m.id = am.media_id
+                from album_media am join media m on m.id = am.media_id join albums al on al.id = am.album_id
                 where am.album_id in ('.implode(',', array_fill(0, count($ids), '?')).')
                   and m.deleted_at is null and m.type = \'photo\'
             ) t where rn <= ? and is_text = only_texts',
@@ -62,9 +62,15 @@ class AlbumDiscovery
                 [now()->month, now()->year, now()->month, now()->year])
             ->get()->keyBy('album_id');
 
-        $albums->each(function (Album $album) use ($picked, $media, $stats) {
+        $focus = $this->focusOf($media);
+
+        $albums->each(function (Album $album) use ($picked, $media, $stats, $focus) {
+            // La couverture choisie d'abord (c'est elle qu'on voit au repos), le reste au hasard.
             $urls = $picked->where('album_id', $album->id)->pluck('media_id')->shuffle()
+                ->sortByDesc(fn ($id) => $id === $album->cover_media_id)
                 ->map(fn ($id) => isset($media[$id]) ? [
+                    // Où regarder dans la photo, pour ne pas couper les têtes (object-position).
+                    'focus' => $focus[$id] ?? null,
                     'small' => $this->mediaService->thumbnailUrl($media[$id]),
                     'medium' => $this->mediaService->thumbnailUrl($media[$id], ['medium', 'small', 'thumbnail']),
                     // Plein écran (fond de la page Albums sur la télévision).
@@ -83,6 +89,35 @@ class AlbumDiscovery
             $album->month_photos = (int) ($st->month_photos ?? 0);
             $album->month_year = $st?->month_year ? (int) $st->month_year : null;
         });
+    }
+
+    /**
+     * Centre des visages principaux de chaque photo, en « x% y% ». Sans visage
+     * repéré, une photo en hauteur se regarde plutôt vers le haut.
+     *
+     * @param  \Illuminate\Support\Collection<string, Media>  $media
+     * @return array<string, string>
+     */
+    private function focusOf($media): array
+    {
+        $faces = DB::table('detected_faces')->whereIn('media_id', $media->keys())->where('status', '!=', 'dismissed')
+            ->whereNotNull('bounding_box')->get(['media_id', 'bounding_box'])
+            ->groupBy('media_id');
+
+        return $media->map(function (Media $m) use ($faces) {
+            $boxes = collect($faces[$m->id] ?? [])->map(fn ($f) => json_decode($f->bounding_box, true))
+                ->filter(fn ($b) => isset($b['x'], $b['y'], $b['width'], $b['height']) && $b['width'] > 0);
+            if ($boxes->isEmpty()) {
+                return $m->height > $m->width ? '50% 18%' : null;
+            }
+            // Les visages de fond ne tirent pas le cadre.
+            $main = $boxes->filter(fn ($b) => $b['width'] >= 0.5 * $boxes->max('width'));
+            $x = ($main->min('x') + $main->max(fn ($b) => $b['x'] + $b['width'])) / 2;
+            $y = ($main->min('y') + $main->max(fn ($b) => $b['y'] + $b['height'])) / 2;
+
+            // Un peu au-dessus du milieu des visages : de l'air au-dessus des têtes.
+            return round(max(0, min(100, $x))).'% '.round(max(0, min(100, $y - ($m->height > $m->width ? 8 : 4)))).'%';
+        })->filter()->all();
     }
 
     /**
