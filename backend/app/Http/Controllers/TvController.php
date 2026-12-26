@@ -714,7 +714,7 @@ class TvController extends Controller
 
         return Inertia::render('Tv/Tree', [
             ...$this->frame($request, 'tree'),
-            'start' => $this->treeFamily($user, $start),
+            'start' => app(\App\Services\TreeFamily::class)->around($user, $start),
         ]);
     }
 
@@ -724,92 +724,12 @@ class TvController extends Controller
         $user = $request->user();
         abort_unless($this->familyMode($user), 404);
 
-        return response()->json($this->treeFamily($user, $person));
+        return response()->json(app(\App\Services\TreeFamily::class)->around($user, $person));
     }
 
     private function familyQuery(User $user)
     {
         return Person::inFamilyOf($user);
-    }
-
-    private function treeFamily(User $user, string $personId): array
-    {
-        $q = fn () => $this->familyQuery($user)->with('avatar')->withMatchedFacesCount()
-            ->withCount(['media as tv_photos' => fn ($m) => $m->inContext($user)->whereIn('type', ['photo', 'video'])]);
-        $focus = $q()->findOrFail($personId);
-        $byBirth = fn ($query) => $query->orderByRaw('birth_date IS NULL')->orderBy('birth_date')->orderBy('name');
-
-        $parents = $byBirth($q()->whereIn('id', array_filter([$focus->father_id, $focus->mother_id])))->get()
-            ->sortBy(fn ($p) => $p->id === $focus->father_id ? 0 : 1)->values();
-        $children = $byBirth($q()->where(fn ($w) => $w->where('father_id', $focus->id)->orWhere('mother_id', $focus->id)))->get();
-        $siblings = ($focus->father_id || $focus->mother_id)
-            ? $byBirth($q()->where('id', '!=', $focus->id)->where(fn ($w) => $w
-                ->when($focus->father_id, fn ($x) => $x->orWhere('father_id', $focus->father_id))
-                ->when($focus->mother_id, fn ($x) => $x->orWhere('mother_id', $focus->mother_id))))->get()
-            : collect();
-
-        $unions = DB::table('person_relationships')
-            ->where('person1_id', $focus->id)->orWhere('person2_id', $focus->id)
-            ->get()->keyBy(fn ($r) => $r->person1_id === $focus->id ? $r->person2_id : $r->person1_id);
-        $spouses = $q()->whereIn('id', $unions->keys())->get()
-            ->sortBy(fn ($p) => [$unions[$p->id]->end_date ? 1 : 0, $unions[$p->id]->start_date ?? '9999'])->values();
-
-        // Lien de parenté avec soi, pour chaque carte.
-        $paths = $user->person_id ? $this->genealogy->pathsFrom($user->person_id, 8) : [];
-        // Qui a encore de la famille au-delà (flèches sur les cartes).
-        $ids = collect([$focus])->concat($parents)->concat($children)->concat($siblings)->concat($spouses)->pluck('id');
-        // (parmi SA famille : pas de flèche vers des fiches qu'il ne voit pas)
-        $withChildren = $this->familyQuery($user)->whereIn('father_id', $ids)->pluck('father_id')
-            ->concat($this->familyQuery($user)->whereIn('mother_id', $ids)->pluck('mother_id'))->flip();
-        $parentIds = $this->familyQuery($user)->select('people.id')
-            ->whereIn('people.id', collect([$focus])->concat($parents)->concat($children)->concat($siblings)->concat($spouses)
-                ->flatMap(fn ($p) => [$p->father_id, $p->mother_id])->filter()->unique()->values())
-            ->pluck('people.id')->flip();
-
-        $node = function (Person $p) use ($paths, $user, $withChildren, $parentIds) {
-            $relation = $p->id === $user->person_id ? __('Vous')
-                : (isset($paths[$p->id]) ? GenealogyService::relationLabel($paths[$p->id], $p->gender) : null);
-
-            return [
-                'id' => $p->id,
-                'name' => $p->name,
-                'first_name' => SimpleModeController::shortName($p),
-                'life' => $this->lifeLabel($p),
-                'relation' => $relation ? ucfirst($relation) : null,
-                'avatar_url' => $this->avatarUrl($p),
-                'gender' => $p->gender,
-                'deceased' => $p->death_date !== null,
-                'photos' => (int) $p->tv_photos,
-                'has_parents' => isset($parentIds[$p->father_id ?? '']) || isset($parentIds[$p->mother_id ?? '']),
-                'has_children' => isset($withChildren[$p->id]),
-            ];
-        };
-
-        return [
-            'focus' => $node($focus),
-            'parents' => $parents->map($node)->values(),
-            'spouses' => $spouses->map(fn ($p) => $node($p) + ['union' => $this->unionLabel($unions[$p->id], $p)])->values(),
-            'siblings' => $siblings->map($node)->values(),
-            'children' => $children->map($node)->values(),
-        ];
-    }
-
-    /** « Mariés en 1955 », « En couple », « Séparés en 1990 ». */
-    private function unionLabel(object $union, Person $spouse): string
-    {
-        $married = $union->type !== 'partner';
-        if ($union->end_date) {
-            $year = substr($union->end_date, 0, 4);
-
-            return $married ? __('Divorcés en :year', ['year' => $year]) : __('Séparés en :year', ['year' => $year]);
-        }
-        if ($union->start_date) {
-            $year = substr($union->start_date, 0, 4);
-
-            return $married ? __('Mariés en :year', ['year' => $year]) : __('En couple depuis :year', ['year' => $year]);
-        }
-
-        return $married ? __('Mariés') : __('En couple');
     }
 
     private function familyMode(User $user): bool
@@ -1065,15 +985,7 @@ class TvController extends Controller
     /** « 1932 – 2004 », « né en 1987 ». */
     private function lifeLabel(Person $person): ?string
     {
-        if (! $person->birth_date) {
-            return $person->death_date ? '† '.$person->death_date->year : null;
-        }
-
-        return $person->death_date
-            ? $person->birth_date->year.' – '.$person->death_date->year
-            : ($person->gender === 'F'
-                ? __('Née en :year', ['year' => $person->birth_date->year])
-                : __('Né en :year', ['year' => $person->birth_date->year]));
+        return \App\Services\TreeFamily::lifeLabel($person);
     }
 
     private function safe(callable $search): Collection

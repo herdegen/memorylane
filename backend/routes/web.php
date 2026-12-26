@@ -567,6 +567,8 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::get('/', [FamilyTreeController::class, 'index'])->name('index');
         Route::get('/data', [FamilyTreeController::class, 'treeData'])->name('data');
         Route::get('/data/{person}', [FamilyTreeController::class, 'subtree'])->name('subtree');
+        Route::get('/famille/{person?}', [FamilyTreeController::class, 'family'])->whereUuid('person')->name('family');
+        Route::get('/ancetres/{person}', [FamilyTreeController::class, 'ancestors'])->whereUuid('person')->name('ancestors');
 
         // GEDCOM import — réservé aux admins (accès depuis le panneau admin)
         Route::middleware('admin')->group(function () {
