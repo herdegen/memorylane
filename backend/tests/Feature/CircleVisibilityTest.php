@@ -220,7 +220,7 @@ class CircleVisibilityTest extends TestCase
     {
         $this->actingAs($this->friend)->postJson('/people', ['name' => 'Nouveau Pote'])->assertCreated();
 
-        $p = Person::where('name', 'Nouveau Pote')->firstOrFail();
+        $p = Person::where('name', 'Nouveau POTE')->firstOrFail();
         $this->assertFalse($p->in_family_directory);
         $this->assertTrue($p->circles()->whereKey($this->A->id)->exists());
 
@@ -233,7 +233,7 @@ class CircleVisibilityTest extends TestCase
     {
         $this->actingAs($this->family)->postJson('/people', ['name' => 'Cousin Germain'])->assertCreated();
 
-        $p = Person::where('name', 'Cousin Germain')->firstOrFail();
+        $p = Person::where('name', 'Cousin GERMAIN')->firstOrFail();
         $this->assertTrue($p->in_family_directory);
         // Rangée dans la famille de son auteur (multi-familles).
         $this->assertSame([$this->F->id], $p->circles()->pluck('households.id')->all());

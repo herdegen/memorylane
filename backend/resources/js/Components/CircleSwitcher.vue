@@ -4,7 +4,7 @@
     <button
       type="button"
       class="flex items-center gap-2 h-10 pl-2.5 pr-2 rounded-chip border border-surface-400 bg-white text-[15px] font-semibold text-surface-900
-             hover:border-brand-500 focus:outline-hidden focus:ring-2 focus:ring-brand-500 transition-colors max-w-full xl:max-w-52 min-[1400px]:max-w-72"
+             hover:border-brand-500 focus:outline-hidden focus:ring-2 focus:ring-brand-500 transition-colors max-w-full xl:max-w-52 min-[87.5rem]:max-w-72"
       :aria-expanded="sheet ? undefined : open"
       :aria-haspopup="sheet ? 'dialog' : 'menu'"
       @click="sheet ? $emit('open') : (open = !open)"
