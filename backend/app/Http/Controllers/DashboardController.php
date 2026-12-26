@@ -346,7 +346,13 @@ class DashboardController extends Controller
      */
     protected function personOfTheDay(): ?array
     {
-        $ids = Person::inContext(auth()->user())->has('media')->orderBy('id')->pluck('id');
+        // Trois photos au moins si possible : une seule fait vide sur la page.
+        $visible = fn ($q) => $q->inContext(auth()->user())->notAText()->where('type', 'photo');
+        $people = fn (int $min) => Person::inContext(auth()->user())->whereHas('media', $visible, '>=', $min)->orderBy('id')->pluck('id');
+        $ids = $people(3);
+        if ($ids->isEmpty()) {
+            $ids = $people(1);
+        }
         if ($ids->isEmpty()) {
             return null;
         }
@@ -362,10 +368,10 @@ class DashboardController extends Controller
         // les 4 plus récentes font la bande de vignettes.
         $photos = $person->media()
             ->inContext(auth()->user())
+            ->notAText()
             ->where('type', 'photo')
-            ->whereNotNull('taken_at')
             ->with('conversions')
-            ->orderByDesc('taken_at')
+            ->orderByRaw('taken_at desc nulls last')
             ->limit(4)
             ->get();
         $this->mediaService->hydrateSignedUrls($photos);

@@ -36,7 +36,7 @@
                   :eager="i === 0"
                   :img-class="['block w-auto min-w-32 max-w-full object-cover', prints.length === 1 ? 'h-64 sm:h-80 sm:max-w-md' : 'h-56 sm:h-60 sm:max-w-60']"
                 />
-                <span class="mt-4 block text-center font-hand text-xl leading-none text-surface-900">{{ p.caption }}</span>
+                <span v-if="p.caption" class="mt-4 block text-center font-hand text-xl leading-none text-surface-900">{{ p.caption }}</span>
               </component>
               <PersonAvatar
                 v-if="!prints.length && personOfTheDay"
@@ -92,7 +92,7 @@
           </div>
           <ul class="mt-3 grid gap-x-10 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
             <li v-for="(c, i) in shownCelebrations" :key="i" class="min-w-0">
-              <Link :href="`/people/${c.person_id}`" class="group flex items-center gap-3 py-2">
+              <Link :href="`/people/${c.person_id}`" class="group flex items-start gap-3 py-2">
                 <PersonAvatar :name="c.title" :src="c.avatar_url || undefined" :size="12" :img-class="c.kind === 'memorial' ? 'grayscale' : ''" fallback-class="bg-surface-100 text-surface-500 font-semibold" />
                 <span class="min-w-0">
                   <span class="block font-semibold leading-snug text-surface-900 group-hover:underline line-clamp-2">{{ c.title }}</span>
@@ -252,7 +252,7 @@ const prints = computed(() => {
   const groups = props.onThisDay;
   if (!groups.length) {
     return (props.personOfTheDay?.photos ?? []).filter(srcOf).slice(0, PRINTS)
-      .map((m) => ({ media: m, src: srcOf(m), href: `/media/${m.id}`, caption: String(m.taken_at).slice(0, 4) }));
+      .map((m) => ({ media: m, src: srcOf(m), href: `/media/${m.id}`, caption: m.taken_at ? String(m.taken_at).slice(0, 4) : '' }));
   }
   const taken = groups.map((_, i) => (i < PRINTS ? 1 : 0));
   let left = PRINTS - taken.reduce((a, b) => a + b, 0);
