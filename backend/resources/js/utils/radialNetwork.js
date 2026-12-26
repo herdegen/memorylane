@@ -110,15 +110,28 @@ export function radialPositions(centerId, shown, placed, { gap = 92, step = 150 
   };
   measure(centerId);
   const angle = {};
+  const lastStep = (id) => placed[id].steps?.at(-1);
   const spread = (id, from, to) => {
     let at = from;
     const list = children[id] ?? [];
     const total = list.reduce((sum, c) => sum + weight[c], 0) || 1;
+    let before = null;
     list.forEach((c) => {
       const part = ((to - from) * weight[c]) / total;
       angle[c] = at + part / 2;
+      // Les deux parents d'une même personne se touchent, à la frontière de
+      // leurs parts : leurs enfants partent du même endroit.
+      if (before && lastStep(before) === 'p' && lastStep(c) === 'p') {
+        angle[before] = at - 0.01;
+        angle[c] = at + 0.01;
+      }
       spread(c, at, at + part);
       at += part;
+      before = c;
+    });
+    // Un conjoint se tient à côté du sien, quand ils sont sur le même anneau.
+    list.forEach((c) => {
+      if (id !== centerId && lastStep(c) === 's' && placed[c].ring === placed[id].ring) angle[c] = angle[id] + 0.005;
     });
   };
   spread(centerId, -Math.PI, Math.PI);
