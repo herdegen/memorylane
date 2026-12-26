@@ -487,7 +487,7 @@ function layout() {
 
 const inYear = (year) => yearLimit.value === null || (year !== null && year <= yearLimit.value);
 
-const visibleEdges = computed(() => rawEdges.value
+const visibleEdges = computed(() => (nodes.value.length ? rawEdges.value : []) // dépend des positions
   .filter((e) => inYear(e.first_year))
   .map((e) => ({
     ...e,
@@ -544,7 +544,7 @@ const drawnEdges = computed(() => {
 
 const neighbors = computed(() => Object.fromEntries(strongLinks.value));
 
-const selected = computed(() => (selectedId.value ? byId[selectedId.value] ?? null : null));
+const selected = computed(() => (nodes.value.length && selectedId.value ? byId[selectedId.value] ?? null : null));
 
 function touches(e) {
   return e.source === selectedId.value || e.target === selectedId.value;
