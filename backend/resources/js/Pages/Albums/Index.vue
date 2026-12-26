@@ -125,7 +125,7 @@
           />
         </PhotoPrint>
         <span class="min-w-0">
-          <span class="block font-hand text-2xl leading-none text-brand-700">{{ discovery.featured.reason }}</span>
+          <span class="block font-hand text-xl leading-none text-brand-700">{{ discovery.featured.reason }}</span>
           <span class="block mt-1.5 font-display text-xl sm:text-3xl font-semibold text-surface-900 leading-tight group-hover:underline">{{ featured.name }}</span>
           <span class="block text-xs text-surface-500 mt-0.5">{{ $tc(':count photo|:count photos', featured.media_count) }}</span>
         </span>
@@ -134,13 +134,13 @@
 
       <div v-if="listed.length" class="lg:grid lg:grid-cols-[7.5rem_minmax(0,1fr)] lg:gap-8">
         <!-- Ordinateur : la frise des époques, collée en haut -->
-        <nav class="hidden lg:flex flex-col sticky top-24 self-start" :aria-label="$t('Époques')">
+        <nav class="hidden lg:flex flex-col sticky top-24 self-start border-l-2 border-surface-300" :aria-label="$t('Époques')">
           <button
             v-for="s in jumps"
             :key="s.key"
             type="button"
-            class="flex items-baseline justify-between py-1 font-hand text-[26px] leading-none text-left transition"
-            :class="activeSec === s.key ? 'text-brand-700' : 'text-surface-500 hover:text-surface-900'"
+            class="-ml-0.5 flex items-baseline justify-between pl-3.5 py-2 border-l-2 text-[15px] font-semibold text-left transition"
+            :class="activeSec === s.key ? 'border-brand-500 text-surface-900' : 'border-transparent text-surface-500 hover:text-surface-900'"
             @click="jumpTo(s.key)"
           >
             <span>{{ s.short }}</span>
@@ -157,7 +157,7 @@
             :class="s.key === 'archives' ? '-mx-4 sm:mx-0 px-4 sm:px-0 pt-6 pb-1 border-t border-surface-300' : ''"
           >
             <div class="flex items-baseline flex-wrap gap-x-2.5 gap-y-0.5 mb-3">
-              <h2 class="font-display text-2xl sm:text-[32px] font-semibold text-surface-900">{{ s.title }}</h2>
+              <h2 class="font-hand text-[28px] sm:text-[36px] leading-tight text-surface-900">{{ s.title }}</h2>
               <span class="text-[13px] text-surface-500">
                 {{ $tc(':count album|:count albums', s.albums.length) }} · {{ $tc(':count photo|:count photos', s.media) }}
               </span>

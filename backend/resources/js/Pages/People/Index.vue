@@ -112,7 +112,7 @@
               />
             </PhotoPrint>
             <h3 class="mt-3 font-display text-lg font-semibold leading-snug text-surface-900 group-hover:underline">{{ personLabel(person) }}</h3>
-            <p v-if="person.birth_date" class="mt-1 font-hand text-[22px] leading-none text-surface-700">{{ String(person.birth_date).slice(0, 4) }}{{ person.death_date ? ` – ${String(person.death_date).slice(0, 4)}` : '' }}</p>
+            <p v-if="person.birth_date" class="mt-1 font-hand text-[18px] leading-none text-surface-700">{{ String(person.birth_date).slice(0, 4) }}{{ person.death_date ? ` – ${String(person.death_date).slice(0, 4)}` : '' }}</p>
             <p class="mt-1 text-sm text-surface-500">{{ personMeta(person, false) }}</p>
           </Link>
         </div>

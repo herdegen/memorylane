@@ -43,6 +43,24 @@ class AlbumDiscoveryTest extends TestCase
                     && count(collect($albums)->firstWhere('id', $recent->id)['previews']) === 3));
     }
 
+    public function test_apercus_sans_documents_sauf_album_de_documents(): void
+    {
+        $me = User::factory()->create();
+        $mixed = Album::factory()->create(['user_id' => $me->id]);
+        $papers = Album::factory()->create(['user_id' => $me->id]);
+        $photo = Media::factory()->create(['user_id' => $me->id, 'type' => 'photo']);
+        $article = Media::factory()->create(['user_id' => $me->id, 'type' => 'photo', 'is_document' => true]);
+        $letter = Media::factory()->create(['user_id' => $me->id, 'type' => 'photo', 'transcription' => 'Chers parents…']);
+        $mixed->media()->attach([$photo->id, $article->id, $letter->id]);
+        $papers->media()->attach([$article->id, $letter->id]);
+
+        $albums = Album::whereIn('id', [$mixed->id, $papers->id])->get();
+        app(\App\Services\AlbumDiscovery::class)->attach($albums);
+
+        $this->assertCount(1, $albums->firstWhere('id', $mixed->id)->previews);
+        $this->assertCount(2, $albums->firstWhere('id', $papers->id)->previews);
+    }
+
     public function test_place_dans_la_frise_date_de_l_album_sinon_date_mediane(): void
     {
         $me = User::factory()->create();

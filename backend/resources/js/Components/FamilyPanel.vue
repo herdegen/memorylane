@@ -66,7 +66,7 @@
 </PhotoPrint>
 <span class="mt-2.5 block">
                 <p class="text-sm font-semibold text-surface-900 leading-tight line-clamp-2">{{ personLabel(slot === 'father' ? father : mother) }}</p>
-                <p class="font-hand text-[21px] leading-none mt-1 text-surface-600">{{ lifeYears(slot === 'father' ? father : mother) || (slot === 'father' ? $t('père') : $t('mère')) }}</p>
+                <p class="font-hand text-[18px] leading-none mt-1 text-surface-600">{{ lifeYears(slot === 'father' ? father : mother) || (slot === 'father' ? $t('père') : $t('mère')) }}</p>
               </span>
 </Link>
             <button
@@ -119,7 +119,7 @@
 </PhotoPrint>
 <span class="mt-2.5 block">
             <p class="text-sm font-semibold text-surface-900 leading-tight line-clamp-2">{{ personLabel(sibling) }}</p>
-            <p class="font-hand text-[21px] leading-none mt-1 text-surface-600">{{ siblingSub(sibling) }}</p>
+            <p class="font-hand text-[18px] leading-none mt-1 text-surface-600">{{ siblingSub(sibling) }}</p>
           </span>
 </Link>
 
@@ -130,7 +130,7 @@
 </PhotoPrint>
 <span class="mt-2.5 block">
             <p class="text-sm font-bold text-surface-900 leading-tight line-clamp-2">{{ personLabel(person) }}</p>
-            <p class="font-hand text-[21px] leading-none mt-1 text-brand-700">{{ lifeYears(person) }}</p>
+            <p class="font-hand text-[18px] leading-none mt-1 text-brand-700">{{ lifeYears(person) }}</p>
           </span>
 </div>
 
@@ -146,7 +146,7 @@
 </PhotoPrint>
 <span class="mt-2.5 block">
               <p class="text-sm font-semibold text-surface-900 leading-tight line-clamp-2">{{ personLabel(spouse) }}</p>
-              <p class="font-hand text-[21px] leading-none mt-1 text-surface-600">{{ spouseLabel(spouse) }}</p>
+              <p class="font-hand text-[18px] leading-none mt-1 text-surface-600">{{ spouseLabel(spouse) }}</p>
             </span>
 </Link>
           <button
@@ -209,7 +209,7 @@
 </PhotoPrint>
 <span class="mt-2.5 block">
             <p class="text-sm font-semibold text-surface-900 leading-tight line-clamp-2">{{ personLabel(child) }}</p>
-            <p class="font-hand text-[21px] leading-none mt-1 text-surface-600">{{ lifeYears(child) }}</p>
+            <p class="font-hand text-[18px] leading-none mt-1 text-surface-600">{{ lifeYears(child) }}</p>
           </span>
 </Link>
         <button

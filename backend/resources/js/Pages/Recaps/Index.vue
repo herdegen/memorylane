@@ -31,7 +31,7 @@
               <span class="min-w-0 flex-1">
                 <span class="block font-display text-xl sm:text-2xl font-semibold leading-tight text-surface-900 group-hover:underline">{{ r.title }}</span>
                 <span class="block text-sm text-surface-500 mt-1">{{ r.subtitle }} · {{ $tc(':count photo|:count photos', r.photos) }}</span>
-                <span v-if="fresh(r)" class="block font-hand text-[23px] leading-none text-brand-700 mt-2">{{ $tc(':count nouvelle photo|:count nouvelles photos', r.new) }}</span>
+                <span v-if="fresh(r)" class="block font-hand text-[19px] leading-none text-brand-700 mt-2">{{ $tc(':count nouvelle photo|:count nouvelles photos', r.new) }}</span>
               </span>
               <svg class="w-5 h-5 mt-1 text-surface-700" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
             </span>
@@ -54,7 +54,7 @@
             <PhotoPrint corners small :date="r.year" class="transition group-hover:-translate-y-1" image-class="aspect-[4/3] bg-surface-100">
               <img v-if="r.avatar_url" :src="r.avatar_url" alt="" class="w-full h-full object-cover" loading="lazy" />
             </PhotoPrint>
-            <span class="mt-3 block font-hand text-[32px] leading-none text-surface-900">{{ r.year }}</span>
+            <span class="mt-3 block font-hand text-[27px] leading-none text-surface-900">{{ r.year }}</span>
             <span class="block text-sm text-surface-500">{{ r.subtitle }}</span>
             <span v-if="fresh(r)" class="block text-sm font-medium text-brand-700">{{ $tc(':count nouvelle|:count nouvelles', r.new) }}</span>
           </button>

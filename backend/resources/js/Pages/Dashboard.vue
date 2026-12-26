@@ -4,60 +4,62 @@
     <div class="page-container">
       <div class="page-content flex flex-col gap-10 sm:gap-14 px-4 sm:px-6 lg:px-8">
 
-        <!-- ============ La page du jour : la date et le mot d'accueil à
-             gauche, les tirages posés à droite (téléphone : dessous) ============ -->
-        <section class="-order-2 grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-14 lg:items-center" data-tour="today">
-          <div>
-            <p class="font-hand text-[26px] sm:text-[32px] leading-none text-surface-700">{{ formattedToday }}</p>
-            <h1 class="mt-3 font-display text-[34px] sm:text-5xl font-semibold leading-[1.08] text-surface-900 text-balance">
-              {{ user ? $t('Bonjour, :name.', { name: user.name.split(' ')[0] }) : $t('Bonjour.') }}
-            </h1>
-            <template v-if="onThisDay.length">
-              <p class="mt-4 text-[17px] leading-relaxed text-surface-600">{{ dayLine }}</p>
-              <button type="button" class="btn-primary mt-5 min-h-11" @click="playMemories(0)">
+        <!-- ============ Mot d'accueil ============ -->
+        <header class="-order-3">
+          <p class="font-hand text-xl sm:text-2xl leading-none text-surface-600">{{ formattedToday }}</p>
+          <h1 class="mt-2 font-display text-[34px] sm:text-5xl font-semibold leading-tight text-surface-900">
+            {{ user ? $t('Bonjour, :name.', { name: user.name.split(' ')[0] }) : $t('Bonjour.') }}
+          </h1>
+        </header>
+
+        <!-- ============ Un seul sujet par jour : les souvenirs du jour, sinon
+             une personne. Photos et texte côte à côte, même avec une photo ============ -->
+        <section v-if="onThisDay.length || personOfTheDay" class="-order-2" data-tour="today">
+          <h2 class="font-display text-2xl font-semibold text-surface-900">{{ onThisDay.length ? $t('Vos souvenirs du jour') : $t('La personne du jour') }}</h2>
+          <div class="mt-5 flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-14">
+            <div class="flex items-center gap-8 sm:gap-10 overflow-x-auto sm:overflow-visible snap-x -mx-4 px-6 sm:mx-0 sm:px-2 py-3 shrink-0 [scrollbar-width:none]">
+              <component
+                :is="p.href ? Link : 'button'"
+                v-for="(p, i) in prints"
+                :key="p.media.id"
+                :href="p.href"
+                :type="p.href ? undefined : 'button'"
+                class="shrink-0 snap-center max-w-[76vw] transition hover:-translate-y-1"
+                :style="{ rotate: `${TILTS[i % TILTS.length]}deg` }"
+                @click="p.href || playMemories(p.index)"
+              >
+                <!-- 1re photo = image principale du haut de page : pas de lazy -->
+                <PhotoPrint
+                  :src="p.src"
+                  :date="p.media.taken_at"
+                  corners
+                  :eager="i === 0"
+                  :img-class="['block w-auto min-w-32 max-w-full object-cover', prints.length === 1 ? 'h-64 sm:h-80 sm:max-w-md' : 'h-56 sm:h-60 sm:max-w-60']"
+                />
+                <span class="mt-4 block text-center font-hand text-xl leading-none text-surface-900">{{ p.caption }}</span>
+              </component>
+              <PersonAvatar
+                v-if="!prints.length && personOfTheDay"
+                :name="personOfTheDay.name"
+                :src="personOfTheDay.avatar_url"
+                shape="none"
+                eager
+                class="w-48 aspect-[3/4] bg-surface-100"
+                fallback-class="font-display text-7xl font-semibold text-surface-400"
+              />
+            </div>
+            <div v-if="onThisDay.length" class="max-w-xs">
+              <p class="text-[17px] leading-relaxed text-surface-600">{{ dayLine }}</p>
+              <button type="button" class="btn-primary mt-4 min-h-11" @click="playMemories(0)">
                 <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
                 {{ $t('Revivre en diaporama') }}
               </button>
-            </template>
-            <template v-else-if="personOfTheDay">
-              <p class="mt-5 font-hand text-[26px] leading-none text-brand-700">{{ $t('La personne du jour') }}</p>
-              <p class="mt-1.5 font-display text-2xl font-semibold text-surface-900">{{ personOfTheDay.name }}</p>
-              <p class="mt-1.5 text-surface-600">{{ personOfTheDayLine }}</p>
-              <Link :href="`/people/${personOfTheDay.id}`" class="btn-primary mt-5 min-h-11">{{ $t('Voir sa fiche') }}</Link>
-            </template>
-          </div>
-
-          <div class="flex items-center lg:justify-between gap-8 overflow-x-auto sm:overflow-visible snap-x -mx-4 px-6 sm:mx-0 sm:px-2 py-3 [scrollbar-width:none]">
-            <component
-              :is="p.href ? Link : 'button'"
-              v-for="(p, i) in prints"
-              :key="p.media.id"
-              :href="p.href"
-              :type="p.href ? undefined : 'button'"
-              class="shrink-0 snap-center max-w-[76vw] transition hover:-translate-y-1"
-              :class="i % 2 ? 'sm:translate-y-6' : ''"
-              :style="{ rotate: `${TILTS[i % TILTS.length]}deg` }"
-              @click="p.href || playMemories(p.index)"
-            >
-              <!-- 1re photo = image principale du haut de page : pas de lazy -->
-              <PhotoPrint
-                :src="p.src"
-                :date="p.media.taken_at"
-                corners
-                :eager="i === 0"
-                img-class="block h-60 sm:h-64 w-auto min-w-32 max-w-full sm:max-w-60 object-cover"
-              />
-              <span class="mt-4 block text-center font-hand text-[25px] leading-none text-surface-900">{{ p.caption }}</span>
-            </component>
-            <PersonAvatar
-              v-if="!prints.length && personOfTheDay"
-              :name="personOfTheDay.name"
-              :src="personOfTheDay.avatar_url"
-              shape="none"
-              eager
-              class="w-52 aspect-[3/4] bg-surface-100"
-              fallback-class="font-display text-7xl font-semibold text-surface-400"
-            />
+            </div>
+            <div v-else class="max-w-xs">
+              <p class="font-display text-2xl font-semibold leading-snug text-surface-900">{{ personOfTheDay.name }}</p>
+              <p class="mt-2 text-surface-600">{{ personOfTheDayLine }}</p>
+              <Link :href="`/people/${personOfTheDay.id}`" class="btn-secondary mt-4 min-h-11">{{ $t('Voir sa fiche') }}</Link>
+            </div>
           </div>
         </section>
 
@@ -76,83 +78,64 @@
         <!-- Corrections proposées par une autre famille sur une fiche commune -->
         <SharedPeopleCard />
 
-        <div class="grid gap-10 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-14">
-          <!-- ============ Fêtes & anniversaires ============ -->
-          <section v-if="celebrations.length" class="leaf">
-            <h2 class="font-hand text-[30px] leading-none text-surface-900">{{ $t('À souhaiter bientôt') }}</h2>
-            <ul class="mt-3">
-              <li v-for="(c, i) in shownCelebrations" :key="i" class="border-b border-surface-200">
-                <Link :href="`/people/${c.person_id}`" class="group flex items-center gap-3 py-2.5">
-                  <PersonAvatar :name="c.title" :src="c.avatar_url || undefined" :size="10" :img-class="c.kind === 'memorial' ? 'grayscale' : ''" fallback-class="bg-surface-100 text-surface-500 font-semibold" />
-                  <span class="min-w-0">
-                    <span class="block font-semibold leading-snug text-surface-900 group-hover:underline">{{ c.title }}</span>
-                    <span class="block text-sm" :class="c.days_until === 0 ? 'text-brand-700 font-medium' : 'text-surface-500'">{{ c.sub }}</span>
-                  </span>
-                </Link>
-              </li>
-            </ul>
+        <!-- ============ Fêtes & anniversaires : une ligne ============ -->
+        <section v-if="celebrations.length" class="leaf">
+          <div class="flex items-baseline justify-between gap-3">
+            <h2 class="font-display text-2xl font-semibold text-surface-900">{{ $t('À souhaiter bientôt') }}</h2>
             <button
               v-if="celebrations.length > celebrationsShown"
               type="button"
-              class="mt-1 min-h-11 text-sm font-semibold text-surface-700 underline underline-offset-4 hover:text-surface-900"
+              class="min-h-10 text-sm font-semibold text-surface-700 underline underline-offset-4 hover:text-surface-900"
               :aria-expanded="allCelebrations"
               @click="allCelebrations = !allCelebrations"
             >{{ allCelebrations ? $t('Réduire') : $t('Voir plus') }}</button>
-          </section>
-
-          <!-- Récaps à la une : « Prénom au fil des ans » autour de son anniversaire -->
-          <RecapStrip v-if="recaps.length" :recaps="recaps" class="leaf min-w-0" />
-        </div>
+          </div>
+          <ul class="mt-3 grid gap-x-10 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
+            <li v-for="(c, i) in shownCelebrations" :key="i" class="min-w-0">
+              <Link :href="`/people/${c.person_id}`" class="group flex items-center gap-3 py-2">
+                <PersonAvatar :name="c.title" :src="c.avatar_url || undefined" :size="12" :img-class="c.kind === 'memorial' ? 'grayscale' : ''" fallback-class="bg-surface-100 text-surface-500 font-semibold" />
+                <span class="min-w-0">
+                  <span class="block font-semibold leading-snug text-surface-900 group-hover:underline line-clamp-2">{{ c.title }}</span>
+                  <span class="block text-sm" :class="c.days_until === 0 ? 'text-brand-700 font-medium' : 'text-surface-500'">{{ c.sub }}</span>
+                </span>
+              </Link>
+            </li>
+          </ul>
+        </section>
 
         <!-- ============ Une histoire de famille ============ -->
         <Link v-if="story" :href="`/stories/${story.id}`" class="leaf group flex flex-col sm:flex-row gap-6 sm:gap-12 sm:items-center !pt-8">
           <PhotoPrint v-if="story.cover" :src="story.cover" corners class="sm:w-80 shrink-0 mx-1.5 sm:-rotate-1" img-class="w-full h-52 object-cover object-top" />
           <span class="min-w-0 max-w-xl">
-            <span class="block font-hand text-[26px] leading-none text-brand-700">{{ story.new ? $t('Nouvelle histoire de famille') : $t('Une histoire de famille') }}</span>
+            <span class="block font-hand text-[22px] leading-none text-brand-700">{{ story.new ? $t('Nouvelle histoire de famille') : $t('Une histoire de famille') }}</span>
             <span class="mt-2 block font-display text-2xl sm:text-[32px] font-semibold text-surface-900 leading-tight group-hover:underline">{{ story.title }}</span>
             <span v-if="story.summary" class="mt-2.5 block text-surface-600 line-clamp-3">{{ story.summary }}</span>
             <span class="mt-3 block text-sm font-semibold text-surface-900 underline underline-offset-4">{{ $tc('Lire l’histoire (:count chapitre)|Lire l’histoire (:count chapitres)', story.chapters) }}</span>
           </span>
         </Link>
 
-        <!-- ============ Qui ressemble à qui ? (réglage LOOKALIKE_ENABLED) ============ -->
-        <LookalikeCard v-if="lookalikeEnabled" class="leaf" />
+        <!-- Récaps à la une : « Prénom au fil des ans » autour de son anniversaire -->
+        <RecapStrip v-if="recaps.length" :recaps="recaps" class="leaf" />
 
         <!-- ============ Quêtes : complétez la mémoire familiale (téléphone : en premier) ============ -->
         <QuestCard data-tour="quests" class="leaf max-sm:-order-1" />
 
-        <!-- ============ Notifications push (invitation, masquable) ============ -->
+        <!-- ============ Notifications push (seulement si l'appareil peut en recevoir) ============ -->
         <PushPromptCard />
 
         <!-- ============ Bien démarrer (masquable par personne) ============ -->
-        <div
-          v-if="guideVisible"
-          class="relative flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 leaf"
-        >
-          <button
-            @click="hideGuide"
-            class="absolute top-3 right-3 text-surface-400 hover:text-surface-600 transition"
-            :title="$t('Ne plus afficher')"
-            :aria-label="$t('Ne plus afficher')"
-          >
-            <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-          </button>
-          <div class="w-13 h-13 rounded-xl bg-brand-100 flex items-center justify-center shrink-0">
-            <svg class="w-6.5 h-6.5 text-brand-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-            </svg>
-          </div>
+        <section v-if="guideVisible" class="leaf flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
           <div class="flex-1 min-w-0">
-            <h2 class="text-base font-semibold text-surface-900">{{ $t('Bien démarrer avec MemoryLane') }}</h2>
-            <p class="text-sm text-surface-500 mt-0.5">
+            <h2 class="font-semibold text-surface-900">{{ $t('Bien démarrer avec MemoryLane') }}</h2>
+            <p class="text-sm text-surface-600 mt-0.5">
               {{ $t('Importer vos photos, créer des albums, identifier les visages, partager avec vos proches — le guide pas à pas.') }}
             </p>
           </div>
-          <Link href="/guide" class="btn-primary shrink-0">
-            {{ $t('Ouvrir le guide') }}
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
-          </Link>
-        </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <Link href="/guide" class="btn-secondary min-h-11">{{ $t('Ouvrir le guide') }}</Link>
+            <button type="button" class="btn-ghost min-h-11" @click="hideGuide">{{ $t('Ne plus afficher') }}</button>
+          </div>
+        </section>
 
         <!-- ============ Accès rapide (ordinateur ; sur téléphone la barre d'onglets suffit) ============ -->
         <nav class="hidden sm:flex flex-wrap gap-x-10 gap-y-2 leaf font-display text-lg font-semibold text-surface-900" :aria-label="$t('Accès rapide')">
@@ -188,7 +171,6 @@ import CircleInvitationsCard from '@/Components/CircleInvitationsCard.vue';
 import SelfTagsCard from '@/Components/SelfTagsCard.vue';
 import FichePendingCard from '@/Components/FichePendingCard.vue';
 import SharedPeopleCard from '@/Components/SharedPeopleCard.vue';
-import LookalikeCard from '@/Components/LookalikeCard.vue';
 import { useAuth } from '@/Composables/useAuth';
 import { useCircle } from '@/Composables/useCircle';
 import { conversionUrl, slideUrl, thumbnailUrl } from '@/utils/media';
@@ -219,11 +201,6 @@ const props = defineProps({
   showGuide: {
     type: Boolean,
     default: true,
-  },
-  // « Qui ressemble à qui ? » : la carte charge elle-même son contenu.
-  lookalikeEnabled: {
-    type: Boolean,
-    default: false,
   },
   circleInvitations: {
     type: Array,

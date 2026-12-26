@@ -73,7 +73,7 @@
             <span v-else-if="nextStory.years" class="h-full grid place-items-center font-display text-5xl font-semibold text-surface-500 text-center">{{ nextStory.years[0] }}<br />{{ nextStory.years[1] }}</span>
           </PhotoPrint>
           <div class="py-1 flex flex-col gap-2.5 min-w-0 sm:self-center">
-            <span class="font-hand text-[26px] leading-none text-brand-700">{{ $t('À lire ensuite') }}</span>
+            <span class="font-hand text-[22px] leading-none text-brand-700">{{ $t('À lire ensuite') }}</span>
             <StoryBadges :story="nextStory" />
             <h2 class="font-display text-2xl sm:text-4xl font-semibold text-surface-900 leading-tight group-hover:underline">{{ nextStory.title }}</h2>
             <p v-if="nextStory.summary" class="text-[15px] text-surface-600 line-clamp-3">{{ nextStory.summary }}</p>

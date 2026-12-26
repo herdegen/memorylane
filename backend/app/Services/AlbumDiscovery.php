@@ -33,18 +33,21 @@ class AlbumDiscovery
             return;
         }
 
+        $isText = "(case when m.is_document or coalesce(m.transcription, '') <> '' then 1 else 0 end)";
         $picked = collect(DB::select(
+            // Ni document ni article photographié dans les aperçus, sauf dans un
+            // album qui ne contient que cela (cf. Media::scopeNotAText).
             'select album_id, media_id from (
                 select am.album_id, am.media_id, row_number() over (
                     partition by am.album_id
-                    order by (am.pin_order is not null) desc,
+                    order by '.$isText.', (am.pin_order is not null) desc,
                              exists (select 1 from detected_faces df where df.media_id = m.id and df.person_id is not null) desc,
                              random()
-                ) as rn
+                ) as rn, '.$isText.' as is_text, min('.$isText.') over (partition by am.album_id) as only_texts
                 from album_media am join media m on m.id = am.media_id
                 where am.album_id in ('.implode(',', array_fill(0, count($ids), '?')).')
                   and m.deleted_at is null and m.type = \'photo\'
-            ) t where rn <= ?',
+            ) t where rn <= ? and is_text = only_texts',
             [...$ids, self::PREVIEWS_PER_ALBUM]
         ));
         $media = Media::with('conversions')->whereIn('id', $picked->pluck('media_id')->unique())->get()->keyBy('id');

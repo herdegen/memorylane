@@ -18,7 +18,7 @@
         />
         <g v-for="(n, i) in drawing.nodes" :key="i">
           <circle :cx="n.x" :cy="n.y" :r="n.last ? 7.5 : 5.5" stroke-width="2" :class="n.last ? 'fill-brand-600 stroke-brand-600' : 'fill-page stroke-surface-800'" />
-          <text :x="n.tx" :y="n.ty" :text-anchor="n.anchor" class="font-hand text-[23px]" :class="n.last ? 'fill-brand-700' : 'fill-surface-900'">{{ n.name }}</text>
+          <text :x="n.tx" :y="n.ty" :text-anchor="n.anchor" class="font-hand text-[19px]" :class="n.last ? 'fill-brand-700' : 'fill-surface-900'">{{ n.name }}</text>
         </g>
       </svg>
     </Link>
@@ -63,7 +63,7 @@ const drawing = computed(() => {
   const idx = kept.value;
   const last = idx.length - 1;
   const names = idx.map((i) => props.line.steps[i].name);
-  const textWidth = (s) => s.length * 11 + 10;
+  const textWidth = (s) => s.length * 10.5 + 10;
   // Hauteur dessinée : un tronçon abrégé compte pour une seule marche.
   const h = [0];
   for (let k = 1; k <= last; k++) h.push(h[k - 1] + Math.sign(levels.value[idx[k]] - levels.value[idx[k - 1]]));

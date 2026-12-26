@@ -97,7 +97,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <component :is="canEditFaces ? 'button' : 'span'" :type="canEditFaces ? 'button' : undefined" class="ml-fact" :class="{ 'is-missing': !whenText }" :title="canEditFaces ? $t('Corriger la date') : undefined" @click="canEditFaces && editInfo()">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path stroke-linecap="round" d="M3 10h18M8 3v4M16 3v4" /></svg>
-                <span v-if="whenText" class="font-hand text-[23px] leading-none pt-1">{{ whenText }}</span>
+                <span v-if="whenText" class="font-hand text-[19px] leading-none pt-1">{{ whenText }}</span>
                 <template v-else>{{ (canEditFaces ? $t('Dater cette photo') : $t('Date inconnue')) }}</template>
               </component>
               <component :is="where || canEditFaces ? 'button' : 'span'" v-if="where || canEditFaces" type="button" class="ml-fact" :class="{ 'is-missing': !where }" @click="where ? router.visit(whereHref) : geo?.edit()">

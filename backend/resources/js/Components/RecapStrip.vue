@@ -3,7 +3,7 @@
        au crayon de couleur tant que le récap n'a pas été regardé. -->
   <section>
     <div class="flex items-baseline justify-between gap-3 mb-3">
-      <h2 class="font-display text-xl sm:text-2xl font-semibold text-surface-900">{{ onPage ? $t('À la une') : $t('Récaps') }}</h2>
+      <h2 class="font-display text-2xl font-semibold text-surface-900">{{ onPage ? $t('À la une') : $t('Récaps') }}</h2>
       <Link v-if="!onPage" href="/recaps" class="max-sm:min-h-10 inline-flex items-center text-sm font-semibold text-brand-700 dark:text-brand-400 hover:underline">{{ $t('Tous les récaps') }}</Link>
     </div>
     <div class="flex items-start gap-6 overflow-x-auto -mx-4 px-5 sm:mx-0 sm:px-1.5 pt-1.5 pb-1 [scrollbar-width:none]">

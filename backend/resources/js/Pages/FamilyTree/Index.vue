@@ -1094,12 +1094,12 @@ onBeforeUnmount(() => {
 /* Bloc texte : nom en gras + années plus discrètes */
 .ml-tree .card-image-rect .card-label { line-height: 1.25; }
 .ml-tree .card-image-rect .card-label > div:first-child { font-weight: 600; font-size: 14px; }
-.ml-tree .card-image-rect .card-label > div:last-child { font-family: var(--font-hand); font-size: 21px; line-height: 1; margin-top: 3px; color: var(--color-surface-600); }
+.ml-tree .card-image-rect .card-label > div:last-child { font-family: var(--font-hand); font-size: 17px; line-height: 1; margin-top: 3px; color: var(--color-surface-600); }
 
 /* Mobile : cartes agrandies (photo 96px) → texte agrandi d'autant */
 @media (max-width: 767px) {
   .ml-tree .card-image-rect .card-label > div:first-child { font-size: 16px; }
-  .ml-tree .card-image-rect .card-label > div:last-child { font-size: 22px; }
+  .ml-tree .card-image-rect .card-label > div:last-child { font-size: 18px; }
 }
 
 </style>

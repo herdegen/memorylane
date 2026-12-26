@@ -5,7 +5,7 @@
   <div
     v-if="visible"
     class="relative flex flex-col gap-4"
-    :class="bare ? '' : 'sm:flex-row sm:items-center sm:gap-5 bg-white border border-surface-200 rounded-2xl px-4 sm:px-7 py-5 shadow-warm-sm'"
+    :class="bare ? '' : 'leaf sm:flex-row sm:items-center sm:gap-5'"
   >
     <div class="flex gap-4 flex-1 min-w-0" :class="bare ? '' : 'sm:items-center'">
       <span class="w-12 h-12 rounded-xl bg-brand-100 dark:bg-brand-500/15 flex items-center justify-center shrink-0" aria-hidden="true">
@@ -50,7 +50,7 @@ const emit = defineEmits(['ready', 'done']);
 const { isFriends } = useCircle();
 const page = usePage();
 const toast = useToast();
-const { supported, permission, currentEndpoint, needsIosInstall, refresh, subscribe } = usePush();
+const { currentEndpoint, needsIosInstall, canReceive, markImpossible, refresh, subscribe } = usePush();
 
 const visible = ref(false);
 const busy = ref(false);
@@ -69,9 +69,12 @@ const text = computed(() => ({
 onMounted(async () => {
   // iPhone hors application installée : Safari n'a pas les notifications, mais
   // on peut expliquer comment les avoir (la carte ne s'y affichait jamais).
-  if ((supported || needsIosInstall) && !page.props.push?.prompt_dismissed && !page.props.impersonating) {
-    await refresh();
-    visible.value = needsIosInstall || (permission.value !== 'denied' && !currentEndpoint.value);
+  if (!page.props.push?.prompt_dismissed && !page.props.impersonating) {
+    if (needsIosInstall) visible.value = true;
+    else if (await canReceive()) {
+      await refresh();
+      visible.value = !currentEndpoint.value;
+    }
   }
   emit('ready', visible.value);
 });
@@ -88,7 +91,13 @@ const enable = async () => {
     if (!data) toast.info(t('Vous avez refusé les notifications pour ce site.'));
     else toast.success(t('Notifications activées. Réglez-les à tout moment depuis votre profil.'));
     finish();
-  } catch {
+  } catch (e) {
+    // Accord donné mais service d'envoi absent (certains navigateurs) : la
+    // proposition disparaît de cet appareil. Une panne réseau, non.
+    if (!e?.response && e?.name === 'AbortError') {
+      markImpossible();
+      finish();
+    }
     toast.error(t("Impossible d'activer les notifications sur cet appareil."));
   } finally {
     busy.value = false;

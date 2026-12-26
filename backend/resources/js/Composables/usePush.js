@@ -11,6 +11,7 @@ const urlBase64ToUint8Array = (base64String) => {
 };
 
 const SYNC_FLAG = 'ml:push-synced';
+const IMPOSSIBLE_KEY = 'ml:push-impossible';
 // Id serveur de l'abonnement de CET appareil, appris des réponses de
 // POST /push/subscriptions : permet à la déconnexion de le supprimer.
 const SUB_ID_KEY = 'ml:push-sub-id';
@@ -56,7 +57,10 @@ export function usePush() {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isStandalone =
     window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
-  const needsIosInstall = isIos && !isStandalone;
+  // iOS < 16.4 : pas de notification, même installée ; inutile d'en parler.
+  const iosVersion = navigator.userAgent.match(/OS (\d+)_(\d+)/);
+  const iosTooOld = isIos && iosVersion && Number(iosVersion[1]) + Number(iosVersion[2]) / 10 < 16.4;
+  const needsIosInstall = isIos && !isStandalone && !iosTooOld;
 
   const registration = () => navigator.serviceWorker.ready;
 
@@ -72,6 +76,26 @@ export function usePush() {
       return null;
     }
   };
+
+  /**
+   * Cet appareil peut-il vraiment recevoir une notification ? Navigateur sans
+   * notifications, bloquées par l'utilisateur ou par l'entreprise, service
+   * d'envoi absent (déjà constaté ici) : on ne propose rien.
+   */
+  const canReceive = async () => {
+    const key = page.props.push?.vapid_public_key;
+    if (!supported || iosTooOld || !key || Notification.permission === 'denied') return false;
+    try { if (localStorage.getItem(IMPOSSIBLE_KEY)) return false; } catch { /* navigation privée */ }
+    try {
+      const reg = await Promise.race([registration(), new Promise((_, no) => setTimeout(no, 5000))]);
+      const state = await reg.pushManager.permissionState?.({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) });
+      return state !== 'denied';
+    } catch {
+      return false;
+    }
+  };
+  /** L'abonnement a échoué alors que l'accord était donné : on s'en souvient. */
+  const markImpossible = () => { try { localStorage.setItem(IMPOSSIBLE_KEY, '1'); } catch { /* idem */ } };
 
   /** Demande la permission, abonne l'appareil et l'enregistre côté serveur. */
   const subscribe = async () => {
@@ -147,6 +171,8 @@ export function usePush() {
     currentEndpoint,
     isIos,
     needsIosInstall,
+    canReceive,
+    markImpossible,
     refresh,
     subscribe,
     unsubscribeThisDevice,

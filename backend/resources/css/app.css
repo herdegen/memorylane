@@ -15,7 +15,7 @@
   --font-display: Besley, Georgia, serif;
   /* Écriture au crayon : dates et légendes COURTES seulement, jamais un texte
      à lire (lisibilité pour les aînés). Toujours ≥ 20 px. */
-  --font-hand: 'La Belle Aurore', 'Segoe Script', cursive;
+  --font-hand: Kalam, 'Segoe Print', cursive;
 
   /* « Papier noir » : le site est un album de famille. Clair = page gris-vert,
      encre noire ; sombre (plus bas) = page noire, craie blanche. */
