@@ -50,6 +50,26 @@ class FamilyTreeController extends Controller
         return response()->json($nodes->values());
     }
 
+    /** Téléphone : une personne au centre, sa famille autour, ses grands-parents au-dessus. */
+    public function family(Request $request, \App\Services\TreeFamily $tree, ?string $person = null)
+    {
+        $user = $request->user();
+        abort_unless($user->canSeeFamilyDirectory(), 404);
+        $id = $person ?? $tree->startId($user);
+        abort_unless($id, 404);
+        $family = $tree->around($user, $id);
+
+        return response()->json($family + ['grandparents' => (object) $tree->grandparents($user, $family['parents'])]);
+    }
+
+    /** Téléphone : les ancêtres d'une personne, génération par génération. */
+    public function ancestors(Request $request, \App\Services\TreeFamily $tree, string $person)
+    {
+        abort_unless($request->user()->canSeeFamilyDirectory(), 404);
+
+        return response()->json(['generations' => $tree->ancestors($request->user(), $person)]);
+    }
+
     /**
      * Return a subtree centered on a specific person.
      */

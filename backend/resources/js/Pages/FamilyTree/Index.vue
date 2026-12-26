@@ -2,7 +2,10 @@
   <Head :title="$t('Arbre généalogique')" />
   <AppLayout :title="$t('Arbre généalogique')">
     <PeopleSegments />
-    <div class="app-viewport flex relative">
+    <!-- Téléphone : une personne au centre. La grande toile reste pour
+         l'ordinateur, « Voir l'arbre entier » et la marche du lien de parenté. -->
+    <PhoneTree v-if="phoneTree" ref="phoneTreeRef" @overview="openOverview" @loaded="resolveTreeReady" />
+    <div v-else class="app-viewport flex relative">
       <!-- Backdrop (mobile, tiroir ouvert) -->
       <div
         v-if="drawerOpen"
@@ -261,6 +264,12 @@
           {{ $t('Rechercher') }}
         </button>
 
+        <button
+          type="button"
+          class="md:hidden absolute bottom-6 left-3 z-10 h-11 px-4 rounded-full bg-white border border-surface-300 text-sm font-semibold text-surface-900 shadow-warm"
+          @click="closeOverview"
+        >← {{ $t('Vue simple') }}</button>
+
         <!-- Bascule Arbre | Réseau (mobile) : la bascule du panneau est masquée
              sous md et le menu mobile n'affiche « Réseau » qu'en mode amis. -->
         <div
@@ -447,9 +456,10 @@
 
 <script setup>
 import { nextTick, ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PeopleSegments from '@/Components/PeopleSegments.vue';
+import PhoneTree from '@/Components/Tree/PhoneTree.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import axios from 'axios';
 import * as f3 from 'family-chart';
@@ -704,6 +714,9 @@ function pickMainId(raw) {
 // Point de départ de l'arbre : la fiche de l'utilisateur connecté si elle est
 // présente dans l'arbre, sinon la personne la plus centrale.
 function initialMainId(raw) {
+  // Arrivée depuis une fiche (« Voir dans l'arbre »).
+  const asked = new URLSearchParams(window.location.search).get('personne');
+  if (asked && rawById[asked]) return asked;
   const pid = usePage().props?.auth?.user?.person_id;
   if (pid && rawById[pid]) return pid;
   return pickMainId(raw);
@@ -986,11 +999,33 @@ provideTourActions('FamilyTree/Index', {
     chart.updateMainId(me);
     chart.updateTree({ tree_position: 'main_to_middle', scale: isMobile() ? 0.55 : 0.45 });
   },
-  farAncestor,
+  isPhoneTree: () => phoneTree.value,
+  farAncestor: () => (phoneTree.value ? null : farAncestor()),
   walkTo: (id) => loadKinship(id),
 });
 
-onMounted(async () => {
+const phoneTreeRef = ref(null);
+const phoneTree = ref(isMobile() && !new URLSearchParams(window.location.search).get('kinship'));
+const openOverview = async () => {
+  phoneTree.value = false;
+  await nextTick();
+  loadChart();
+};
+const closeOverview = () => {
+  stopKinship();
+  mobileCard.value = false;
+  faceObserver?.disconnect();
+  chart = null;
+  loading.value = true;
+  // La vue simple s'ouvre sur la personne regardée dans la toile.
+  const id = selectedPerson.value?.id;
+  router.replace({ url: id ? `/family-tree?personne=${id}` : '/family-tree', preserveState: true, preserveScroll: true });
+  nextTick(() => { phoneTree.value = true; });
+};
+onMounted(() => { if (!phoneTree.value) loadChart(); });
+
+// Tout l'arbre (centaines de fiches) : chargé seulement pour la grande toile.
+async function loadChart() {
   try {
     const response = await axios.get('/family-tree/data');
     treeNodes.value = response.data;
@@ -1009,7 +1044,7 @@ onMounted(async () => {
 
   const kinshipTarget = new URLSearchParams(window.location.search).get('kinship');
   if (kinshipTarget) loadKinship(kinshipTarget);
-});
+}
 
 onBeforeUnmount(() => {
   clearTimeout(kinshipTimer);

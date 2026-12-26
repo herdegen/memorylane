@@ -16,7 +16,7 @@ class RestrictGuest
     private const ALLOWED_ROUTES = [
         'people.index', 'people.show', 'people.faceAvatar', 'people.avatarImage', 'people.portrait',
         'people.timeline', 'people.kinship',
-        'family-tree.index', 'family-tree.data', 'family-tree.subtree',
+        'family-tree.index', 'family-tree.data', 'family-tree.subtree', 'family-tree.family', 'family-tree.ancestors',
         'media.file',
         'logout',
         'impersonate.leave',

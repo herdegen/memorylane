@@ -106,6 +106,19 @@ function pageTourFor(page) {
   switch (page.component) {
     case 'FamilyTree/Index': {
       if (!family || !user.person_id) return null;
+      if (screenIsMobile()) {
+        return {
+          key: 'page_tree',
+          steps: [
+            {
+              before: async () => { await actions.ready?.(); await new Promise((r) => setTimeout(r, 300)); },
+              element: '.tree-focus',
+              title: t('Vous voici'),
+              text: t('Vous êtes au centre : vos parents au-dessus, vos enfants au-dessous. Touchez quelqu’un pour le mettre au centre à son tour.'),
+            },
+          ],
+        };
+      }
       return {
         key: 'page_tree',
         steps: [
