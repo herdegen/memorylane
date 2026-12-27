@@ -6,7 +6,7 @@
       <!-- Invitation valable -->
       <template v-if="state === 'ok'">
         <div class="bg-linear-to-br from-brand-100 via-brand-50 to-white px-8 pt-8 pb-6 text-center">
-          <div class="text-sm font-semibold text-brand-700">MemoryLane</div>
+          <div class="flex items-center gap-2 font-display text-lg font-semibold text-surface-900"><LogoMark class="w-9 h-9" />MemoryLane</div>
           <div class="mt-5 flex justify-center">
             <PersonAvatar
               :name="person.first_name"
@@ -116,6 +116,7 @@
 </template>
 
 <script setup>
+import LogoMark from '@/Components/LogoMark.vue';
 import { computed } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import FormField from '@/Components/Forms/FormField.vue';

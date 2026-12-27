@@ -68,7 +68,8 @@
     {{-- En-tête --}}
     <tr><td align="center" style="padding:0 0 20px;">
         <div style="font-family:{{ $serif }}; font-size:28px; color:#1c1917; letter-spacing:-0.3px;">
-            <span style="display:inline-block; width:30px; height:30px; line-height:30px; border-radius:8px; background:#ccfbf1; color:#0f766e; font-size:17px; vertical-align:3px; margin-right:6px;">✦</span>MemoryLane
+            @include('mail.partials.logo')
+            MemoryLane
         </div>
         <div style="font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#a8a29e; margin-top:6px;">{{ __('Nos souvenirs entre amis') }}</div>
     </td></tr>

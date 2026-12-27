@@ -35,7 +35,8 @@
     {{-- En-tête --}}
     <tr><td align="center" style="padding:0 0 18px;">
         <div style="font-family:{{ $serif }}; font-size:26px; color:#1c1917;">
-            <span style="display:inline-block; width:28px; height:28px; line-height:28px; border-radius:8px; background:#fde68a; color:#b45309; font-size:16px; vertical-align:3px; margin-right:6px;">✦</span>MemoryLane
+            @include('mail.partials.logo')
+            MemoryLane
         </div>
         <div style="font-size:13px; letter-spacing:2px; text-transform:uppercase; color:#a8a29e; margin-top:6px;">{{ __('La semaine en famille') }}</div>
     </td></tr>

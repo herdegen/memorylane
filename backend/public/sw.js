@@ -83,8 +83,8 @@ self.addEventListener('push', (event) => {
     event.waitUntil(
         self.registration.showNotification(payload.title || 'MemoryLane', {
             body: payload.body || '',
-            icon: payload.icon || '/icons/icon-192.png',
-            badge: payload.badge || '/icons/icon-192.png',
+            icon: payload.icon || '/icons/icon-192.png?v=2',
+            badge: payload.badge || '/icons/badge-96.png?v=2',
             tag: payload.tag || undefined,
             renotify: Boolean(payload.renotify),
             requireInteraction: Boolean(payload.requireInteraction),

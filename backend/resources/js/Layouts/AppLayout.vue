@@ -13,15 +13,8 @@
           <div class="flex min-w-0 xl:shrink-0">
             <div class="shrink-0 flex items-center">
               <Link href="/dashboard" class="flex items-center gap-2 group" :aria-label="$t('Accueil')">
-                <!-- Logo SVG polaroid -->
-                <span class="lg:hidden flex items-center justify-center">
-                  <svg class="w-7 h-7 text-surface-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <rect x="3" y="3" width="18" height="18" rx="3" ry="3"/>
-                    <circle cx="12" cy="10.5" r="3.5"/>
-                    <path d="M3 16l4-4 3 3 4-5 4 6"/>
-                  </svg>
-                </span>
-                <span class="hidden lg:inline font-display text-xl font-semibold text-surface-900">
+                <LogoMark class="w-9 h-9" />
+                <span class="hidden lg:inline xl:hidden min-[1400px]:inline font-display text-xl font-semibold text-surface-900">
                   MemoryLane
                 </span>
               </Link>
@@ -217,6 +210,7 @@
 </template>
 
 <script setup>
+import LogoMark from '@/Components/LogoMark.vue';
 import { ref, watchEffect, onMounted, onUnmounted } from 'vue';
 import { formatLongDate } from '@/utils/format';
 import { Link, router, usePage } from '@inertiajs/vue3';

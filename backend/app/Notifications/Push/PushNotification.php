@@ -21,7 +21,10 @@ abstract class PushNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public const ICON = '/icons/icon-192.png';
+    public const ICON = '/icons/icon-192.png?v=2';
+
+    /** Barre d'état Android : une silhouette blanche (un carré plein, sinon). */
+    public const BADGE = '/icons/badge-96.png?v=2';
 
     /** Catégorie de préférence (cf. User::PUSH_CATEGORIES). */
     abstract public static function category(): string;
@@ -46,7 +49,7 @@ abstract class PushNotification extends Notification implements ShouldQueue
             ->title($title)
             ->body($body)
             ->icon(self::ICON)
-            ->badge(self::ICON)
+            ->badge(self::BADGE)
             ->lang(app()->getLocale())
             ->tag($tag)
             ->data(['url' => $url])

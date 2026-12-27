@@ -1,0 +1,2 @@
+{{-- Logo en tête des mails : l'icône de l'appli (publique), rien si les images sont bloquées. --}}
+<img src="{{ rtrim(config('app.url'), '/') }}/icons/icon-192.png?v=2" width="{{ $size ?? 34 }}" height="{{ $size ?? 34 }}" alt="" style="display:inline-block; width:{{ $size ?? 34 }}px; height:{{ $size ?? 34 }}px; border:0; border-radius:8px; vertical-align:middle; margin-right:9px;">

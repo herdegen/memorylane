@@ -54,7 +54,7 @@ class WeeklyDigest extends Notification implements ShouldQueue
             ->title(__('Cette semaine sur MemoryLane'))
             ->body($body)
             ->icon(PushNotification::ICON)
-            ->badge(PushNotification::ICON)
+            ->badge(PushNotification::BADGE)
             ->lang(app()->getLocale())
             ->tag('weekly-digest')
             ->data(['url' => '/media'])

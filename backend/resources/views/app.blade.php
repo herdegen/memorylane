@@ -10,8 +10,9 @@
         <!-- PWA -->
         <link rel="manifest" href="/manifest.json">
         <meta name="theme-color" content="#dadfd6">
-        <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/icons/icon-192.png">
+        <link rel="icon" href="/favicon.ico?v=2" sizes="32x32">
+        <link rel="icon" href="/icons/favicon.svg?v=2" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-title" content="MemoryLane">

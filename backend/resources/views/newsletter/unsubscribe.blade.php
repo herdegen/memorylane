@@ -19,7 +19,7 @@
 </head>
 <body>
 <div class="wrap">
-    <div class="brand">✦ MemoryLane</div>
+    <div class="brand">@include('mail.partials.logo') MemoryLane</div>
     <div class="card">
         @if ($done === 'unsubscribed')
             <h1>{{ __('C\'est noté, :name.', ['name' => $firstName]) }}</h1>
