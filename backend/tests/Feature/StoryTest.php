@@ -82,6 +82,7 @@ class StoryTest extends TestCase
 
         $this->actingAs($this->alice)->postJson('/stories', $payload + ['cover' => ['style' => 'portrait', 'media_id' => $hidden->id]])->assertStatus(422);
         $this->actingAs($this->alice)->postJson('/stories', $payload + ['cover' => ['style' => 'inconnu']])->assertStatus(422);
+        $this->actingAs($this->alice)->postJson('/stories', $payload + ['cover' => ['style' => 'arms', 'art' => '../secret']])->assertStatus(422);
         $this->actingAs($this->alice)->post('/stories', $payload + ['cover' => ['style' => 'portrait', 'media_id' => $photo->id, 'x' => 40, 'y' => 20, 'zoom' => 1.5]])->assertRedirect();
 
         $story = Story::where('title', 'François, un Lorrain')->sole();

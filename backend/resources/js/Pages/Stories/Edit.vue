@@ -83,14 +83,14 @@
             </div>
             <div v-if="form.cover.style !== 'leather'" class="flex flex-wrap items-center gap-3">
               <button type="button" class="btn-secondary min-h-11" @click="pickCover = true">{{ $t('Choisir l’image') }}</button>
-              <button v-if="form.cover.media_id" type="button" class="btn-ghost min-h-11" @click="form.cover.media_id = null; coverUrl = null">{{ form.cover.style === 'thriller' ? $t('Sans photo : la rue la nuit') : $t('Reprendre la première image') }}</button>
+              <button v-if="form.cover.media_id" type="button" class="btn-ghost min-h-11" @click="form.cover.media_id = null; coverUrl = null">{{ form.cover.style === 'thriller' ? $t('Sans photo : la rue la nuit') : DRAWN_STYLES.includes(form.cover.style) ? $t('Sans photo') : $t('Reprendre la première image') }}</button>
             </div>
-            <div v-if="bookPreview.cover.url && !['cloth', 'leather'].includes(form.cover.style)" class="grid gap-3 max-w-sm text-sm text-surface-700">
+            <div v-if="bookPreview.cover.url && !['cloth', 'leather', 'arms'].includes(form.cover.style)" class="grid gap-3 max-w-sm text-sm text-surface-700">
               <label class="grid grid-cols-[6.5rem_1fr] items-center gap-3">{{ $t('Agrandir') }}<input v-model.number="form.cover.zoom" type="range" min="1" max="4" step="0.05" /></label>
               <label class="grid grid-cols-[6.5rem_1fr] items-center gap-3">{{ $t('Gauche, droite') }}<input v-model.number="form.cover.x" type="range" min="0" max="100" /></label>
               <label class="grid grid-cols-[6.5rem_1fr] items-center gap-3">{{ $t('Haut, bas') }}<input v-model.number="form.cover.y" type="range" min="0" max="100" /></label>
             </div>
-            <div v-if="['cloth', 'place', 'leather'].includes(form.cover.style)" class="flex flex-wrap gap-2" role="group" :aria-label="$t('Couleur du livre')">
+            <div v-if="['cloth', 'place', 'leather', 'arms'].includes(form.cover.style)" class="flex flex-wrap gap-2" role="group" :aria-label="$t('Couleur du livre')">
               <button v-for="k in COVER_COLORS" :key="k" type="button" class="w-10 h-10 rounded-chip border-2" :class="form.cover.color === k ? 'border-brand-500' : 'border-transparent'" :style="{ background: k }" :aria-label="$t('Couleur :n', { n: COVER_COLORS.indexOf(k) + 1 })" :aria-pressed="form.cover.color === k" @click="form.cover.color = k"></button>
             </div>
             <label v-if="form.cover.style === 'place'" class="flex items-center gap-2 text-sm text-surface-700">
@@ -305,7 +305,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import PhotoPicker from '@/Components/PhotoPicker.vue';
 import StoryBook from '@/Components/StoryBook.vue';
-import { COVER_COLORS, COVER_STYLES, coverStyleLabel } from '@/utils/bookCover';
+import { COVER_COLORS, COVER_STYLES, DRAWN_STYLES, coverStyleLabel } from '@/utils/bookCover';
 import MoveButtons from '@/Components/Stories/MoveButtons.vue';
 import { usePeopleDirectory } from '@/Composables/usePeopleDirectory';
 import { useConfirm } from '@/Composables/useConfirm';
@@ -345,6 +345,7 @@ const form = useForm({
     color: props.story.cover?.color || COVER_COLORS[0],
     text: props.story.cover?.text || 'light',
     at: props.story.cover?.at || 'top',
+    art: props.story.cover?.art || null,
   },
   sensitive: !!props.story.sensitive,
   share_with_families: !!props.story.share_with_families,
@@ -415,7 +416,7 @@ const firstImage = computed(() => form.chapters.flatMap((c) => c.blocks).find((b
 const bookPreview = computed(() => ({
   title: form.title || t('Titre de l’histoire'),
   author: props.story.author || usePage().props.auth?.user?.name,
-  cover: { ...form.cover, url: coverUrl.value || (form.cover.style === 'thriller' ? null : firstImage.value ? (firstImage.value.media?.url || thumb(firstImage.value)) : null) },
+  cover: { ...form.cover, url: coverUrl.value || (DRAWN_STYLES.includes(form.cover.style) ? null : firstImage.value ? (firstImage.value.media?.url || thumb(firstImage.value)) : null) },
 }));
 const pickFor = ref(null);
 const addMedia = (selected) => {

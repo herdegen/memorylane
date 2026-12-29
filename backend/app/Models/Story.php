@@ -19,7 +19,7 @@ class Story extends Model
     public const KINDS = ['documented', 'memory', 'legend'];
 
     /** Genres de couverture (mêmes clés que resources/js/utils/bookCover.js). */
-    public const COVER_STYLES = ['cloth', 'portrait', 'place', 'art', 'thriller', 'leather'];
+    public const COVER_STYLES = ['cloth', 'portrait', 'place', 'art', 'thriller', 'leather', 'print', 'arms'];
 
     protected $fillable = [
         'cover', 'user_id', 'household_id', 'share_with_families', 'title', 'summary', 'kind', 'credits', 'album_id', 'sensitive', 'uncertain', 'disagreements', 'published_at',
@@ -178,7 +178,7 @@ class Story extends Model
     public function coverMediaId(): ?string
     {
         // Polar et vieux cuir se passent d'image tant qu'on n'en choisit pas.
-        $drawn = in_array($this->cover['style'] ?? null, ['thriller', 'leather'], true);
+        $drawn = in_array($this->cover['style'] ?? null, ['thriller', 'leather', 'print', 'arms'], true);
 
         return $this->cover['media_id'] ?? ($drawn ? null : ($this->mediaIds()[0] ?? null));
     }
