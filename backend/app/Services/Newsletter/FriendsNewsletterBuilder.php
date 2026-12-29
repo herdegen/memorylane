@@ -412,9 +412,10 @@ class FriendsNewsletterBuilder
         $taken = collect($sections)->pluck('url')->filter()->map(fn ($u) => parse_url($u, PHP_URL_PATH))->all();
         $keys = array_keys(array_filter($all, fn ($f) => ! in_array($f['url'], $taken, true))) ?: array_keys($all);
         $shown = $this->recentRefs('spotlight', count($all));
-        $key = FeatureSpotlights::next($shown, crc32($this->user->id), $keys);
+        $new = FeatureSpotlights::newFor($shown, $this->now, $keys);
+        $key = $new ?? FeatureSpotlights::next($shown, crc32($this->user->id), $keys);
 
-        return ['key' => 'spotlight', 'ref' => $key] + $all[$key]
+        return ['key' => 'spotlight', 'ref' => $key, 'new' => $new !== null] + $all[$key]
             + ['url_abs' => url($all[$key]['url'])];
     }
 

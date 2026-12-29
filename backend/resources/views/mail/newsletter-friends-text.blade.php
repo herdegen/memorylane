@@ -23,7 +23,7 @@
 {!! trans_choice('Il y a :count visage non identifié dans l’album « :album », où tu apparais.|Il y a :count visages non identifiés dans l’album « :album », où tu apparais.', $s['count'], ['album' => $s['album']]) !!} {!! __('Aide-nous à les identifier :') !!}
 {!! $s['url'] !!}
 @elseif ($s['key'] === 'spotlight')
-{!! __('À découvrir — :title : :text', ['title' => $s['title'], 'text' => $s['text']]) !!} {!! $s['url_abs'] !!}
+{!! ($s['new'] ?? false) ? __('Nouveau sur MemoryLane — :title : :text', ['title' => $s['title'], 'text' => $s['text']]) : __('À découvrir — :title : :text', ['title' => $s['title'], 'text' => $s['text']]) !!} {!! $s['url_abs'] !!}
 @endif
 
 @endforeach

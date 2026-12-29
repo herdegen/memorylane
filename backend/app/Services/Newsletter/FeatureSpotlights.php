@@ -16,9 +16,12 @@ class FeatureSpotlights
      * (une fois, en tête de lettre, « Nouveau »), puis elle rejoint la
      * rotation ordinaire.
      *
-     * @var array<string, string> clé => dernier jour de mise en avant
+     * @var array<string, string|array{0: string, 1: string}> clé => dernier jour, ou [premier jour, dernier jour]
      */
-    public const NEW = ['histoires' => '2026-11-30', 'carte_temps' => '2026-11-30', 'origines' => '2026-12-27'];
+    public const NEW = ['histoires' => '2026-11-30', 'carte_temps' => '2026-11-30', 'origines' => '2026-12-27', 'peau_neuve' => ['2026-12-29', '2027-01-17']];
+
+    /** Annonces d'un moment : jamais dans la rotation ordinaire (« peau neuve » six mois plus tard…). */
+    public const ONCE = ['peau_neuve'];
 
     /**
      * Les fonctionnalités, textes dans la langue courante.
@@ -28,6 +31,12 @@ class FeatureSpotlights
     public static function all(): array
     {
         return [
+            'peau_neuve' => [
+                'title' => __('Le site fait peau neuve'),
+                'text' => __('Nouveau logo, nouvelles couleurs : MemoryLane ressemble maintenant à un vrai album de photos, clair ou noir selon ton goût. Et surtout, on s’y retrouve mieux. Au téléphone, l’arbre te place au centre, avec tes parents et tes grands-parents au-dessus : touche quelqu’un et c’est lui qui passe au centre. La carte est plus simple, la recherche trouve aussi les albums et les histoires, et les gros albums ont un diaporama des plus belles photos, en trois minutes. Quelque chose te gêne ou te manque ? Réponds simplement à ce mail.'),
+                'url' => '/family-tree',
+                'cta' => __('Voir le nouvel arbre'),
+            ],
             'histoires' => [
                 'title' => __('Les histoires de famille'),
                 'text' => __('Des documents, des souvenirs et des photos réunis en une vraie histoire, chapitre par chapitre, avec ce qu’on sait, ce qu’on suppose et les questions qui restent. Chaque dimanche, la lettre en publie un épisode. Toi aussi, tu peux en raconter une, ou répondre aux questions posées à la famille.'),
@@ -134,6 +143,12 @@ class FeatureSpotlights
         $neutral = array_intersect_key(self::all(), array_flip(['albums_identifies', 'import_drive', 'telephone', 'recherche']));
 
         return [
+            'peau_neuve' => [
+                'title' => __('Le site fait peau neuve'),
+                'text' => __('Nouveau logo, nouvelles couleurs : MemoryLane ressemble maintenant à un vrai album de photos, clair ou noir selon ton goût. Et surtout, on s’y retrouve mieux, au téléphone comme sur ordinateur. La carte est plus simple, la recherche trouve aussi les albums et les histoires, et les gros albums ont un diaporama des plus belles photos, en trois minutes. Quelque chose te gêne ou te manque ? Réponds simplement à ce mail.'),
+                'url' => '/albums',
+                'cta' => __('Voir les albums'),
+            ],
             'souvenirs_ensemble' => [
                 'title' => __('Vos souvenirs ensemble'),
                 'text' => __('Sur la fiche d’un ami, retrouve toutes les photos où vous êtes tous les deux, de la première à la dernière, et raconte comment vous vous êtes connus.'),
@@ -181,8 +196,10 @@ class FeatureSpotlights
      */
     public static function newFor(array $shown, CarbonInterface $today, array $keys): ?string
     {
-        foreach (self::NEW as $key => $until) {
-            if (in_array($key, $keys, true) && ! in_array($key, $shown, true) && $today->toDateString() <= $until) {
+        $day = $today->toDateString();
+        foreach (self::NEW as $key => $period) {
+            [$from, $until] = is_array($period) ? $period : ['', $period];
+            if (in_array($key, $keys, true) && ! in_array($key, $shown, true) && $day >= $from && $day <= $until) {
                 return $key;
             }
         }
@@ -199,7 +216,7 @@ class FeatureSpotlights
      */
     public static function next(array $shownRecentFirst, int $seed, ?array $keys = null): string
     {
-        $keys ??= array_keys(self::all());
+        $keys = array_values(array_diff($keys ?? array_keys(self::all()), self::ONCE));
         mt_srand($seed);
         shuffle($keys);
         mt_srand();

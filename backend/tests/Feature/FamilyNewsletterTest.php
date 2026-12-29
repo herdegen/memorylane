@@ -192,7 +192,7 @@ class FamilyNewsletterTest extends TestCase
         $this->assertFalse($last['new']);
 
         // Passé la période de mise en avant, plus de priorité, même jamais montrée.
-        Carbon::setTestNow('2027-01-03 18:30');
+        Carbon::setTestNow('2027-02-07 18:30');
         $this->featuredPerson('Paul');
         $late = $this->build($this->cousin);
         $this->assertFalse(collect($late['sections'])->firstWhere('key', 'spotlight')['new']);
@@ -271,5 +271,23 @@ class FamilyNewsletterTest extends TestCase
     {
         $this->actingAs($this->me)->putJson('/profile/newsletter', ['enabled' => false])->assertOk();
         $this->assertFalse($this->me->fresh()->wantsNewsletter());
+    }
+
+    /** « Le site fait peau neuve » : en tête à partir du 29/12, une fois, et jamais des mois plus tard. */
+    public function test_annonce_peau_neuve_une_seule_fois(): void
+    {
+        $today = fn (string $d) => \Carbon\Carbon::parse($d);
+        $keys = array_keys(\App\Services\Newsletter\FeatureSpotlights::all());
+        $new = fn (array $shown, string $d) => \App\Services\Newsletter\FeatureSpotlights::newFor($shown, $today($d), $keys);
+
+        $this->assertSame('peau_neuve', $new([], '2027-01-03'));
+        $this->assertNull($new(['peau_neuve'], '2027-01-10'));
+        $this->assertNull($new([], '2027-02-07'));
+        foreach (range(1, 60) as $seed) {
+            $this->assertNotSame('peau_neuve', \App\Services\Newsletter\FeatureSpotlights::next([], $seed));
+        }
+        $friends = \App\Services\Newsletter\FeatureSpotlights::friends()['peau_neuve']['text'];
+        $this->assertStringNotContainsStringIgnoringCase('arbre', $friends);
+        $this->assertStringNotContainsStringIgnoringCase('famille', $friends);
     }
 }
