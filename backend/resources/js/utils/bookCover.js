@@ -1,7 +1,7 @@
 import { t } from '@/i18n';
 
 // Genres de couverture (Components/StoryBook.vue ; mêmes clés que Story::COVER_STYLES).
-export const COVER_STYLES = ['cloth', 'portrait', 'place', 'art', 'thriller', 'leather'];
+export const COVER_STYLES = ['cloth', 'portrait', 'place', 'art', 'thriller', 'leather', 'print', 'arms'];
 export const coverStyleLabel = (key) => ({
   cloth: t('Toile'),
   portrait: t('Biographie'),
@@ -9,9 +9,13 @@ export const coverStyleLabel = (key) => ({
   art: t('Livre d’art'),
   thriller: t('Polar'),
   leather: t('Vieux cuir'),
+  print: t('Gravure'),
+  arms: t('Blason'),
 }[key]);
 
-export const COVER_COLORS = ['#1f4d43', '#6b2434', '#27416b', '#6a4c1c', '#8a3d1d', '#3b4048'];
+export const COVER_COLORS = ['#1f4d43', '#6b2434', '#27416b', '#6a4c1c', '#8a3d1d', '#3b4048', '#a3161c'];
+// Genres qui ont leur propre dessin : sans photo choisie, ils n'empruntent pas la première image.
+export const DRAWN_STYLES = ['thriller', 'leather', 'print', 'arms'];
 
 // « François Eiselé, les deux guerres d'un Lorrain » : le nom, puis le sous-titre.
 export function splitTitle(title = '') {

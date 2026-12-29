@@ -1,7 +1,7 @@
 <template>
   <!-- Une histoire = un livre. Sa couverture a un genre, comme en librairie :
        biographie (portrait plein cadre), récit ou voyage (photo teintée),
-       livre d'art, polar, vieux cuir, ou simple toile. Le livre s'entrouvre
+       livre d'art, polar, vieux cuir, gravure sur bois, blason, ou simple toile. Le livre s'entrouvre
        au survol et s'ouvre quand on le choisit. -->
   <component
     :is="preview ? 'span' : Link"
@@ -28,9 +28,21 @@
         <span class="book-years">{{ parts.sub || (story.years ? `${story.years[0]} – ${story.years[1]}` : '') }}</span>
       </span>
 
+      <!-- Blason : la couverture est l'écu, son champ, sa fasce (le titre) et son meuble -->
+      <template v-else-if="look === 'arms'">
+        <span class="book-charge"><img v-if="image || c.art" :src="image || `/images/covers/${c.art}.svg`" alt="" loading="lazy" decoding="async" /></span>
+        <span class="book-band"><span class="book-title">{{ parts.main }}</span></span>
+        <span class="book-foot">
+          <span v-if="parts.sub" class="book-sub">{{ parts.sub }}</span>
+          <span v-if="story.author" class="book-author">{{ story.author }}</span>
+        </span>
+      </template>
+
       <template v-else>
         <span class="book-image">
           <img v-if="image" :src="image" alt="" loading="lazy" decoding="async" :style="framing" />
+          <!-- Gravure sans photo : un village badois, ses vignes, son clocher -->
+          <img v-else-if="look === 'print'" src="/images/covers/oberweier.svg" alt="" loading="lazy" decoding="async" />
           <!-- Polar sans photo : une rue la nuit -->
           <svg v-else-if="look === 'thriller'" viewBox="0 0 500 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
             <defs>
@@ -196,4 +208,23 @@ const open = (e) => {
 .book-tooling { position: absolute; inset: 5% 5% 5% 9%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6%; padding: 9%; text-align: center; border: 1.5px solid currentColor; outline: 1px solid currentColor; outline-offset: -7px; }
 .book--leather .book-title { font-size: 10.4cqw; }
 .book-ornament { width: 22%; aspect-ratio: 1; flex: none; background: currentColor; clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%); }
+
+/* Gravure sur bois, façon almanach : titre à l'encre dans le ciel */
+.book--print .book-cover { background: #f0e4c8; color: #1c2a33; }
+.book--print .book-image:has(img[style]) { inset: 34% 0 0; }
+.book--print .book-image img[style] { filter: grayscale(1) contrast(1.35); mix-blend-mode: multiply; }
+.book--print .book-shade { display: none; }
+.book--print .book-text { top: 5.5%; text-align: center; }
+.book--print .book-title { font-size: 11.6cqw; line-height: 1.06; }
+.book--print .book-sub { margin-top: 2.5%; font-size: 7cqw; font-weight: 600; color: #a34022; }
+.book--print .book-author { position: absolute; z-index: 1; bottom: 3%; right: 5%; max-width: 32%; text-align: right; font-size: 4.6cqw; color: #f0e4c8; }
+
+/* Blason */
+.book--arms .book-cover { background: linear-gradient(120deg, rgb(255 255 255 / .1), transparent 45%, rgb(0 0 0 / .16)), var(--cloth); }
+.book-charge { position: absolute; inset: 7% 8% 53% 12%; display: flex; align-items: flex-end; justify-content: center; }
+.book-charge img { width: 100%; max-height: 100%; object-fit: contain; object-position: 50% 100%; }
+.book-band { position: absolute; inset: 48.5% 0 23%; display: flex; align-items: center; justify-content: center; padding: 0 6% 0 9%; text-align: center; background: #f5f1e6; color: #1b1213; box-shadow: 0 0 0 1px rgb(27 18 19 / .75); }
+.book--arms .book-title { font-size: 8.4cqw; line-height: 1.12; }
+.book-foot { position: absolute; left: 9%; right: 6%; top: 80%; bottom: 4%; display: flex; flex-direction: column; justify-content: space-between; text-align: center; }
+.book--arms .book-sub { font-family: var(--font-display); font-size: 7cqw; }
 </style>
