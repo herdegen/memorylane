@@ -444,17 +444,22 @@
     </template>
 
     <!-- ================= Galerie mosaïque pleine largeur ================= -->
+    <div v-if="album.media && album.media.length > 0" id="album-grid" :class="selectionMode ? 'max-sm:pb-28' : ''">
+    <section v-for="group in shownGroups" :key="group.key">
+    <!-- Album de plusieurs époques : ses photos rangées par année -->
+    <h3 v-if="group.title" class="px-4 sm:px-8 pt-7 pb-2 font-hand text-2xl sm:text-3xl text-surface-900">
+      {{ group.title }}
+      <span class="font-sans text-[13px] text-surface-500 ml-1">{{ $tc(':count média|:count médias', group.total) }}</span>
+    </h3>
     <div
-      v-if="album.media && album.media.length > 0"
-      id="album-grid"
-      class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 auto-rows-[124px] sm:auto-rows-[200px] xl:auto-rows-[230px] grid-flow-dense gap-0.5 sm:gap-1 p-0.5 sm:p-1 mt-2 sm:mt-0"
-      :class="selectionMode ? 'max-sm:pb-28' : ''"
+      class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 auto-rows-[124px] sm:auto-rows-[200px] xl:auto-rows-[230px] grid-flow-dense gap-0.5 sm:gap-1 p-0.5 sm:p-1"
+      :class="group.title ? '' : 'mt-2 sm:mt-0'"
     >
       <div
-        v-for="(media, index) in shownMedia"
+        v-for="{ media, index, place } in group.items"
         :key="media.id"
         class="relative"
-        :class="mosaicSpan(index)"
+        :class="group.total < 3 ? '' : mosaicSpan(place)"
       >
         <span
           v-if="isOwner && isPinned(media)"
@@ -470,6 +475,8 @@
           @toggle-selection="(m, event) => applySelection(media, index, event)"
         />
       </div>
+    </div>
+    </section>
     </div>
 
     <!-- Empty State (v-else de la galerie : rien entre les deux) -->
@@ -614,6 +621,7 @@ import BottomSheet from '@/Components/BottomSheet.vue';
 import { bestPhotos, BEST_COUNT } from '@/utils/bestPhotos';
 import BaseModal from '@/Components/BaseModal.vue';
 import { formatDuration, formatLongDate, formatMediaDate } from '@/utils/format';
+import { yearGroups } from '@/utils/albumYears';
 import { usePhotoSwipe } from '@/Composables/usePhotoSwipe';
 import { useToast } from '@/Composables/useToast';
 import { useConfirm } from '@/Composables/useConfirm';
@@ -895,7 +903,7 @@ const momentSuggestions = computed(() => {
   const list = [...props.moments.map((m) => m.person), ...participantsPreview.value];
   return list.filter((p, i) => list.findIndex((o) => o.id === p.id) === i);
 });
-const albumMedia = computed(() => {
+const filteredMedia = computed(() => {
   let all = props.album.media || [];
   if (unidentifiedOnly.value) all = all.filter((m) => (m.pending_faces_count || 0) > 0);
   if (idsFilter.value) {
@@ -906,11 +914,22 @@ const albumMedia = computed(() => {
   const ids = new Set(placeFilter.value.media_ids);
   return all.filter((m) => ids.has(m.id));
 });
+// Album de plusieurs époques : par année (pas un voyage ni une cérémonie).
+const groups = computed(() => (['voyage', 'mariage', 'bapteme'].includes(props.album.theme) ? null : yearGroups(filteredMedia.value)));
+const albumMedia = computed(() => (groups.value ? groups.value.flatMap((g) => g.media) : filteredMedia.value));
 // Gros album : la galerie arrive par paquets (le mariage : 465 tuiles). Le
 // nombre affiché est retenu, pour revenir au même endroit après une photo.
 const PAGE = 60;
 const shown = useRemember(ref(PAGE), `album-shown-${props.album.id}`);
 const shownMedia = computed(() => albumMedia.value.slice(0, shown.value));
+// Ce qui est affiché, par groupe ; `index` reste la place dans tout l'album
+// (visionneuse, sélection), `place` celle dans le groupe (mosaïque).
+const shownGroups = computed(() => {
+  let index = 0;
+  return (groups.value || [{ key: 'all', title: null, media: albumMedia.value }])
+    .map((g) => ({ key: g.key, title: g.title, total: g.media.length, items: g.media.map((media, place) => ({ media, place, index: index++ })).filter((i) => i.index < shown.value) }))
+    .filter((g) => g.items.length);
+});
 const showMore = () => { shown.value += PAGE; };
 const moreEl = ref(null);
 let moreObserver = null;
