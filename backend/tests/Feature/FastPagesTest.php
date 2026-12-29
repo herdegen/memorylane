@@ -51,7 +51,7 @@ class FastPagesTest extends TestCase
         ]));
 
         $this->withoutVite()->get('/_essai', [
-            'X-Inertia' => 'true', 'X-Inertia-Version' => (string) Inertia::getVersion(),
+            'X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
             'X-Inertia-Partial-Component' => 'Dashboard', 'X-Inertia-Partial-Data' => 'a',
         ])->assertOk()->assertJsonPath('props.a.ok', true)->assertJsonMissingPath('props.b');
     }
