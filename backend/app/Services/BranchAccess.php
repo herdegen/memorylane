@@ -138,7 +138,7 @@ class BranchAccess
     {
         if ($this->links === null) {
             $parents = $children = [];
-            foreach (DB::table('people')->whereNull('deleted_at')->get(['id', 'father_id', 'mother_id']) as $p) {
+            foreach (GenealogyService::peopleRows() as $p) {
                 foreach ([$p->father_id, $p->mother_id] as $parentId) {
                     if ($parentId) {
                         $parents[$p->id][] = $parentId;

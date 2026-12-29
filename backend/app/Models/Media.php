@@ -325,7 +325,8 @@ class Media extends Model
         // combinée en OU dans la requête des médias, PostgreSQL recalculait
         // la règle des albums pour toute la table album_media (≈ 1,5 s pour
         // un compte non admin sur les données réelles). Même ensemble.
-        $albumIds = Album::query()->accessibleBy($user)->pluck('albums.id')->all();
+        $albumIds = \App\Support\RequestMemo::remember("albums:{$user->id}",
+            fn () => Album::query()->accessibleBy($user)->pluck('albums.id')->all());
         // Partagé avec une branche de l'arbre dont le compte fait partie.
         $branchIds = app(\App\Services\BranchAccess::class)->sharedIds($user, \App\Models\BranchShare::MEDIA);
 

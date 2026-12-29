@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Person;
 use App\Models\User;
+use App\Support\RequestMemo;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -64,18 +65,14 @@ class GenealogyService
             return [];
         }
 
-        $parents = [];
-        $children = [];
-        foreach (DB::table('people')->whereNull('deleted_at')->get(['id', 'father_id', 'mother_id']) as $p) {
-            foreach ([$p->father_id, $p->mother_id] as $parentId) {
-                if ($parentId) {
-                    $parents[$p->id][] = $parentId;
-                    $children[$parentId][] = $p->id;
-                }
-            }
-        }
+        return RequestMemo::remember("closeness:$selfPersonId", fn () => $this->computeCloseness($selfPersonId));
+    }
+
+    private function computeCloseness(string $selfPersonId): array
+    {
+        [$parents, $children] = $this->parentLinks();
         $spouses = [];
-        foreach (DB::table('person_relationships')->get(['person1_id', 'person2_id']) as $rel) {
+        foreach (self::unionRows() as $rel) {
             $spouses[$rel->person1_id][] = $rel->person2_id;
             $spouses[$rel->person2_id][] = $rel->person1_id;
         }
@@ -304,9 +301,14 @@ class GenealogyService
      */
     private function parentLinks(): array
     {
+        return RequestMemo::remember('tree:links', fn () => $this->readParentLinks());
+    }
+
+    private function readParentLinks(): array
+    {
         $parents = [];
         $children = [];
-        foreach (DB::table('people')->whereNull('deleted_at')->get(['id', 'father_id', 'mother_id']) as $p) {
+        foreach (self::peopleRows() as $p) {
             foreach ([$p->father_id, $p->mother_id] as $parentId) {
                 if ($parentId) {
                     $parents[$p->id][] = $parentId;
@@ -789,9 +791,12 @@ class GenealogyService
      */
     private function labeledGraph(): array
     {
-        $people = DB::table('people')
-            ->whereNull('deleted_at')
-            ->get(['id', 'father_id', 'mother_id']);
+        return RequestMemo::remember('tree:labeled', fn () => $this->buildLabeledGraph());
+    }
+
+    private function buildLabeledGraph(): array
+    {
+        $people = self::peopleRows();
 
         $known = array_flip($people->pluck('id')->all());
         $adj = array_fill_keys(array_keys($known), []);
@@ -805,7 +810,7 @@ class GenealogyService
             }
         }
 
-        foreach (DB::table('person_relationships')->get(['person1_id', 'person2_id']) as $rel) {
+        foreach (self::unionRows() as $rel) {
             if (isset($known[$rel->person1_id], $known[$rel->person2_id])) {
                 $adj[$rel->person1_id][] = [$rel->person2_id, 'spouse'];
                 $adj[$rel->person2_id][] = [$rel->person1_id, 'spouse'];
@@ -824,9 +829,24 @@ class GenealogyService
      */
     private function graph(): array
     {
-        $people = DB::table('people')
-            ->whereNull('deleted_at')
-            ->get(['id', 'father_id', 'mother_id']);
+        return RequestMemo::remember('tree:graph', fn () => $this->buildGraph());
+    }
+
+    /** Filiation de toutes les fiches (id, father_id, mother_id), lue une fois par page. */
+    public static function peopleRows(): \Illuminate\Support\Collection
+    {
+        return RequestMemo::remember('tree:people', fn () => DB::table('people')->whereNull('deleted_at')->get(['id', 'father_id', 'mother_id']));
+    }
+
+    /** Toutes les unions (person1_id, person2_id), lues une fois par page. */
+    private static function unionRows(): \Illuminate\Support\Collection
+    {
+        return RequestMemo::remember('tree:unions', fn () => DB::table('person_relationships')->get(['person1_id', 'person2_id']));
+    }
+
+    private function buildGraph(): array
+    {
+        $people = self::peopleRows();
 
         $ids = $people->pluck('id')->all();
         $known = array_flip($ids);
@@ -843,7 +863,7 @@ class GenealogyService
         }
 
         // Arêtes conjoint/partenaire (table pivot person_relationships).
-        foreach (DB::table('person_relationships')->get(['person1_id', 'person2_id']) as $rel) {
+        foreach (self::unionRows() as $rel) {
             if (isset($known[$rel->person1_id], $known[$rel->person2_id])) {
                 $adj[$rel->person1_id][] = $rel->person2_id;
                 $adj[$rel->person2_id][] = $rel->person1_id;

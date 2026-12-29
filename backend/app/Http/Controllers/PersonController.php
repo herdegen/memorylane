@@ -106,7 +106,7 @@ class PersonController extends Controller
         $exclude = collect($excludeIds)->flip();
         [$family, $other] = [__('Famille'), __('Autre cercle')];
 
-        return Person::visibleTo($user)
+        return Person::inCirclesOf($user)
             ->directoryRows()
             ->orderBy('name')
             ->toBase()->get()

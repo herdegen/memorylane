@@ -30,6 +30,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(\App\Services\SharedFiches::class);
         // Partage par branche : racines du compte mémorisées pour la requête.
         $this->app->scoped(\App\Services\BranchAccess::class);
+        $this->app->scoped(\App\Support\RequestMemo::class);
+        $this->app->singleton(\Inertia\ResponseFactory::class, \App\Support\FastInertia::class);
 
     }
 
@@ -38,6 +40,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \App\Support\RequestMemo::flushOnWrite();
+
         // Recherche sans accents ni casse (« gael » → « Gaël ») : cf. App\Support\Unaccent.
         foreach ([\Illuminate\Database\Query\Builder::class, \Illuminate\Database\Eloquent\Builder::class] as $builder) {
             $builder::macro('whereUnaccentLike', function (string|array $columns, string $term) {

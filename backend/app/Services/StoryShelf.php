@@ -6,7 +6,6 @@ use App\Models\Person;
 use App\Models\Story;
 use App\Models\User;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Rangement de la page Histoires : une section par grand-parent du lecteur
@@ -35,7 +34,7 @@ class StoryShelf
         }
 
         // Ascendance de chaque grand-parent (lui compris), d'un seul chargement.
-        $parents = DB::table('people')->whereNull('deleted_at')->get(['id', 'father_id', 'mother_id'])->keyBy('id');
+        $parents = GenealogyService::peopleRows()->keyBy('id');
         // Ascendance d'un grand-parent : [id => générations depuis le lecteur].
         $ancestry = function (string $id) use ($parents): array {
             $depth = [$id => 2];

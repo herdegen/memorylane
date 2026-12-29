@@ -440,6 +440,23 @@ class Person extends Model
         return false;
     }
 
+    /**
+     * Fiches des cercles dont ce compte est MEMBRE. Un admin voit toutes les
+     * fiches du site ; les sélecteurs (nommer un visage…) ne lui proposent pas
+     * pour autant les familles des autres.
+     */
+    public function scopeInCirclesOf($query, User $user)
+    {
+        $query->visibleTo($user);
+        if (! $user->isAdmin() || $user->usesSharedFamilyDirectory()) {
+            return $query;
+        }
+
+        return $query->whereNull('people.archived_at')->where(fn ($q) => $q
+            ->whereHas('circles', fn ($c) => $c->whereIn('households.id', $user->householdIds()))
+            ->when($user->person_id, fn ($w) => $w->orWhere('people.id', $user->person_id)));
+    }
+
     public function isVisibleTo(?User $user): bool
     {
         return static::visibleTo($user)->whereKey($this->getKey())->exists();

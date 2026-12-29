@@ -129,6 +129,15 @@ class MultiFamilyIsolationTest extends TestCase
         $this->assertSame([$this->ulysse->id], $found->all());
     }
 
+    public function test_les_selecteurs_d_un_admin_restent_dans_ses_cercles(): void
+    {
+        // Admin et membre de la famille A seulement : il voit tout le site, mais
+        // nommer un visage ne lui propose pas la famille B.
+        $this->alice->forceFill(['role' => 'admin'])->save();
+        $picker = $this->ids($this->actingAs($this->alice->fresh())->getJson('/people?with_elsewhere=1')->assertOk());
+        $this->assertEqualsCanonicalizing([$this->ulysse->id, $this->anne->id, $this->arthur->id], $picker->all());
+    }
+
     public function test_la_fiche_commune_ne_montre_que_sa_propre_descendance(): void
     {
         $this->actingAs($this->alice)->get("/people/{$this->ulysse->id}")->assertOk()
