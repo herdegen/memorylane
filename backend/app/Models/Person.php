@@ -208,6 +208,37 @@ class Person extends Model
         return $query->withCount(self::matchedFacesCountRelation());
     }
 
+    /**
+     * Lignes légères de l'annuaire (dix mille fiches et plus) : à lire avec
+     * toBase(), sans fabriquer un modèle par personne (4 s de calcul sinon).
+     * Chaque ligne se met en forme avec directoryEntry().
+     */
+    public function scopeDirectoryRows($query)
+    {
+        return $query->select(array_map(fn ($c) => "people.$c", [
+            'id', 'name', 'first_name', 'last_name', 'maiden_name', 'gender', 'birth_date', 'death_date',
+            'in_family_directory', 'portrait_path', 'portrait_source',
+        ]))->withMatchedFacesCount()->withExists('avatar');
+    }
+
+    /** Une ligne de directoryRows(), au format JSON d'une fiche. */
+    public static function directoryEntry(object $row): array
+    {
+        $date = fn (?string $d) => $d === null ? null : substr($d, 0, 10).'T00:00:00.000000Z';
+
+        return [
+            'id' => $row->id,
+            'name' => $row->name,
+            'first_name' => $row->first_name,
+            'last_name' => $row->last_name,
+            'maiden_name' => $row->maiden_name,
+            'gender' => $row->gender,
+            'birth_date' => $date($row->birth_date),
+            'death_date' => $date($row->death_date),
+            'avatar_url' => self::avatarUrlFor($row->id, $row->portrait_path, $row->portrait_source, (bool) $row->avatar_exists, (int) $row->matched_faces_count),
+        ];
+    }
+
     /** Compteur des visages validés et recadrables (avatar-visage). */
     public static function matchedFacesCountRelation(): array
     {
@@ -297,17 +328,18 @@ class Person extends Model
      */
     public function avatarUrl(): ?string
     {
-        if ($this->portrait_path) {
-            return route('people.portrait', ['person' => $this->id, 'v' => substr((string) $this->portrait_source, 0, 12)]);
-        }
-        if ($this->avatar) {
-            return route('people.avatarImage', $this);
-        }
-        if (($this->matched_faces_count ?? 0) > 0) {
-            return url("/people/{$this->id}/face-avatar");
-        }
+        return self::avatarUrlFor($this->id, $this->portrait_path, $this->portrait_source,
+            ! $this->portrait_path && $this->avatar, (int) ($this->matched_faces_count ?? 0));
+    }
 
-        return null;
+    private static function avatarUrlFor(string $id, ?string $portraitPath, ?string $portraitSource, bool $hasAvatar, int $faces): ?string
+    {
+        return match (true) {
+            (bool) $portraitPath => route('people.portrait', ['person' => $id, 'v' => substr((string) $portraitSource, 0, 12)]),
+            $hasAvatar => route('people.avatarImage', $id),
+            $faces > 0 => url("/people/{$id}/face-avatar"),
+            default => null,
+        };
     }
 
     /**

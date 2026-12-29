@@ -19,11 +19,13 @@
       <input
         v-model="query"
         @input="search"
-        @focus="showResults = true"
+        @focus="showResults = true; peopleDirectory.load().catch(() => {})"
         type="text"
         :placeholder="placeholder"
         class="w-full px-3 py-2 border border-surface-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
       />
+
+      <p v-if="searching" class="text-xs text-surface-500 mt-1" role="status">{{ $t('Recherche…') }}</p>
 
       <!-- Results dropdown -->
       <div
@@ -97,6 +99,7 @@ const query = ref('');
 const results = ref([]);
 const showResults = ref(false);
 const creating = ref(false);
+const searching = ref(false);
 
 const canCreate = computed(() => props.allowCreate && query.value.trim().length >= 2);
 
@@ -119,15 +122,18 @@ async function createPerson() {
 }
 
 // La liste complète vient de l'annuaire partagé (une requête pour toute la
-// page, toutes instances confondues), le filtrage est local.
+// page, toutes instances confondues), demandé dès que l'on entre dans le
+// champ ; le filtrage est local.
 async function search() {
   if (query.value.length < 2) {
     results.value = [];
+    searching.value = false;
     return;
   }
 
   const q = query.value;
   let allPeople;
+  searching.value = true;
   try {
     allPeople = await peopleDirectory.load();
   } catch (error) {
@@ -136,6 +142,7 @@ async function search() {
   }
   // Une frappe plus récente a lancé sa propre recherche.
   if (query.value !== q) return;
+  searching.value = false;
 
   // Insensible aux accents + tolérant aux fautes (helper partagé).
   const candidates = allPeople.filter(p => !props.excludeIds.includes(p.id));

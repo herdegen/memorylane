@@ -15,7 +15,6 @@ use App\Services\MediaService;
 use App\Services\Vision\AvatarFacePositionService;
 use App\Services\Vision\FaceCropService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -47,11 +46,10 @@ class PersonController extends Controller
         // Fiches du cercle courant (famille : répertoire familial ; amis :
         // fiches du cercle) — sert aussi aux sélecteurs de personne.
         $people = Person::inContext($request->user())
+            ->directoryRows()
             ->withCount('media')
-            ->withMatchedFacesCount()
-            ->with('avatar:id')
             ->orderBy('name')
-            ->get();
+            ->toBase()->get();
 
         // Proximité depuis la fiche « moi » : ressentie (tante, neveux et
         // cousins avant les arrière-grands-parents), pour le tri ; le nombre
@@ -67,12 +65,10 @@ class PersonController extends Controller
 
         // Annuaire allégé : seuls les champs lus par la page et les sélecteurs
         // de personne (plus de notes, lieux, ni photo de profil complète).
-        $people = $people->map(fn (Person $person) => [
-            ...Arr::only($person->attributesToArray(), [
-                'id', 'name', 'first_name', 'last_name', 'maiden_name', 'gender',
-                'birth_date', 'death_date', 'media_count', 'matched_faces_count',
-            ]),
-            'avatar_url' => $this->resolveAvatarUrl($person),
+        $people = $people->map(fn (object $person) => [
+            ...Person::directoryEntry($person),
+            'media_count' => $person->media_count,
+            'matched_faces_count' => $person->matched_faces_count,
             'proximity' => isset($closeness[$person->id]) ? round($closeness[$person->id], 2) : null,
             'relatives_count' => $proximity['degree'][$person->id] ?? 0,
             'is_self' => $person->id === $selfPersonId,
@@ -104,23 +100,24 @@ class PersonController extends Controller
      */
     private function elsewherePeople(User $user, $excludeIds)
     {
-        $friendCircles = $user->circles()->where('kind', \App\Models\Household::KIND_FRIENDS)->keyBy('id');
+        $friendCircles = $user->circles()->where('kind', \App\Models\Household::KIND_FRIENDS)->pluck('name', 'id');
+        $friendCircleOf = DB::table('household_person')->whereIn('household_id', $friendCircles->keys())
+            ->pluck('household_id', 'person_id');
+        $exclude = collect($excludeIds)->flip();
+        [$family, $other] = [__('Famille'), __('Autre cercle')];
 
         return Person::visibleTo($user)
-            ->whereNotIn('people.id', $excludeIds)
-            ->withMatchedFacesCount()
-            ->with(['avatar:id', 'circles:id'])
+            ->directoryRows()
             ->orderBy('name')
-            ->get()
-            ->map(fn (Person $person) => [
-                ...Arr::only($person->attributesToArray(), [
-                    'id', 'name', 'first_name', 'last_name', 'maiden_name', 'gender', 'birth_date', 'death_date',
-                ]),
-                'avatar_url' => $this->resolveAvatarUrl($person),
+            ->toBase()->get()
+            ->reject(fn (object $person) => $exclude->has($person->id))
+            ->values()
+            ->map(fn (object $person) => [
+                ...Person::directoryEntry($person),
                 'elsewhere' => true,
                 'elsewhere_label' => $person->in_family_directory
-                    ? __('Famille')
-                    : ($person->circles->map(fn ($c) => $friendCircles->get($c->id)?->name)->filter()->first() ?? __('Autre cercle')),
+                    ? $family
+                    : ($friendCircles[$friendCircleOf[$person->id] ?? ''] ?? $other),
             ]);
     }
 
