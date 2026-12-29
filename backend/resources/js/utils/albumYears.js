@@ -36,9 +36,11 @@ export function yearGroups(media) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(m);
   }
-  if (groups.size < 2) return null;
-  // Un seul appareil mal réglé ne fait pas un album de plusieurs époques.
-  if (Math.max(...[...groups.values()].map((g) => g.length)) > media.length * 0.95) return null;
+  // Un seul appareil mal réglé ne fait pas un album de plusieurs époques ; et
+  // une époque par photo, ce serait plus de titres que d'images.
+  const sizes = [...groups].filter(([key]) => key !== 'pinned').map(([, items]) => items.length);
+  const total = sizes.reduce((a, n) => a + n, 0);
+  if (sizes.length < 2 || Math.max(...sizes) > total * 0.95 || total / sizes.length < 2) return null;
 
   return [...groups].sort(([a], [b]) => rank(a) - rank(b)).map(([key, items]) => ({ key, title: title(key), media: items }));
 }
