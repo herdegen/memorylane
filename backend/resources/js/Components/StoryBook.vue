@@ -31,7 +31,8 @@
       <!-- Blason : la couverture est l'écu, son champ, sa fasce (le titre) et son meuble -->
       <template v-else-if="look === 'arms'">
         <span class="book-charge"><img v-if="image || c.art" :src="image || `/images/covers/${c.art}.svg`" alt="" loading="lazy" decoding="async" /></span>
-        <span class="book-band"><span class="book-title">{{ parts.main }}</span></span>
+        <!-- Un nom de lieu à traits d’union (Ham-sous-Varsberg) ne se coupe pas -->
+        <span class="book-band"><span class="book-title"><template v-for="(w, i) in parts.main.split(' ')" :key="i">{{ i ? ' ' : '' }}<span class="whitespace-nowrap">{{ w }}</span></template></span></span>
         <span class="book-foot">
           <span v-if="parts.sub" class="book-sub">{{ parts.sub }}</span>
           <span v-if="story.author" class="book-author">{{ story.author }}</span>
@@ -217,7 +218,7 @@ const open = (e) => {
 .book--print .book-text { top: 5.5%; text-align: center; }
 .book--print .book-title { font-size: 11.6cqw; line-height: 1.06; }
 .book--print .book-sub { margin-top: 2.5%; font-size: 7cqw; font-weight: 600; color: #a34022; }
-.book--print .book-author { position: absolute; z-index: 1; bottom: 3%; right: 5%; max-width: 32%; text-align: right; font-size: 4.6cqw; color: #f0e4c8; }
+.book--print .book-author { position: absolute; z-index: 1; bottom: 0; left: 0; right: 0; padding: 2.6% 6% 2.8% 9%; text-align: center; font-size: 5cqw; background: #1c2a33; color: #f0e4c8; }
 
 /* Blason */
 .book--arms .book-cover { background: linear-gradient(120deg, rgb(255 255 255 / .1), transparent 45%, rgb(0 0 0 / .16)), var(--cloth); }
