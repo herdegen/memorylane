@@ -530,7 +530,7 @@ class QuestService
             // sur les plus récents suffisaient à tarir les questions) :
             // inconnus du cercle courant, et mes « passer » / « je ne sais pas »
             // encore valables. Le reste du journal est filtré ensuite.
-            ->whereNotExists(fn ($q) => $this->answeredFacesFor($q, $user))
+            ->whereNotIn(DB::raw('detected_faces.id::text'), fn ($q) => $this->answeredFacesFor($q, $user))
             ->latest()
             ->limit(($take ?? self::DETECTOR_LIMIT) * 8)
             ->get(['id', 'media_id', 'bounding_box']);
@@ -558,8 +558,12 @@ class QuestService
     private function answeredFacesFor($q, User $user): void
     {
         $circleId = $user->currentCircle()?->id;
-        $q->selectRaw('1')->from('quest_answers as qa')
-            ->whereRaw("qa.question_key = ? || detected_faces.id::text", [QuestType::FaceIdentify->value.':'])
+        // Liste des visages (« face_identify:<id> » → id), calculée une fois :
+        // comparer chaque visage à chaque réponse coûtait plus d'un million
+        // de comparaisons, et grandissait à chaque réponse.
+        $prefix = QuestType::FaceIdentify->value.':';
+        $q->selectRaw('substr(qa.question_key, ?)', [strlen($prefix) + 1])->from('quest_answers as qa')
+            ->where('qa.question_key', 'like', $prefix.'%')
             ->where(function ($w) use ($user, $circleId) {
                 if ($circleId) {
                     $w->orWhere(fn ($x) => $x->where('qa.household_id', $circleId)
