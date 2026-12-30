@@ -449,9 +449,9 @@
     <div v-for="row in shownRows" :key="row[0].key" :class="row.length > 1 ? 'grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6' : ''">
     <section v-for="group in row" :key="group.key" :class="row.length > 1 ? SMALL[group.total].span : ''">
     <!-- Album de plusieurs époques : ses photos rangées par année -->
-    <h3 v-if="group.title" class="pt-7 pb-2 font-hand text-2xl sm:text-3xl text-surface-900" :class="row.length > 1 ? 'px-4 truncate' : 'px-4 sm:px-8'">
+    <h3 v-if="group.title" class="pt-7 pb-2 font-hand text-2xl sm:text-3xl text-surface-900" :class="row.length > 1 ? 'px-3 sm:px-4 truncate' : 'px-4 sm:px-8'">
       {{ group.title }}
-      <span class="font-sans text-[13px] text-surface-500 ml-1">{{ $tc(':count média|:count médias', group.total) }}</span>
+      <span v-if="row.length === 1" class="font-sans text-[13px] text-surface-500 ml-1">{{ $tc(':count média|:count médias', group.total) }}</span>
     </h3>
     <div
       class="grid auto-rows-[124px] sm:auto-rows-[200px] xl:auto-rows-[230px] grid-flow-dense gap-0.5 sm:gap-1 p-0.5 sm:p-1"
