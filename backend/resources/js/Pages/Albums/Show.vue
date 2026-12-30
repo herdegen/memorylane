@@ -445,21 +445,23 @@
 
     <!-- ================= Galerie mosaïque pleine largeur ================= -->
     <div v-if="album.media && album.media.length > 0" id="album-grid" :class="selectionMode ? 'max-sm:pb-28' : ''">
-    <section v-for="group in shownGroups" :key="group.key">
+    <!-- Une ligne par époque ; les petites (trois photos au plus) se partagent la leur -->
+    <div v-for="row in shownRows" :key="row[0].key" :class="row.length > 1 ? 'grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6' : ''">
+    <section v-for="group in row" :key="group.key" :class="row.length > 1 ? SMALL[group.total].span : ''">
     <!-- Album de plusieurs époques : ses photos rangées par année -->
-    <h3 v-if="group.title" class="px-4 sm:px-8 pt-7 pb-2 font-hand text-2xl sm:text-3xl text-surface-900">
+    <h3 v-if="group.title" class="pt-7 pb-2 font-hand text-2xl sm:text-3xl text-surface-900" :class="row.length > 1 ? 'px-4 truncate' : 'px-4 sm:px-8'">
       {{ group.title }}
       <span class="font-sans text-[13px] text-surface-500 ml-1">{{ $tc(':count média|:count médias', group.total) }}</span>
     </h3>
     <div
-      class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 auto-rows-[124px] sm:auto-rows-[200px] xl:auto-rows-[230px] grid-flow-dense gap-0.5 sm:gap-1 p-0.5 sm:p-1"
-      :class="group.title ? '' : 'mt-2 sm:mt-0'"
+      class="grid auto-rows-[124px] sm:auto-rows-[200px] xl:auto-rows-[230px] grid-flow-dense gap-0.5 sm:gap-1 p-0.5 sm:p-1"
+      :class="[row.length > 1 ? SMALL[group.total].cols : 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-6', group.title ? '' : 'mt-2 sm:mt-0']"
     >
       <div
         v-for="{ media, index, place } in group.items"
         :key="media.id"
         class="relative"
-        :class="group.total < 3 ? '' : mosaicSpan(place)"
+        :class="group.total <= 3 ? '' : mosaicSpan(place)"
       >
         <span
           v-if="isOwner && isPinned(media)"
@@ -477,6 +479,7 @@
       </div>
     </div>
     </section>
+    </div>
     </div>
 
     <!-- Empty State (v-else de la galerie : rien entre les deux) -->
@@ -929,6 +932,23 @@ const shownGroups = computed(() => {
   return (groups.value || [{ key: 'all', title: null, media: albumMedia.value }])
     .map((g) => ({ key: g.key, title: g.title, total: g.media.length, items: g.media.map((media, place) => ({ media, place, index: index++ })).filter((i) => i.index < shown.value) }))
     .filter((g) => g.items.length);
+});
+// Petites époques voisines : côte à côte (largeur = nombre de photos).
+const SMALL = {
+  1: { span: '', cols: 'grid-cols-1' },
+  2: { span: 'col-span-2', cols: 'grid-cols-2' },
+  3: { span: 'col-span-2 sm:col-span-3', cols: 'grid-cols-2 sm:grid-cols-3' },
+};
+const shownRows = computed(() => {
+  const rows = [];
+  let small = false;
+  for (const g of shownGroups.value) {
+    const isSmall = g.title !== null && g.total <= 3;
+    if (isSmall && small) rows[rows.length - 1].push(g);
+    else rows.push([g]);
+    small = isSmall;
+  }
+  return rows;
 });
 const showMore = () => { shown.value += PAGE; };
 const moreEl = ref(null);
