@@ -68,6 +68,8 @@ export function photoFit(p, photo) {
   if (d && d < photo.from - TOLERANCE) return 3;
   // Sans date de décès : présumé·e disparu·e au-delà de 100 ans (comme le serveur).
   if (b && !d && photo.from - b > PRESUMED_MAX_AGE) return 3;
+  // Naissance inconnue, mais un enfant né en 1810 : d'une autre époque.
+  if (!b && p.first_child_year && photo.from - (p.first_child_year - 15) > PRESUMED_MAX_AGE) return 3;
   if (!b) return 1;
   const age = photo.face_age;
   if (age == null) return 0;
@@ -83,12 +85,16 @@ export function isImpossible(p, photo) {
 }
 
 // Comparateur « le plus évident d'abord » (hors pertinence textuelle).
-export function compareForFace(a, b, photo) {
+// `named` : on a tapé un nom. L'âge apparent du visage, souvent trompeur, ne
+// relègue alors plus personne : « Marie-Anne » donne d'abord sa grand-mère,
+// pas une inconnue sans date.
+export function compareForFace(a, b, photo, named = false) {
   const fa = photoFit(a, photo);
   const fb = photoFit(b, photo);
   // Impossible, puis âge très éloigné : relégués en fin de liste.
-  const ba = fa >= 2 ? fa : 0;
-  const bb = fb >= 2 ? fb : 0;
+  const from = named ? 3 : 2;
+  const ba = fa >= from ? fa : 0;
+  const bb = fb >= from ? fb : 0;
   if (ba !== bb) return ba - bb;
 
   // Déjà reconnu·e sur des photos : bien plus probable qu'un ancêtre sans photo.
@@ -130,6 +136,6 @@ export function rankForFace(people, query, photo) {
     .filter(({ match }) => match)
     .sort((a, b) => isImpossible(a.person, photo) - isImpossible(b.person, photo)
       || a.match.tier - b.match.tier
-      || compareForFace(a.person, b.person, photo))
+      || compareForFace(a.person, b.person, photo, true))
     .map(({ person }) => person);
 }

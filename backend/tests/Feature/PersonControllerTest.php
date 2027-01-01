@@ -380,4 +380,17 @@ class PersonControllerTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['death_date']);
     }
+
+    public function test_l_annuaire_donne_l_epoque_d_une_fiche_sans_date_par_son_premier_enfant(): void
+    {
+        $mother = Person::factory()->create(['user_id' => $this->user->id, 'birth_date' => null]);
+        $dated = Person::factory()->create(['user_id' => $this->user->id, 'birth_date' => '1900-01-01']);
+        Person::factory()->create(['user_id' => $this->user->id, 'mother_id' => $mother->id, 'birth_date' => '1812-05-01']);
+        Person::factory()->create(['user_id' => $this->user->id, 'mother_id' => $mother->id, 'father_id' => $dated->id, 'birth_date' => '1810-05-01']);
+
+        $people = collect($this->actingAs($this->user)->getJson('/people')->assertOk()->json())->keyBy('id');
+
+        $this->assertSame(1810, $people[$mother->id]['first_child_year']);
+        $this->assertArrayNotHasKey('first_child_year', $people[$dated->id]);
+    }
 }

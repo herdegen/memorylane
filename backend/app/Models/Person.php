@@ -218,7 +218,11 @@ class Person extends Model
         return $query->select(array_map(fn ($c) => "people.$c", [
             'id', 'name', 'first_name', 'last_name', 'maiden_name', 'gender', 'birth_date', 'death_date',
             'in_family_directory', 'portrait_path', 'portrait_source',
-        ]))->withMatchedFacesCount()->withExists('avatar');
+        ]))
+            // Sans date de naissance, son époque se devine à son premier enfant.
+            ->selectRaw('case when people.birth_date is null then (select min(extract(year from c.birth_date))::int from people c
+                where c.deleted_at is null and (c.father_id = people.id or c.mother_id = people.id)) end as first_child_year')
+            ->withMatchedFacesCount()->withExists('avatar');
     }
 
     /** Une ligne de directoryRows(), au format JSON d'une fiche. */
@@ -235,6 +239,7 @@ class Person extends Model
             'gender' => $row->gender,
             'birth_date' => $date($row->birth_date),
             'death_date' => $date($row->death_date),
+            ...($row->first_child_year ? ['first_child_year' => (int) $row->first_child_year] : []),
             'avatar_url' => self::avatarUrlFor($row->id, $row->portrait_path, $row->portrait_source, (bool) $row->avatar_exists, (int) $row->matched_faces_count),
         ];
     }
