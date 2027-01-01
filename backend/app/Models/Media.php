@@ -261,6 +261,12 @@ class Media extends Model
         return $this->hasMany(VoiceNote::class)->orderBy('created_at');
     }
 
+    /** Souvenirs à écouter seulement (télévision) : pas ceux écrits. */
+    public function recordedNotes()
+    {
+        return $this->voiceNotes()->whereNotNull('file_path');
+    }
+
     /**
      * Médias accessibles par $user : ceux qu'il possède, ou présents dans un
      * album accessible (public / accès accordé / tagué). La galerie reste

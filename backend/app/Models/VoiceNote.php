@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Mémo vocal attaché à une photo (« Raconter cette photo »).
+ * Souvenir attaché à une photo (« Raconter cette photo ») : un enregistrement
+ * (file_path) ou un texte (body).
  */
 class VoiceNote extends Model
 {
@@ -21,6 +22,7 @@ class VoiceNote extends Model
         'user_id',
         'person_id',
         'file_path',
+        'body',
         'mime_type',
         'size',
         'duration_seconds',
@@ -34,7 +36,7 @@ class VoiceNote extends Model
     protected static function booted(): void
     {
         // Le fichier audio part avec la ligne (y compris en cascade via le média).
-        static::deleted(fn (VoiceNote $note) => Storage::delete($note->file_path));
+        static::deleted(fn (VoiceNote $note) => $note->file_path ? Storage::delete($note->file_path) : null);
     }
 
     public function media()

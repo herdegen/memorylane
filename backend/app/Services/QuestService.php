@@ -584,14 +584,15 @@ class QuestService
      */
     public function pendingFacesByMedia(User $user, Album $album): array
     {
-        $ids = array_column($this->filterExcluded($user, $this->detectFaceGaps($user, $album, 2000)), 'subject_id');
-        if ($ids === []) {
-            return [];
-        }
+        return $this->pendingFaces($user, $album)->countBy('media_id')->all();
+    }
 
-        return DetectedFace::whereIn('id', $ids)
-            ->selectRaw('media_id, count(*) as n')->groupBy('media_id')
-            ->pluck('n', 'media_id')->map(fn ($n) => (int) $n)->all();
+    /** Les mêmes, visage par visage (id, media_id, bounding_box). */
+    public function pendingFaces(User $user, Album $album): \Illuminate\Support\Collection
+    {
+        $ids = array_column($this->filterExcluded($user, $this->detectFaceGaps($user, $album, 2000)), 'subject_id');
+
+        return $ids === [] ? collect() : DetectedFace::whereIn('id', $ids)->get(['id', 'media_id', 'bounding_box']);
     }
 
     /** Ce visage a-t-il été dit « inconnu » dans le cercle courant du compte ? */

@@ -351,6 +351,12 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::post('/{album}/pin', [AlbumController::class, 'pin'])->name('pin');
         Route::post('/{album}/hero', [AlbumController::class, 'setHero'])->name('hero');
 
+        // « Demander de l'aide » : un proche nomme les visages et raconte les photos
+        Route::get('/{album}/aider', [\App\Http\Controllers\AlbumHelpController::class, 'open'])->name('help.open');
+        Route::get('/{album}/completer', [\App\Http\Controllers\AlbumHelpController::class, 'show'])->name('help.show');
+        Route::get('/{album}/help/candidates', [\App\Http\Controllers\AlbumHelpController::class, 'candidates'])->name('help.candidates');
+        Route::post('/{album}/help', [\App\Http\Controllers\AlbumHelpController::class, 'store'])->name('help.store');
+
         // Album-livre : les pages scannées, à feuilleter
         Route::get('/{album}/livre', [\App\Http\Controllers\AlbumBookController::class, 'show'])->name('book');
         Route::get('/{album}/livre/pages/{page}/{size}', [\App\Http\Controllers\AlbumBookController::class, 'image'])->whereIn('size', ['preview', 'full'])->name('book.page');

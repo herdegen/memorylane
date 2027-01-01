@@ -128,7 +128,8 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard');
+        // La page demandée avant la connexion (bouton d'un mail), sinon l'accueil.
+        return redirect()->intended(route('dashboard'));
     }
 
     /**

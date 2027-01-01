@@ -477,7 +477,7 @@ class MediaService
         }
 
         // Mémos vocaux : les lignes partent en cascade avec le média, pas les fichiers.
-        foreach ($media->voiceNotes()->pluck('file_path') as $path) {
+        foreach ($media->recordedNotes()->pluck('file_path') as $path) {
             $this->s3Service->delete($path);
         }
     }

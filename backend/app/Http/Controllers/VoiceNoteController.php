@@ -40,9 +40,24 @@ class VoiceNoteController extends Controller
 
         $validated = $request->validate([
             // ~20 min d'Opus ou d'AAC tiennent largement dans 40 Mo.
-            'audio' => 'required|file|max:40960|mimetypes:' . implode(',', array_keys(self::EXTENSIONS)),
+            'audio' => 'required_without:body|file|max:40960|mimetypes:' . implode(',', array_keys(self::EXTENSIONS)),
+            // Ou un souvenir écrit.
+            'body' => 'required_without:audio|string|max:5000',
             'duration' => 'nullable|integer|min:1|max:' . VoiceNote::MAX_SECONDS,
         ]);
+
+        $user = $request->user();
+        if (! isset($validated['audio'])) {
+            $note = VoiceNote::create([
+                'media_id' => $media->id,
+                'user_id' => $user->id,
+                'person_id' => $user->person_id,
+                'body' => trim($validated['body']),
+            ]);
+            $this->notifyFamily($notifier, $media, $user);
+
+            return response()->json(['voice_note' => self::payload($note->load('person', 'user'), $user)], 201);
+        }
 
         $file = $validated['audio'];
         $mime = $file->getMimeType();
@@ -53,7 +68,6 @@ class VoiceNoteController extends Controller
         $contentType = str_replace('video/', 'audio/', $mime);
         Storage::put($path, $file->get(), ['ContentType' => $contentType, 'visibility' => 'private']);
 
-        $user = $request->user();
         $note = VoiceNote::create([
             'media_id' => $media->id,
             'user_id' => $user->id,
@@ -72,6 +86,7 @@ class VoiceNoteController extends Controller
     public function file(Request $request, VoiceNote $voiceNote)
     {
         Gate::authorize('view', $voiceNote->media);
+        abort_unless($voiceNote->file_path, 404);
 
         return redirect()
             ->away(Storage::temporaryUrl($voiceNote->file_path, now()->addMinutes(10)))
@@ -94,7 +109,8 @@ class VoiceNoteController extends Controller
 
         return [
             'id' => $note->id,
-            'url' => route('voice-notes.file', $note),
+            'url' => $note->file_path ? route('voice-notes.file', $note) : null,
+            'body' => $note->body,
             'narrator' => $narrator,
             'duration_seconds' => $note->duration_seconds,
             'created_at' => $note->created_at->toIso8601String(),

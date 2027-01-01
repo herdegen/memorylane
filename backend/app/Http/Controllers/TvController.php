@@ -40,7 +40,7 @@ class TvController extends Controller
     /** Relations d'une photo à l'écran ; seuls les albums que le compte peut ouvrir (leur nom sert de légende). */
     private static function itemRelations(User $user): array
     {
-        return ['conversions', 'people', 'albums' => fn ($q) => $q->accessibleBy($user), 'voiceNotes.person', 'voiceNotes.user'];
+        return ['conversions', 'people', 'albums' => fn ($q) => $q->accessibleBy($user), 'recordedNotes.person', 'recordedNotes.user'];
     }
 
     /** Rangées par thème de la page Albums (comme les filtres du site). */
@@ -404,9 +404,9 @@ class TvController extends Controller
                 'cover' => $first ? $this->mediaService->thumbnailUrl($first, ['medium', 'small', 'thumbnail']) : null,
                 'href' => route('tv.screen.photoSet', ['set' => 'videos'])]);
         }
-        $voices = $base()->has('voiceNotes')->count();
+        $voices = $base()->has('recordedNotes')->count();
         if ($voices) {
-            $first = $base()->has('voiceNotes')->with('conversions')->latest('updated_at')->first();
+            $first = $base()->has('recordedNotes')->with('conversions')->latest('updated_at')->first();
             $special->push(['key' => 'voices', 'title' => __('Souvenirs racontés'), 'meta' => trans_choice(':count photo racontée|:count photos racontées', $voices),
                 'cover' => $first ? $this->mediaService->thumbnailUrl($first, ['medium', 'small', 'thumbnail']) : null,
                 'href' => route('tv.screen.photoSet', ['set' => 'souvenirs-racontes'])]);
@@ -434,7 +434,7 @@ class TvController extends Controller
         [$title, $query] = match (true) {
             ctype_digit($set) && strlen($set) === 4 => [$set, $query->whereRaw('extract(year from taken_at) = ?', [(int) $set])->orderBy('taken_at')],
             $set === 'videos' => [__('Vidéos'), $query->where('type', 'video')->orderByRaw('taken_at IS NULL')->orderByDesc('taken_at')],
-            $set === 'souvenirs-racontes' => [__('Souvenirs racontés'), $query->has('voiceNotes')->orderByRaw('taken_at IS NULL')->orderBy('taken_at')],
+            $set === 'souvenirs-racontes' => [__('Souvenirs racontés'), $query->has('recordedNotes')->orderByRaw('taken_at IS NULL')->orderBy('taken_at')],
             $set === 'sans-date' => [__('Sans date'), $query->whereNull('taken_at')->orderBy('created_at')],
             default => abort(404),
         };
@@ -948,7 +948,7 @@ class TvController extends Controller
             'people' => $media->people
                 ->map(fn (Person $p) => $p->id === $user->person_id ? __('Vous') : SimpleModeController::shortName($p))
                 ->values()->all(),
-            'voice_notes' => $media->voiceNotes->map(fn (VoiceNote $n) => [
+            'voice_notes' => $media->recordedNotes->map(fn (VoiceNote $n) => [
                 'url' => route('voice-notes.file', $n),
                 'by' => $n->person ? SimpleModeController::shortName($n->person) : strtok((string) $n->user?->name, ' '),
                 'seconds' => $n->duration_seconds,

@@ -46,6 +46,8 @@ class QuestController extends Controller
 
         return Inertia::render('Quests/Faces', [
             'album' => $album ? ['id' => $album->id, 'name' => $album->name] : null,
+            // Un proche lui a demandé de l'aide : après les visages, les souvenirs.
+            'helping' => $album && \App\Models\AlbumHelpRequest::where('album_id', $album->id)->where('user_id', $request->user()->id)->exists(),
         ]);
     }
 

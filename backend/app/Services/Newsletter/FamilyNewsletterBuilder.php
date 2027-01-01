@@ -379,6 +379,7 @@ class FamilyNewsletterBuilder
             ->whereIn('media_id', $this->familyMedia()->select('media.id'))
             ->with('person')
             ->get();
+        [$voice, $written] = $voice->partition(fn ($v) => $v->file_path !== null);
         $newPeople = $this->familyPeople()->where('people.created_at', '>=', $this->since)->count();
         // Seulement ce que le destinataire peut voir / ses proches ont fait.
         $members = DB::table('household_user')
@@ -394,6 +395,11 @@ class FamilyNewsletterBuilder
                 'count' => $voice->count(),
                 'label' => $voice->count() === 1 ? __('souvenir raconté à voix haute') : __('souvenirs racontés à voix haute'),
                 'detail' => __('par :names', ['names' => $this->joinNames($voice->map(fn ($v) => $v->person ? $this->shortName($v->person) : null)->filter()->unique()->values()->all())]),
+            ] : null,
+            $written->isNotEmpty() ? [
+                'count' => $written->count(),
+                'label' => $written->count() === 1 ? __('souvenir écrit sur une photo') : __('souvenirs écrits sur des photos'),
+                'detail' => __('par :names', ['names' => $this->joinNames($written->map(fn ($v) => $v->person ? $this->shortName($v->person) : null)->filter()->unique()->values()->all())]),
             ] : null,
             $identified > 0 ? ['count' => $identified, 'label' => $identified === 1 ? __('visage identifié') : __('visages identifiés'), 'detail' => null] : null,
             $newPeople > 0 ? ['count' => $newPeople, 'label' => $newPeople === 1 ? __('nouvelle fiche dans l\'arbre') : __('nouvelles fiches dans l\'arbre'), 'detail' => null] : null,

@@ -130,6 +130,10 @@
               <svg class="w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
               {{ unidentifiedOnly ? $t('Toutes les photos') : $t('Visages à identifier (:count)', { count: pendingFacesCount }) }}
             </button>
+            <button v-if="hasMedia && (isOwner || canContribute)" @click="openFromMenu(() => showHelp = true)" class="dropdown-item w-full text-left flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l9 6 9-6M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z" /></svg>
+              {{ $t('Demander de l’aide') }}
+            </button>
             <button v-if="hasMedia" @click="openFromMenu(() => showParticipants = true)" class="dropdown-item w-full text-left flex items-center gap-2.5">
               <svg class="w-4 h-4 text-surface-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
               {{ $t('Qui était là ?') }}
@@ -515,6 +519,8 @@
       </button>
     </div>
 
+    <AlbumHelpModal v-if="showHelp" :album-id="album.id" @close="showHelp = false" />
+
     <!-- Fond du titre : début de l'extrait vidéo -->
     <BaseModal v-if="heroVideoChoice" :title="$t('Vidéo en fond du titre')" max-width="md" @close="heroVideoChoice = null">
       <div class="px-6 py-5 space-y-3">
@@ -625,6 +631,7 @@ import { bestPhotos, BEST_COUNT } from '@/utils/bestPhotos';
 import BaseModal from '@/Components/BaseModal.vue';
 import { formatDuration, formatLongDate, formatMediaDate } from '@/utils/format';
 import { yearGroups } from '@/utils/albumYears';
+import AlbumHelpModal from '@/Components/AlbumHelpModal.vue';
 import { usePhotoSwipe } from '@/Composables/usePhotoSwipe';
 import { useToast } from '@/Composables/useToast';
 import { useConfirm } from '@/Composables/useConfirm';
@@ -820,6 +827,7 @@ const playSlideshow = async (best) => {
 const showEditModal = ref(false);
 const showAddMediaModal = ref(false);
 const showGeolocateModal = ref(false);
+const showHelp = ref(false);
 
 const geolocating = ref(false);
 const geolocateError = ref(null);

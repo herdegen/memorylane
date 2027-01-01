@@ -103,7 +103,12 @@
           <template v-if="done">{{ summary }}</template>
           <template v-else>{{ album ? $t('Tous les visages de cet album sont déjà identifiés ou mis de côté.') : $t('Tous les visages visibles sont déjà identifiés ou mis de côté.') }}</template>
         </p>
-        <button type="button" class="mt-2 h-12 w-full rounded-2xl bg-amber-500 text-[#1c1917] font-bold" @click="quit">{{ $t('Terminer') }}</button>
+        <template v-if="helping">
+          <p class="text-sm text-stone-600">{{ $t('Ces photos vous rappellent quelque chose ? Racontez-les, ou dites quand c’était.') }}</p>
+          <button type="button" class="mt-2 h-12 w-full rounded-2xl bg-amber-500 text-[#1c1917] font-bold" @click="router.visit(`/albums/${album.id}/completer`)">{{ $t('Raconter les photos') }}</button>
+          <button type="button" class="h-11 w-full rounded-2xl border border-stone-300 font-semibold" @click="quit">{{ $t('Terminer') }}</button>
+        </template>
+        <button v-else type="button" class="mt-2 h-12 w-full rounded-2xl bg-amber-500 text-[#1c1917] font-bold" @click="quit">{{ $t('Terminer') }}</button>
       </div>
     </div>
 
@@ -193,6 +198,8 @@ import { t, tc } from '@/i18n';
 
 const props = defineProps({
   album: { type: Object, default: null },
+  // Demande d'aide reçue pour cet album : la partie finie, proposer de raconter.
+  helping: { type: Boolean, default: false },
 });
 
 const toast = useToast();
