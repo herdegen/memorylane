@@ -115,23 +115,18 @@
     <!-- « Je ne sais pas » ne vaut que pour soi (le visage reste proposé aux
          autres) ; « pas de la famille » le retire pour tout le cercle : ce
          dernier ne se fait qu'au bouton, jamais d'un geste.
-         Gestes : balayer ← je ne sais pas · → c'est bien lui/elle · ↓ passer -->
-    <div class="w-full max-w-[420px] mx-auto grid grid-cols-4 items-start gap-1 px-2 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]" :class="{ 'invisible': !card }">
+         Gestes : balayer ← ou ↓ je ne sais pas · → c'est bien lui/elle -->
+    <div class="w-full max-w-[420px] mx-auto grid grid-cols-3 items-start gap-2 px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]" :class="{ 'invisible': !card }">
       <button type="button" class="flex flex-col items-center gap-1.5 text-stone-300 text-xs leading-tight font-bold text-center" :disabled="busy" @click="reject">
-        <span class="w-[52px] h-[52px] rounded-full bg-stone-800 border-2 border-stone-600 flex items-center justify-center text-red-400">
+        <span class="w-[58px] h-[58px] rounded-full bg-stone-800 border-2 border-stone-600 flex items-center justify-center text-red-400">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a4 4 0 100-8 4 4 0 000 8zM3 20a7 7 0 0111-5.7M16 16l5 5m0-5l-5 5" /></svg>
         </span>{{ isFriends ? $t('Pas du groupe') : $t('Pas de la famille') }}
       </button>
       <button type="button" class="flex flex-col items-center gap-1.5 text-stone-300 text-xs leading-tight font-bold text-center" :disabled="busy" @click="dontKnow">
-        <span class="w-[52px] h-[52px] rounded-full bg-stone-800 border-2 border-stone-600 flex items-center justify-center text-amber-300 text-2xl font-black" aria-hidden="true">?</span>{{ $t('Je ne sais pas') }}
-      </button>
-      <button type="button" class="flex flex-col items-center gap-1.5 text-stone-300 text-xs leading-tight font-bold text-center" :disabled="busy" @click="skip">
-        <span class="w-[52px] h-[52px] rounded-full bg-stone-800 border-2 border-stone-600 flex items-center justify-center text-stone-300">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6l6 6 6-6" /></svg>
-        </span>{{ $t('Passer') }}
+        <span class="w-[58px] h-[58px] rounded-full bg-stone-800 border-2 border-stone-600 flex items-center justify-center text-amber-300 text-2xl font-black" aria-hidden="true">?</span>{{ $t('Je ne sais pas') }}
       </button>
       <button type="button" class="flex flex-col items-center gap-1.5 text-stone-300 text-xs leading-tight font-bold text-center" :disabled="busy" @click="sure ? confirmPerson(top) : openPicker()">
-        <span class="w-[52px] h-[52px] rounded-full bg-amber-500 flex items-center justify-center text-[#1c1917] shadow-[0_10px_24px_-8px_rgba(245,158,11,.8)]">
+        <span class="w-[58px] h-[58px] rounded-full bg-amber-500 flex items-center justify-center text-[#1c1917] shadow-[0_10px_24px_-8px_rgba(245,158,11,.8)]">
           <svg v-if="sure" class="w-[26px] h-[26px]" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
           <svg v-else class="w-[26px] h-[26px]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path stroke-linecap="round" d="M20 20l-4.5-4.5" /></svg>
         </span>{{ sure ? $t("C'est :name", { name: firstName(top.name) }) : $t('Choisir') }}
@@ -349,7 +344,6 @@ const reject = () => send('no', { reason: 'stranger' }, isFriends.value ? t('Not
 // Ni bonne ni mauvaise réponse : la série continue.
 const dontKnow = () => send('dont_know', null, t('D’accord, on demandera aux autres'), null);
 const notAFace = () => { pickerOpen.value = false; send('no', { reason: 'not_face' }, t('Pas un visage'), true); };
-const skip = () => send('skipped', null, t('On y reviendra'), false);
 
 // ---- Gestes sur la carte --------------------------------------------------
 const cardEl = ref(null);
@@ -400,7 +394,7 @@ const onPointerUp = (e) => {
   if (dx.value > THRESHOLD && sure.value) { dx.value = 500; confirmPerson(top.value); return; }
   if (dx.value > THRESHOLD) { dx.value = 0; dy.value = 0; openPicker(); return; }
   if (dx.value < -THRESHOLD) { dx.value = -500; dontKnow(); return; }
-  if (dy.value > THRESHOLD) { dy.value = 700; skip(); return; }
+  if (dy.value > THRESHOLD) { dy.value = 700; dontKnow(); return; }
   dx.value = 0; dy.value = 0;
 };
 

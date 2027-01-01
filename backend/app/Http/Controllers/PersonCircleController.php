@@ -62,33 +62,6 @@ class PersonCircleController extends Controller
         return response()->json($this->state($user, $person->fresh()));
     }
 
-    /**
-     * Personnes reconnues sur un album et absentes d'un cercle d'amis avec qui
-     * il est partagé : à ajouter si on veut, une case à la fois.
-     */
-    public function fromAlbum(Request $request, \App\Models\Album $album, Household $household)
-    {
-        \Illuminate\Support\Facades\Gate::authorize('view', $album);
-        $user = $request->user();
-        // Entre familles, une fiche se partage autrement (fiche commune).
-        abort_unless($household->isFriends() && $household->allowsInvitesFrom($user)
-            && ($user->isAdmin() || in_array($household->id, $user->householdIds(), true)), 403);
-
-        $counts = \Illuminate\Support\Facades\DB::table('media_person as mp')
-            ->join('album_media as am', 'am.media_id', '=', 'mp.media_id')
-            ->join('media as m', 'm.id', '=', 'mp.media_id')->whereNull('m.deleted_at')
-            ->where('am.album_id', $album->id)
-            ->selectRaw('mp.person_id, count(distinct mp.media_id) as n')->groupBy('mp.person_id')->pluck('n', 'person_id');
-
-        return response()->json([
-            'people' => Person::inCirclesOf($user)->whereIn('people.id', $counts->keys())
-                ->whereDoesntHave('circles', fn ($c) => $c->whereKey($household->id))->get()
-                ->filter(fn (Person $p) => $p->attachableBy($user))
-                ->map(fn (Person $p) => ['id' => $p->id, 'name' => $p->name, 'photos' => (int) $counts[$p->id]])
-                ->sortByDesc('photos')->values(),
-        ]);
-    }
-
     private function canAddTo(User $user, Household $household, Person $person): bool
     {
         if (! $household->allowsInvitesFrom($user)) {

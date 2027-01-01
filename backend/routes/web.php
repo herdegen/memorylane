@@ -384,7 +384,6 @@ Route::middleware(['auth', \App\Http\Middleware\RestrictGuest::class, \App\Http\
         Route::get('/{album}/circles', [AlbumController::class, 'circles'])->name('circles.list');
         Route::post('/{album}/circles', [AlbumController::class, 'shareWithCircle'])->name('circles.share');
         Route::delete('/{album}/circles/{household}', [AlbumController::class, 'unshareWithCircle'])->name('circles.unshare');
-        Route::get('/{album}/circles/{household}/people', [PersonCircleController::class, 'fromAlbum'])->name('circles.people');
         Route::get('/{album}/branches', [\App\Http\Controllers\MediaBranchShareController::class, 'albumIndex'])->name('branches.list');
         Route::post('/{album}/branches', [\App\Http\Controllers\MediaBranchShareController::class, 'shareAlbum'])->name('branches.share');
     });
