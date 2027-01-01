@@ -18,7 +18,11 @@
       </button>
     </div>
     <button v-if="query.trim().length >= 2" type="button" class="btn-secondary w-full mt-3" :disabled="busy" @click="create">{{ $t('Créer la fiche « :name »', { name: query.trim() }) }}</button>
-    <button type="button" class="btn-ghost w-full mt-2" :disabled="busy" @click="stranger">{{ $t('Quelqu’un d’inconnu de la famille') }}</button>
+    <!-- « Je ne sais pas » ne vaut que pour soi ; l'autre retire le visage pour tout le cercle. -->
+    <div class="mt-3 grid grid-cols-2 gap-2">
+      <button type="button" class="btn-secondary" :disabled="busy" @click="dontKnow">{{ $t('Je ne sais pas') }}</button>
+      <button type="button" class="btn-secondary" :disabled="busy" @click="stranger">{{ isFriends ? $t('Pas du groupe') : $t('Pas de la famille') }}</button>
+    </div>
   </BottomSheet>
   <PhotoDateFix :refusal="refusal" @close="refusal = null" @fixed="onDateFixed" />
 </template>
@@ -30,6 +34,7 @@ import BottomSheet from '@/Components/BottomSheet.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import PhotoDateFix from '@/Components/PhotoDateFix.vue';
 import { usePeopleDirectory } from '@/Composables/usePeopleDirectory';
+import { useCircle } from '@/Composables/useCircle';
 import { useToast } from '@/Composables/useToast';
 import { apiError } from '@/utils/apiError';
 import { lifeYears, rankForFace } from '@/utils/faceCandidates';
@@ -39,6 +44,7 @@ const props = defineProps({ face: { type: Object, default: null } });
 const emit = defineEmits(['close', 'done', 'date-fixed']);
 const toast = useToast();
 const directory = usePeopleDirectory();
+const { isFriends } = useCircle();
 
 const query = ref('');
 const people = ref([]);
@@ -93,6 +99,7 @@ const answer = async (kind, payload, person) => {
   }
 };
 const name = (p) => answer('answered', { person_id: p.id }, p);
+const dontKnow = () => answer('dont_know', null, null);
 const stranger = () => answer('no', { reason: 'stranger' }, null);
 const create = async () => {
   if (busy.value) return;

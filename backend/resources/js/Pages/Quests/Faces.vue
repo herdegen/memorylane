@@ -67,7 +67,7 @@
               <img :src="card.face.image_url" alt="" class="w-full h-full object-cover" draggable="false" />
             </button>
             <!-- Indices du geste en cours -->
-            <span class="absolute left-4 top-14 px-3 py-1 rounded-lg border-[3px] border-red-400 text-red-400 font-black text-lg -rotate-12 transition-opacity" :style="{ opacity: dragHint === 'reject' ? 1 : 0 }">{{ $t('INCONNU') }}</span>
+            <span class="absolute left-4 top-14 px-3 py-1 rounded-lg border-[3px] border-amber-300 text-amber-300 font-black text-lg -rotate-12 transition-opacity" :style="{ opacity: dragHint === 'unknown' ? 1 : 0 }">{{ $t('JE NE SAIS PAS') }}</span>
             <span v-if="sure" class="absolute right-4 top-14 px-3 py-1 rounded-lg border-[3px] border-emerald-400 text-emerald-400 font-black text-lg rotate-12 transition-opacity" :style="{ opacity: dragHint === 'confirm' ? 1 : 0 }">{{ $t("C'est :name", { name: firstName(top.name) }).toUpperCase() }}</span>
           </div>
 
@@ -112,20 +112,26 @@
       </div>
     </div>
 
-    <!-- Gestes : balayer ← inconnu · → c'est bien lui/elle · ↓ passer -->
-    <div class="flex items-center justify-between px-6 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))]" :class="{ 'invisible': !card }">
-      <button type="button" class="flex flex-col items-center gap-1.5 text-stone-300 text-[11px] font-bold" :disabled="busy" @click="reject">
-        <span class="w-[58px] h-[58px] rounded-full bg-stone-800 border-2 border-stone-600 flex items-center justify-center text-red-400">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12" /></svg>
-        </span>{{ $t('Inconnu') }}
+    <!-- « Je ne sais pas » ne vaut que pour soi (le visage reste proposé aux
+         autres) ; « pas de la famille » le retire pour tout le cercle : ce
+         dernier ne se fait qu'au bouton, jamais d'un geste.
+         Gestes : balayer ← je ne sais pas · → c'est bien lui/elle · ↓ passer -->
+    <div class="w-full max-w-[420px] mx-auto grid grid-cols-4 items-start gap-1 px-2 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]" :class="{ 'invisible': !card }">
+      <button type="button" class="flex flex-col items-center gap-1.5 text-stone-300 text-xs leading-tight font-bold text-center" :disabled="busy" @click="reject">
+        <span class="w-[52px] h-[52px] rounded-full bg-stone-800 border-2 border-stone-600 flex items-center justify-center text-red-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a4 4 0 100-8 4 4 0 000 8zM3 20a7 7 0 0111-5.7M16 16l5 5m0-5l-5 5" /></svg>
+        </span>{{ isFriends ? $t('Pas du groupe') : $t('Pas de la famille') }}
       </button>
-      <button type="button" class="flex flex-col items-center gap-1.5 text-stone-300 text-[11px] font-bold" :disabled="busy" @click="skip">
-        <span class="w-12 h-12 rounded-full bg-stone-800 border-2 border-stone-600 flex items-center justify-center text-stone-300">
+      <button type="button" class="flex flex-col items-center gap-1.5 text-stone-300 text-xs leading-tight font-bold text-center" :disabled="busy" @click="dontKnow">
+        <span class="w-[52px] h-[52px] rounded-full bg-stone-800 border-2 border-stone-600 flex items-center justify-center text-amber-300 text-2xl font-black" aria-hidden="true">?</span>{{ $t('Je ne sais pas') }}
+      </button>
+      <button type="button" class="flex flex-col items-center gap-1.5 text-stone-300 text-xs leading-tight font-bold text-center" :disabled="busy" @click="skip">
+        <span class="w-[52px] h-[52px] rounded-full bg-stone-800 border-2 border-stone-600 flex items-center justify-center text-stone-300">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6l6 6 6-6" /></svg>
         </span>{{ $t('Passer') }}
       </button>
-      <button type="button" class="flex flex-col items-center gap-1.5 text-stone-300 text-[11px] font-bold" :disabled="busy" @click="sure ? confirmPerson(top) : openPicker()">
-        <span class="w-[58px] h-[58px] rounded-full bg-amber-500 flex items-center justify-center text-[#1c1917] shadow-[0_10px_24px_-8px_rgba(245,158,11,.8)]">
+      <button type="button" class="flex flex-col items-center gap-1.5 text-stone-300 text-xs leading-tight font-bold text-center" :disabled="busy" @click="sure ? confirmPerson(top) : openPicker()">
+        <span class="w-[52px] h-[52px] rounded-full bg-amber-500 flex items-center justify-center text-[#1c1917] shadow-[0_10px_24px_-8px_rgba(245,158,11,.8)]">
           <svg v-if="sure" class="w-[26px] h-[26px]" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
           <svg v-else class="w-[26px] h-[26px]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path stroke-linecap="round" d="M20 20l-4.5-4.5" /></svg>
         </span>{{ sure ? $t("C'est :name", { name: firstName(top.name) }) : $t('Choisir') }}
@@ -193,6 +199,7 @@ import PhotoDateFix from '@/Components/PhotoDateFix.vue';
 import ToastContainer from '@/Components/ToastContainer.vue';
 import { rankForFace, lifeYears, isImpossible, homonymNames, personHint } from '@/utils/faceCandidates';
 import { LIKELY, VERY_LIKELY, scoreLabel } from '@/utils/faceScore';
+import { useCircle } from '@/Composables/useCircle';
 import { useToast } from '@/Composables/useToast';
 import { t, tc } from '@/i18n';
 
@@ -203,6 +210,7 @@ const props = defineProps({
 });
 
 const toast = useToast();
+const { isFriends } = useCircle();
 
 // ---- Partie ---------------------------------------------------------------
 const queue = ref([]);          // questions à venir (la première = carte courante)
@@ -283,7 +291,7 @@ const advance = (text, good) => {
   if (good) {
     streak.value++;
     bestStreak.value = Math.max(bestStreak.value, streak.value);
-  } else streak.value = 0;
+  } else if (good === false) streak.value = 0;
   seen.value.push(card.value.subject_id);
   queue.value.shift();
   resetDrag();
@@ -337,7 +345,9 @@ const confirmPerson = (p) => {
   pickerOpen.value = false;
   send('answered', { person_id: p.id }, t("C'est :name ! +1", { name: firstName(p.name) }), true);
 };
-const reject = () => send('no', { reason: 'stranger' }, t('Marqué inconnu'), true);
+const reject = () => send('no', { reason: 'stranger' }, isFriends.value ? t('Noté : pas du groupe') : t('Noté : pas de la famille'), true);
+// Ni bonne ni mauvaise réponse : la série continue.
+const dontKnow = () => send('dont_know', null, t('D’accord, on demandera aux autres'), null);
 const notAFace = () => { pickerOpen.value = false; send('no', { reason: 'not_face' }, t('Pas un visage'), true); };
 const skip = () => send('skipped', null, t('On y reviendra'), false);
 
@@ -355,7 +365,7 @@ const cardStyle = computed(() => ({
 }));
 const dragHint = computed(() => {
   if (dx.value > THRESHOLD * 0.5 && sure.value) return 'confirm';
-  if (dx.value < -THRESHOLD * 0.5) return 'reject';
+  if (dx.value < -THRESHOLD * 0.5) return 'unknown';
   return null;
 });
 const resetDrag = () => { dx.value = 0; dy.value = 0; dragging.value = false; start = null; };
@@ -389,7 +399,7 @@ const onPointerUp = (e) => {
   dragging.value = false;
   if (dx.value > THRESHOLD && sure.value) { dx.value = 500; confirmPerson(top.value); return; }
   if (dx.value > THRESHOLD) { dx.value = 0; dy.value = 0; openPicker(); return; }
-  if (dx.value < -THRESHOLD) { dx.value = -500; reject(); return; }
+  if (dx.value < -THRESHOLD) { dx.value = -500; dontKnow(); return; }
   if (dy.value > THRESHOLD) { dy.value = 700; skip(); return; }
   dx.value = 0; dy.value = 0;
 };

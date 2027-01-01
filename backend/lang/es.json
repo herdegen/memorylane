@@ -4057,5 +4057,20 @@
     "Un coup de main ?": "¿Echa una mano?",
     ":name a besoin de vous pour compléter l'album « :album ».": ":name le necesita para completar el álbum «:album».",
     "souvenir écrit sur une photo": "recuerdo escrito en una foto",
-    "souvenirs écrits sur des photos": "recuerdos escritos en fotos"
+    "souvenirs écrits sur des photos": "recuerdos escritos en fotos",
+    "Pas du groupe": "No es del grupo",
+    "Pas de la famille": "No es de la familia",
+    ":count personne de cet album n’est pas dans « :name ». L’ajouter ?|:count personnes de cet album ne sont pas dans « :name ». Lesquelles ajouter ?": ":count persona de este álbum no está en «:name». ¿Añadirla?|:count personas de este álbum no están en «:name». ¿A quiénes añadir?",
+    "Les membres du cercle verront leur fiche, et le « Qui est-ce ? » pourra les proposer.": "Los miembros del círculo verán su ficha y «¿Quién es?» podrá proponerlas.",
+    "Ajouter au cercle": "Añadir al círculo",
+    "Tout décocher": "Desmarcar todo",
+    "Tout cocher": "Marcar todo",
+    "Ajouter à « :name » des personnes de l’album": "Añadir a «:name» personas del álbum",
+    "Toutes les personnes reconnues sur l’album sont déjà dans ce cercle.": "Todas las personas reconocidas en el álbum ya están en este círculo.",
+    "Vous ne pouvez pas ajouter de fiche à ce cercle.": "No puede añadir fichas a este círculo.",
+    ":count personne ajoutée au cercle.|:count personnes ajoutées au cercle.": ":count persona añadida al círculo.|:count personas añadidas al círculo.",
+    "JE NE SAIS PAS": "NO LO SÉ",
+    "Noté : pas du groupe": "Anotado: no es del grupo",
+    "Noté : pas de la famille": "Anotado: no es de la familia",
+    "D’accord, on demandera aux autres": "De acuerdo, preguntaremos a los demás"
 }

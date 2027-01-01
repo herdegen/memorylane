@@ -112,4 +112,25 @@ class PersonCircleTest extends TestCase
         $aurele = collect($this->actingAs($this->aurele)->getJson('/people?with_elsewhere=1')->json())->pluck('id');
         $this->assertFalse($aurele->contains($this->marion->id));
     }
+
+    public function test_partager_un_album_propose_d_ajouter_ses_personnes_au_cercle_d_amis(): void
+    {
+        $album = \App\Models\Album::factory()->create(['user_id' => $this->matthieu->id]);
+        $photo = \App\Models\Media::factory()->create(['user_id' => $this->matthieu->id]);
+        $album->media()->attach($photo->id, ['order' => 0]);
+        $photo->people()->attach([$this->marion->id, $this->damien->id]);
+        $album->households()->attach($this->bande->id, ['granted_by' => $this->matthieu->id]);
+
+        // Damien est déjà de la bande : seule Marion est proposée, rien n'est ajouté d'office.
+        $url = "/albums/{$album->id}/circles/{$this->bande->id}/people";
+        $people = $this->actingAs($this->matthieu->fresh())->getJson($url)->assertOk()->json('people');
+        $this->assertSame([$this->marion->id], array_column($people, 'id'));
+        $this->assertFalse($this->bande->people()->whereKey($this->marion->id)->exists());
+
+        $this->postJson("/people/{$this->marion->id}/circles", ['household_id' => $this->bande->id])->assertOk();
+        $this->getJson($url)->assertOk()->assertJsonPath('people', []);
+
+        // Hors du cercle : refusé.
+        $this->actingAs(User::factory()->create())->getJson($url)->assertForbidden();
+    }
 }

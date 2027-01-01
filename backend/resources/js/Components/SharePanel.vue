@@ -55,6 +55,30 @@
           >{{ $t('Annuler') }}</button>
         </span>
       </div>
+      <!-- Cercle d'amis : y ajouter les personnes reconnues sur l'album -->
+      <div v-if="joining" class="mt-3 border-l-2 border-brand-500 pl-3 space-y-2">
+        <p class="text-sm font-medium text-surface-900">{{ $tc(':count personne de cet album n’est pas dans « :name ». L’ajouter ?|:count personnes de cet album ne sont pas dans « :name ». Lesquelles ajouter ?', joining.people.length, { name: joining.circle.name }) }}</p>
+        <p class="text-xs text-surface-500">{{ $t('Les membres du cercle verront leur fiche, et le « Qui est-ce ? » pourra les proposer.') }}</p>
+        <ul class="max-h-56 overflow-y-auto">
+          <li v-for="p in joining.people" :key="p.id">
+            <label class="flex items-center gap-3 min-h-10 cursor-pointer text-sm text-surface-900">
+              <input v-model="joinIds" type="checkbox" :value="p.id" class="w-5 h-5 rounded-sm border-surface-300" />
+              <span class="flex-1 min-w-0 truncate">{{ p.name }}</span>
+              <span class="text-xs text-surface-500 tabular-nums">{{ $tc(':count photo|:count photos', p.photos) }}</span>
+            </label>
+          </li>
+        </ul>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn-primary btn-sm" :disabled="!joinIds.length || joinBusy" @click="joinPeople">{{ $t('Ajouter au cercle') }}</button>
+          <button type="button" class="btn-ghost btn-sm" @click="joinIds = joinIds.length === joining.people.length ? [] : joining.people.map((p) => p.id)">{{ joinIds.length === joining.people.length ? $t('Tout décocher') : $t('Tout cocher') }}</button>
+          <button type="button" class="btn-ghost btn-sm" @click="joining = null">{{ $t('Pas maintenant') }}</button>
+        </div>
+      </div>
+      <template v-else>
+        <button v-for="c in circlesShared.filter((x) => x.kind === 'friends')" :key="`j${c.id}`" type="button" class="mt-2 block min-h-10 text-left text-sm font-medium text-brand-700 underline underline-offset-2" @click="askPeople(c, true)">
+          {{ $t('Ajouter à « :name » des personnes de l’album', { name: c.name }) }}
+        </button>
+      </template>
       <p v-if="circleNotice" class="mt-2 text-xs text-surface-600">{{ circleNotice }}</p>
     </div>
 
@@ -301,7 +325,7 @@ import CircleKindIcon from '@/Components/CircleKindIcon.vue';
 import BranchSharePicker from '@/Components/BranchSharePicker.vue';
 import axios from 'axios';
 import { useConfirm } from '@/Composables/useConfirm';
-import { t } from '@/i18n';
+import { t, tc } from '@/i18n';
 
 const props = defineProps({
   album: {
@@ -406,12 +430,51 @@ const shareCircle = async (c) => {
     applyCircles(data);
     circleNotice.value = data.request_sent ? data.message : null;
     emit('updated');
+    if (c.kind === 'friends' && !data.request_sent) await askPeople(c);
   } catch (e) {
     errorMessage.value = e.response?.data?.message || t('Impossible de partager avec ce cercle.');
   }
 };
 
+// Personnes reconnues sur l'album, absentes du cercle d'amis : rien n'est
+// coché d'avance (ajouter une fiche la montre à tout le groupe).
+const joining = ref(null); // { circle, people }
+const joinIds = ref([]);
+const joinBusy = ref(false);
+const askPeople = async (circle, asked = false) => {
+  circleNotice.value = null;
+  try {
+    const { data } = await axios.get(`/albums/${props.album.id}/circles/${circle.id}/people`);
+    joinIds.value = [];
+    joining.value = data.people.length ? { circle, people: data.people } : null;
+    if (asked && !data.people.length) circleNotice.value = t('Toutes les personnes reconnues sur l’album sont déjà dans ce cercle.');
+  } catch (e) {
+    // Pas le droit d'y ajouter quelqu'un : le partage, lui, est fait.
+    if (asked) errorMessage.value = e.response?.data?.message || t('Vous ne pouvez pas ajouter de fiche à ce cercle.');
+  }
+};
+const joinPeople = async () => {
+  joinBusy.value = true;
+  let done = 0;
+  try {
+    for (const id of joinIds.value) {
+      await axios.post(`/people/${id}/circles`, { household_id: joining.value.circle.id });
+      done++;
+    }
+    joining.value = null;
+  } catch (e) {
+    errorMessage.value = e.response?.data?.message || t("Impossible d'ajouter la fiche à ce cercle.");
+    const added = new Set(joinIds.value.slice(0, done));
+    joining.value = { ...joining.value, people: joining.value.people.filter((p) => !added.has(p.id)) };
+    joinIds.value = joinIds.value.filter((id) => !added.has(id));
+  } finally {
+    joinBusy.value = false;
+    if (done) toast.success(tc(':count personne ajoutée au cercle.|:count personnes ajoutées au cercle.', done));
+  }
+};
+
 const unshareCircle = async (c) => {
+  if (joining.value?.circle.id === c.id) joining.value = null;
   try {
     const { data } = await axios.delete(`/albums/${props.album.id}/circles/${c.id}`);
     applyCircles(data);

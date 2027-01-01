@@ -4053,5 +4053,20 @@
     "Un coup de main ?": "Can you lend a hand?",
     ":name a besoin de vous pour compléter l'album « :album ».": ":name needs your help to complete the album “:album”.",
     "souvenir écrit sur une photo": "memory written on a photo",
-    "souvenirs écrits sur des photos": "memories written on photos"
+    "souvenirs écrits sur des photos": "memories written on photos",
+    "Pas du groupe": "Not in the group",
+    "Pas de la famille": "Not family",
+    ":count personne de cet album n’est pas dans « :name ». L’ajouter ?|:count personnes de cet album ne sont pas dans « :name ». Lesquelles ajouter ?": ":count person in this album is not in “:name”. Add them?|:count people in this album are not in “:name”. Who would you like to add?",
+    "Les membres du cercle verront leur fiche, et le « Qui est-ce ? » pourra les proposer.": "Circle members will see their profile, and “Who is it?” can suggest them.",
+    "Ajouter au cercle": "Add to the circle",
+    "Tout décocher": "Untick all",
+    "Tout cocher": "Tick all",
+    "Ajouter à « :name » des personnes de l’album": "Add people from the album to “:name”",
+    "Toutes les personnes reconnues sur l’album sont déjà dans ce cercle.": "Everyone recognised in the album is already in this circle.",
+    "Vous ne pouvez pas ajouter de fiche à ce cercle.": "You can’t add profiles to this circle.",
+    ":count personne ajoutée au cercle.|:count personnes ajoutées au cercle.": ":count person added to the circle.|:count people added to the circle.",
+    "JE NE SAIS PAS": "I DON’T KNOW",
+    "Noté : pas du groupe": "Noted: not in the group",
+    "Noté : pas de la famille": "Noted: not family",
+    "D’accord, on demandera aux autres": "OK, we’ll ask the others"
 }

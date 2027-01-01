@@ -58,7 +58,7 @@
           <p v-if="!suggestions.length" class="text-[1.875rem] text-[#e7e0d6]">{{ $t('Aucune idée de la reconnaissance pour ce visage. Pour lui donner un nom, passez par le téléphone.') }}</p>
           <div class="flex gap-4 mt-2" data-tv-row>
             <button type="button" data-tv :data-tv-autofocus="sure ? null : ''" class="tv-option flex-1 justify-center px-4 text-[1.625rem]" :disabled="busy" @click="skip">{{ $t('Passer') }}</button>
-            <button type="button" data-tv class="tv-option flex-1 justify-center px-4 text-[1.625rem]" :disabled="busy" @click="reject">{{ $t('Personne inconnue') }}</button>
+            <button type="button" data-tv class="tv-option flex-1 justify-center px-4 text-[1.625rem]" :disabled="busy" @click="reject">{{ friends ? $t('Pas du groupe') : $t('Pas de la famille') }}</button>
             <button type="button" data-tv class="tv-option flex-1 justify-center px-4 text-[1.625rem]" :disabled="busy" @click="notAFace">{{ $t('Pas un visage') }}</button>
           </div>
         </div>
@@ -88,6 +88,7 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
+import { useCircle } from '@/Composables/useCircle';
 import axios from 'axios';
 import TvLayout from '@/Layouts/TvLayout.vue';
 import { LIKELY, scoreLabel } from '@/utils/faceScore';
@@ -101,6 +102,8 @@ const props = defineProps({
   account: Object,
   album: { type: Object, default: null },
 });
+
+const { isFriends: friends } = useCircle();
 
 const queue = ref([]);
 const seen = ref([]);
@@ -217,7 +220,7 @@ const send = async (kind, payload, text, good) => {
 };
 
 const confirmPerson = (p) => send('answered', { person_id: p.id }, t('C\'est :name ! +1', { name: firstName(p.name) }), true);
-const reject = () => send('no', { reason: 'stranger' }, t('Marqué inconnu'), true);
+const reject = () => send('no', { reason: 'stranger' }, friends.value ? t('Noté : pas du groupe') : t('Noté : pas de la famille'), true);
 const notAFace = () => send('no', { reason: 'not_face' }, t('Pas un visage'), true);
 const skip = () => send('skipped', null, t('On y reviendra'), false);
 

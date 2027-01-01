@@ -147,4 +147,18 @@ class AlbumHelpTest extends TestCase
 
         $this->get(\App\Notifications\MagicLoginLink::urlFor($this->matthieu))->assertRedirect(url("/albums/{$this->album->id}/aider"));
     }
+
+    public function test_je_ne_sais_pas_laisse_le_visage_aux_autres_pas_de_la_famille_le_retire(): void
+    {
+        $face = $this->unknownFace();
+        $this->ask()->assertCreated();
+        $left = fn (User $u) => count($this->actingAs($u->fresh())->getJson("/quests/faces/next?album={$this->album->id}")->assertOk()->json('questions'));
+        $answer = ['question_type' => 'face_identify', 'subject_id' => $face->id];
+
+        $this->actingAs($this->vincent)->postJson('/quests/answer', $answer + ['answer_kind' => 'dont_know'])->assertCreated();
+        $this->assertSame([0, 1], [$left($this->vincent), $left($this->matthieu)]);
+
+        $this->actingAs($this->matthieu)->postJson('/quests/answer', $answer + ['answer_kind' => 'no', 'payload' => ['reason' => 'stranger']])->assertCreated();
+        $this->assertSame(0, $left($this->matthieu));
+    }
 }
