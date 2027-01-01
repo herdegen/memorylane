@@ -161,6 +161,8 @@ class MonthlyRecap
         $close = $this->celebrations->closeCircleQuery($user)
             ->whereNull('death_date')
             ->whereRaw('extract(month from birth_date) = ?', [$today->month])
+            // Année seule (1er janvier) : le mois n'est pas connu.
+            ->whereRaw("to_char(birth_date, 'MMDD') <> '0101'")
             ->when($user->person_id, fn ($q) => $q->where('people.id', '!=', $user->person_id))
             ->pluck('people.id')->flip();
         $row = $this->recaps->throughYearsPeople($user)

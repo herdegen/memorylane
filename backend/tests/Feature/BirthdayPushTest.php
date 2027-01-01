@@ -63,6 +63,18 @@ class BirthdayPushTest extends TestCase
         });
     }
 
+    public function test_une_naissance_connue_a_l_annee_seulement_n_est_pas_fetee_le_jour_de_l_an(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2027-01-01 09:00', 'Europe/Paris'));
+        Notification::fake();
+        $father = Person::factory()->create(['user_id' => $this->user->id, 'name' => 'Papa', 'birth_date' => '1960-01-01']);
+        $this->me->update(['father_id' => $father->id]);
+
+        $this->artisan('memorylane:birthday-push')->assertSuccessful();
+
+        Notification::assertNothingSent();
+    }
+
     public function test_plusieurs_anniversaires_font_un_seul_push_vers_le_tableau_de_bord(): void
     {
         Notification::fake();

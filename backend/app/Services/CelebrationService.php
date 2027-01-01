@@ -96,11 +96,6 @@ class CelebrationService
             ->where('death_date', '>', $today->copy()->subYears(self::MEMORIAL_MAX_YEARS + 1))
             ->get()
             ->map(function (Person $person) use ($today, $windowDays) {
-                // Décès connu à l'année seulement (saisi au 1er janvier) : pas
-                // de faux « En mémoire » le jour de l'An.
-                if ($person->death_date->format('m-d') === '01-01') {
-                    return null;
-                }
                 $days = self::daysUntilAnniversary($person->death_date, $today, $windowDays);
                 if ($days === null) {
                     return null;
@@ -127,10 +122,6 @@ class CelebrationService
 
         return $people->whereNotNull('birth_date')->whereNotNull('death_date')->get()
             ->map(function (Person $person) use ($today, $windowDays) {
-                // Naissance connue à l'année seulement (1er janvier) : pas de faux jour.
-                if ($person->birth_date->format('m-d') === '01-01') {
-                    return null;
-                }
                 $days = self::daysUntilAnniversary($person->birth_date, $today, $windowDays);
                 if ($days === null) {
                     return null;
@@ -219,9 +210,17 @@ class CelebrationService
     /**
      * Jours restants avant la prochaine occurrence (mois + jour) de la date,
      * ou null au-delà de la fenêtre.
+     *
+     * Une date connue à l'année seulement est enregistrée au 1er janvier : pas
+     * d'anniversaire (naissance, mariage, décès) le jour de l'An, il serait
+     * presque toujours faux (choix du 01/01/2027).
      */
     public static function daysUntilAnniversary(Carbon $date, Carbon $today, int $windowDays): ?int
     {
+        if ($date->format('m-d') === '01-01') {
+            return null;
+        }
+
         // Année courante d'abord (29 février : Carbon reporte au 1er mars).
         $next = $date->copy()->year($today->year)->startOfDay();
         if ($next->lt($today)) {

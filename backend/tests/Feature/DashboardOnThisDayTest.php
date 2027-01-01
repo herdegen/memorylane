@@ -18,6 +18,9 @@ class DashboardOnThisDayTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Jour fixe : au 1er janvier, une date « il y a N ans » passerait pour
+        // une année seule (jamais fêtée).
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-10-07 12:00', 'Europe/Paris'));
 
         $this->user = User::factory()->create();
 
@@ -139,6 +142,31 @@ class DashboardOnThisDayTest extends TestCase
         $this->assertTrue($celebrations->contains(fn ($c) => $c['kind'] === 'birthday' && $c['title'] === 'Julien' && $c['days_until'] === 0));
         $this->assertTrue($celebrations->contains(fn ($c) => $c['kind'] === 'wedding' && str_contains($c['title'], 'Marion')));
         $this->assertFalse($celebrations->contains(fn ($c) => $c['title'] === 'Trop Loin'));
+    }
+
+    /** Dates connues à l'année seulement (1er janvier) : ni anniversaire ni noces. */
+    public function test_les_dates_a_l_annee_seule_ne_sont_pas_fetees(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-01 12:00', 'Europe/Paris'));
+        $make = fn (string $name, ?string $birth) => Person::factory()->create(['user_id' => $this->user->id, 'name' => $name, 'birth_date' => $birth]);
+        $make('Année Seule', '1962-01-01');
+        $make('Vrai Jour', '1962-01-02');
+        \Illuminate\Support\Facades\DB::table('person_relationships')->insert([
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'person1_id' => $make('Paul', null)->id,
+            'person2_id' => $make('Virginie', null)->id,
+            'type' => 'spouse',
+            'start_date' => '1990-01-01',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $props = $this->actingAs($this->user)->get('/dashboard')->assertOk()->viewData('page')['props'];
+        $titles = collect($props['celebrations'])->pluck('title');
+
+        $this->assertTrue($titles->contains('Vrai Jour'));
+        $this->assertFalse($titles->contains('Année Seule'));
+        $this->assertFalse($titles->contains(fn ($t) => str_contains($t, 'Virginie')));
     }
 
     /**
