@@ -77,6 +77,7 @@
         </section>
 
         <!-- Installer l'application (téléphone, hors appli installée) -->
+        <AppUpdateBanner />
         <InstallAppBanner />
 
         <!-- Invitations reçues dans un cercle -->
@@ -167,6 +168,7 @@ import PhotoPrint from '@/Components/PhotoPrint.vue';
 import QuestCard from '@/Components/QuestCard.vue';
 import PersonAvatar from '@/Components/PersonAvatar.vue';
 import PushPromptCard from '@/Components/PushPromptCard.vue';
+import AppUpdateBanner from '@/Components/AppUpdateBanner.vue';
 import InstallAppBanner from '@/Components/InstallAppBanner.vue';
 import CircleInvitationsCard from '@/Components/CircleInvitationsCard.vue';
 import SelfTagsCard from '@/Components/SelfTagsCard.vue';

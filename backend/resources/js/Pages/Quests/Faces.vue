@@ -134,7 +134,7 @@
     </div>
 
     <!-- Photo entière, avec le cadre du visage -->
-    <div v-if="showContext && card" class="fixed inset-0 z-[80] bg-black/95 flex items-center justify-center" @click="showContext = false">
+    <div v-if="showContext && card" data-back-closes class="fixed inset-0 z-[80] bg-black/95 flex items-center justify-center" @click="showContext = false">
       <div class="relative max-w-full max-h-full">
         <img :src="card.face.image_url" alt="" class="max-w-[100vw] max-h-[100dvh] object-contain" />
         <div v-if="boxStyle" class="absolute border-2 border-amber-400 rounded-sm shadow-[0_0_0_9999px_rgba(0,0,0,.35)]" :style="boxStyle"></div>

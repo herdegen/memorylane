@@ -3,12 +3,15 @@
 // Autre serveur (installation chez soi) : ML_URL=https://photos.mafamille.fr
 const url = (process.env.ML_URL || 'https://memory-lane.fr').replace(/\/+$/, '');
 
+// « MemoryLaneApp/1.0 » : le site sait quelle version il sert (avis de mise à jour).
+const gradle = require('fs').readFileSync(require('path').join(__dirname, 'android/app/build.gradle'), 'utf8');
+const version = gradle.match(/versionName "([^"]+)"/)[1];
+
 module.exports = {
   appId: 'fr.memorylane.app',
   appName: 'MemoryLane',
   webDir: 'www',
-  // Reconnue par le site et dans les journaux.
-  appendUserAgent: 'MemoryLaneApp/1.0',
+  appendUserAgent: `MemoryLaneApp/${version}`,
   backgroundColor: '#DADFD6',
   loggingBehavior: 'debug',
   server: {

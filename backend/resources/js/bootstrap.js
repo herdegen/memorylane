@@ -1,4 +1,5 @@
 import { listenForInstallPrompt } from '@/Composables/useInstallApp';
+import { listenForNativeBack } from '@/utils/nativeApp';
 import axios from 'axios';
 
 axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
@@ -49,6 +50,7 @@ axios.interceptors.response.use(
 // PWA : rend l'app installable et active le partage natif depuis le téléphone.
 // L'invitation d'installation d'Android n'arrive qu'une fois, au chargement.
 listenForInstallPrompt();
+listenForNativeBack();
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js').catch(() => {});

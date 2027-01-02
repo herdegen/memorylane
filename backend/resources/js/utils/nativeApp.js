@@ -38,3 +38,46 @@ export async function takeNativeSharedFiles() {
 export function syncNativeAppearance(dark) {
   plugin()?.setAppearance?.({ dark }).catch(() => {});
 }
+
+/**
+ * Envoi en cours : l'application affiche sa progression en notification et
+ * n'est plus gelée par le téléphone quand on passe à une autre.
+ */
+export function setNativeUploading(active, text = '', progress = 0) {
+  plugin()?.setUploading?.({ active, text, progress }).catch(() => {});
+}
+
+// ---- Touche Retour d'Android ------------------------------------------------
+// Une page peut la retenir (envoi en cours) : la fonction rend true si elle
+// s'en est chargée.
+let backGuard = null;
+export const setBackGuard = (guard) => { backGuard = guard; };
+
+const isVisible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+let lastLayer = null;
+
+/**
+ * Ferme la fenêtre, la feuille ou la photo ouverte, comme la touche Échap
+ * (que toutes gèrent déjà). Rend false s'il n'y en a pas, ou si celle du
+ * dessus n'a pas réagi la fois d'avant : la page précédente, alors.
+ */
+export function closeTopLayer() {
+  const layers = [...document.querySelectorAll('[role="dialog"], [data-back-closes]')].filter(isVisible);
+  const top = layers[layers.length - 1];
+  if (!top || top === lastLayer) {
+    lastLayer = null;
+    return backGuard?.() === true;
+  }
+  lastLayer = top;
+  for (const type of ['keydown', 'keyup']) {
+    document.dispatchEvent(new KeyboardEvent(type, { key: 'Escape', bubbles: true }));
+  }
+  // Refermée : la prochaine du même genre pourra l'être aussi.
+  setTimeout(() => { if (lastLayer && !(lastLayer.isConnected && isVisible(lastLayer))) lastLayer = null; }, 400);
+  return true;
+}
+
+/** À appeler au démarrage (bootstrap.js). */
+export function listenForNativeBack() {
+  if (isNativeApp()) window.mlAppBack = closeTopLayer;
+}

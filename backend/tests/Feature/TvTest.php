@@ -262,7 +262,10 @@ class TvTest extends TestCase
     public function test_photos_par_annee_et_collections(): void
     {
         $this->actingAs($this->me);
-        $year = (string) now()->subYears(5)->subDays(1)->year;
+        // En pleine année : les dates de setUp() sont à cheval sur deux années début janvier.
+        $date = now()->subYears(5)->setMonth(6)->setDay(15);
+        Media::whereIn('id', $this->album->media()->pluck('media.id'))->update(['taken_at' => $date]);
+        $year = (string) $date->year;
         $video = Media::factory()->create(['user_id' => $this->me->id, 'type' => 'video', 'taken_at' => null]);
 
         $this->get('/tv/ecran/photos')->assertOk()

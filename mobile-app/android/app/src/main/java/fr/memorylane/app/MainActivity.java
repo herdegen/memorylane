@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
@@ -12,6 +13,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.IntentCompat;
 import androidx.core.graphics.Insets;
+import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.webkit.WebViewCompat;
@@ -34,7 +36,11 @@ public class MainActivity extends BridgeActivity {
     /** Le style du site (Tailwind 4) demande au moins cette version du navigateur intégré. */
     private static final int MIN_WEBVIEW = 111;
 
+    /** Connexion lente : au-delà, on montre la page en cours de chargement. */
+    private static final long SPLASH_MAX_MS = 4000;
+
     private boolean restored;
+    private volatile boolean pageVisible;
 
     /** Fichiers partagés en attente de la réponse à « autoriser le lieu des photos ». */
     private List<Uri> pendingShare = List.of();
@@ -47,6 +53,10 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // Écran recréé par Android : l'intention de départ a déjà été traitée.
         restored = savedInstanceState != null;
+        // Le logo reste affiché jusqu'à la première page : pas d'écran vide entre les deux.
+        long start = SystemClock.uptimeMillis();
+        SplashScreen.installSplashScreen(this)
+            .setKeepOnScreenCondition(() -> !pageVisible && SystemClock.uptimeMillis() - start < SPLASH_MAX_MS);
         registerPlugin(MemoryLanePlugin.class);
         super.onCreate(savedInstanceState);
         restored = false;
@@ -57,7 +67,9 @@ public class MainActivity extends BridgeActivity {
 
         WebView web = bridge.getWebView();
         bridge.setWebViewClient(new SiteWebViewClient(this, bridge));
-        web.setWebChromeClient(new SiteWebChromeClient(this, bridge));
+        SiteWebChromeClient chrome = new SiteWebChromeClient(this, bridge);
+        web.setWebChromeClient(chrome);
+        SharedInbox.purge(this);
         web.setDownloadListener((url, agent, disposition, mime, length) -> Downloads.start(this, url, disposition, mime));
 
         PackageInfo webView = WebViewCompat.getCurrentWebViewPackage(this);
@@ -78,15 +90,28 @@ public class MainActivity extends BridgeActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                Uri page = web.getUrl() == null ? null : Uri.parse(web.getUrl());
-                boolean home = page != null && HOME_PATH.equals(page.getPath());
-                if (!home && web.canGoBack()) {
-                    web.goBack();
-                } else {
-                    moveTaskToBack(true);
-                }
+                if (chrome.leaveFullscreen()) return;
+                // La page d'abord : fermer la fenêtre, la feuille ou la photo ouverte.
+                web.evaluateJavascript("!!(window.mlAppBack && window.mlAppBack())", handled -> {
+                    if (!"true".equals(handled)) leavePage(web);
+                });
             }
         });
+    }
+
+    private void leavePage(WebView web) {
+        Uri page = web.getUrl() == null ? null : Uri.parse(web.getUrl());
+        boolean home = page != null && HOME_PATH.equals(page.getPath());
+        if (!home && web.canGoBack()) {
+            web.goBack();
+        } else {
+            moveTaskToBack(true);
+        }
+    }
+
+    /** Première page affichée (ou écran d'attente) : le logo de démarrage peut partir. */
+    void onPageVisible() {
+        pageVisible = true;
     }
 
     /** Appelée aussi au démarrage, par BridgeActivity.load(). */

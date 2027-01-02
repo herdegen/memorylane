@@ -10,6 +10,9 @@ l'application) ; ce dossier n'ajoute que le natif.
 | Choix de photos en gardant le lieu et le nom | ✅ `SiteWebChromeClient` | à vérifier |
 | Liens des mails ouverts dans l'application | ✅ `/.well-known/assetlinks.json` | à faire (apple-app-site-association) |
 | Téléchargements, hors ligne, touche Retour | ✅ | à faire |
+| Plein écran (vidéos, diaporama) | ✅ `SiteWebChromeClient` | à vérifier |
+| Envoi qui continue quand on quitte l'application | ✅ `UploadService` | à faire |
+| Avis de nouvelle version | ✅ `AppUpdateBanner.vue` (`app_update`) | App Store |
 | Scanner, notifications, widgets | étapes suivantes | étapes suivantes |
 
 - Côté site : `backend/resources/js/utils/nativeApp.js` (inactif dans un navigateur).

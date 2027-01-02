@@ -393,6 +393,7 @@
     <Teleport to="body">
       <div
         v-if="showLightbox && fullPhotoUrl"
+        data-back-closes
         class="fixed inset-0 z-[1100] bg-black/90 flex items-center justify-center p-4 cursor-zoom-out"
         @click="showLightbox = false"
       >

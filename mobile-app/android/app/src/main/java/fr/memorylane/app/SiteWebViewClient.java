@@ -1,11 +1,14 @@
 package fr.memorylane.app;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
 import android.webkit.HttpAuthHandler;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
@@ -20,6 +23,7 @@ import com.getcapacitor.BridgeWebViewClient;
 class SiteWebViewClient extends BridgeWebViewClient {
 
     private static final long RETRY_MS = 10_000;
+    private static final String APK_PATH = "/application";
 
     private final MainActivity activity;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -37,7 +41,40 @@ class SiteWebViewClient extends BridgeWebViewClient {
             Downloads.start(activity, url.toString(), Downloads.disposition(url), null);
             return true;
         }
+        // Nouvelle version de l'application : le navigateur sait la télécharger et l'installer.
+        if (Config.isSite(url) && APK_PATH.equals(url.getPath())) {
+            openInBrowser(url);
+            return true;
+        }
         return super.shouldOverrideUrlLoading(view, request);
+    }
+
+    /** Sans passer par « ouvrir avec » : nos propres liens reviendraient dans l'application. */
+    private void openInBrowser(Uri url) {
+        Intent browser = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER).setData(url);
+        try {
+            activity.startActivity(browser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (ActivityNotFoundException e) {
+            Downloads.start(activity, url.toString(), null, "application/vnd.android.package-archive");
+        }
+    }
+
+    @Override
+    public void onPageCommitVisible(WebView view, String url) {
+        super.onPageCommitVisible(view, url);
+        activity.onPageVisible();
+    }
+
+    /**
+     * Mémoire pleine : Android a arrêté l'affichage de la page. Sans réponse de
+     * notre part il fermerait l'application ; on la rouvre là où elle en était.
+     */
+    @Override
+    public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+        super.onRenderProcessGone(view, detail);
+        handler.removeCallbacksAndMessages(null);
+        activity.recreate();
+        return true;
     }
 
     @Override

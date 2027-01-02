@@ -46,4 +46,17 @@ class MobileAppTest extends TestCase
         $this->get('/application')->assertNotFound();
         $this->get('/.well-known/assetlinks.json')->assertNotFound();
     }
+
+    public function test_an_older_app_is_told_about_the_new_version(): void
+    {
+        $info = $this->published();
+        config(['app.url' => $info['url']]);
+        $agent = fn (string $version, string $system = 'Linux; Android 14') => "Mozilla/5.0 ($system) Chrome/120 MemoryLaneApp/$version";
+
+        $this->assertSame($info['version'], MobileAppController::updateFor($agent('0.9')));
+        $this->assertNull(MobileAppController::updateFor($agent($info['version'])));
+        $this->assertNull(MobileAppController::updateFor('Mozilla/5.0 (Linux; Android 14) Chrome/120'));
+        $this->assertNull(MobileAppController::updateFor($agent('0.9', 'iPhone')));
+        $this->assertNull(MobileAppController::updateFor(null));
+    }
 }

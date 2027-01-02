@@ -68,6 +68,8 @@ class HandleInertiaRequests extends Middleware
                     : null,
             // Moteur de reconnaissance : 'insightface' = analyse côté serveur
             // (le navigateur ne charge plus face-api).
+            // Application du téléphone : nouvelle version à installer (ou null).
+            'app_update' => \App\Http\Controllers\MobileAppController::updateFor($request->userAgent()),
             'faces_engine' => config('memorylane.faces.engine'),
             'push' => fn () => $request->user() ? [
                 'vapid_public_key' => config('webpush.vapid.public_key'),

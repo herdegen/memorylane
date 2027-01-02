@@ -35,17 +35,18 @@
             })();
         </script>
 
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Anton&family=Besley:ital,wght@0,500;0,600;0,700;1,500&family=Figtree:wght@400;500;600;700&family=Kalam&display=swap" rel="stylesheet">
+        {{-- Polices du texte et des titres demandées tout de suite (resources/css/fonts.css) --}}
+        @unless (app()->runningUnitTests() || \Illuminate\Support\Facades\Vite::isRunningHot())
+            <link rel="preload" href="{{ \Illuminate\Support\Facades\Vite::asset('resources/fonts/figtree-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+            <link rel="preload" href="{{ \Illuminate\Support\Facades\Vite::asset('resources/fonts/besley-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+        @endunless
 
         <!-- Scripts -->
         @if (app()->getLocale() !== 'fr')
             {{-- Dictionnaire de l'interface, avant l'application (script classique, mis en cache) --}}
             <script src="{{ route('i18n.script', ['locale' => app()->getLocale(), 'v' => \App\Http\Controllers\LocaleController::version(app()->getLocale())]) }}"></script>
         @endif
-        @vite(['resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
+        @vite(['resources/css/fonts.css', 'resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
         @inertiaHead
     </head>
     <body class="font-sans antialiased">

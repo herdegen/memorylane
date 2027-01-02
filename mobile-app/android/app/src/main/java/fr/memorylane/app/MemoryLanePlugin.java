@@ -23,6 +23,20 @@ public class MemoryLanePlugin extends Plugin {
         call.resolve();
     }
 
+    /**
+     * Envoi en cours : { active, text, progress (0 à 100) }. Tant qu'il est
+     * actif, Android laisse l'application travailler même quand on la quitte.
+     */
+    @PluginMethod
+    public void setUploading(PluginCall call) {
+        if (Boolean.TRUE.equals(call.getBoolean("active", false))) {
+            UploadService.show(getContext(), call.getString("text", ""), call.getInt("progress", 0));
+        } else {
+            UploadService.stop(getContext());
+        }
+        call.resolve();
+    }
+
     /** Couleur des barres du système, selon le thème clair ou sombre du site. */
     @PluginMethod
     public void setAppearance(PluginCall call) {

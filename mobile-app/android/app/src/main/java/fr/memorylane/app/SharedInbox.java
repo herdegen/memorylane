@@ -94,6 +94,17 @@ final class SharedInbox {
         });
     }
 
+    /** Partage jamais repris (connexion abandonnée…) : ne pas garder ces copies. */
+    static void purge(Context activity) {
+        Context context = activity.getApplicationContext();
+        WORK.execute(() -> {
+            long limit = System.currentTimeMillis() - MAX_AGE_MS;
+            File[] files = dir(context).listFiles();
+            if (files == null) return;
+            for (File file : files) if (file.lastModified() < limit) file.delete();
+        });
+    }
+
     static void release(Context context) {
         WORK.execute(() -> {
             // Un nouveau partage est arrivé entre-temps : le garder.

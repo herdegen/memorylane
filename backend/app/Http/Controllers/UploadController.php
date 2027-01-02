@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Media;
 use App\Models\UploadSession;
 use App\Services\MediaService;
 use App\Services\S3Service;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -18,8 +21,16 @@ use Illuminate\Support\Facades\Log;
  */
 class UploadController extends Controller
 {
-    /** Taille d'une part (100 Mo). Min S3 = 5 Mo (sauf dernière part). */
-    public const PART_SIZE = 104857600;
+    /**
+     * Taille d'une part : petite, pour qu'une coupure (téléphone en 4G) fasse
+     * perdre peu et que la reprise soit rapide ; plus grande pour les très gros
+     * fichiers (S3 accepte 10 000 parts). Min S3 = 5 Mo (sauf dernière part).
+     */
+    public const PART_SIZE = 16 * 1024 * 1024;
+
+    public const LARGE_PART_SIZE = 100 * 1024 * 1024;
+
+    private const LARGE_FILE = 4 * 1024 * 1024 * 1024;
 
     /** Types MIME autorisés pour l'upload direct. */
     public const ALLOWED_MIMES = [
@@ -64,6 +75,8 @@ class UploadController extends Controller
             return response()->json(['error' => __('Impossible d\'initier l\'upload.')], 500);
         }
 
+        $partSize = $validated['size'] > self::LARGE_FILE ? self::LARGE_PART_SIZE : self::PART_SIZE;
+
         $session = UploadSession::create([
             'user_id'       => auth()->id(),
             'upload_id'     => $uploadId,
@@ -72,12 +85,13 @@ class UploadController extends Controller
             'mime_type'     => $validated['mime_type'],
             'size'          => $validated['size'],
             'type'          => $type,
+            'part_size'     => $partSize,
         ]);
 
         return response()->json([
             'upload_session_id' => $session->id,
-            'part_size'         => self::PART_SIZE,
-            'part_count'        => (int) ceil($validated['size'] / self::PART_SIZE),
+            'part_size'         => $partSize,
+            'part_count'        => (int) ceil($validated['size'] / $partSize),
         ], 201);
     }
 
@@ -91,6 +105,11 @@ class UploadController extends Controller
             'upload_session_id' => 'required|uuid',
         ]);
 
+        // Terminé, mais la réponse n'était pas arrivée au téléphone.
+        if ($media = $this->alreadyDone($validated['upload_session_id'])) {
+            return $this->doneResponse($media)->setStatusCode(200);
+        }
+
         $session = $this->ownedSession($validated['upload_session_id']);
 
         try {
@@ -101,10 +120,13 @@ class UploadController extends Controller
             return response()->json(['error' => __('Upload introuvable, à relancer.')], 410);
         }
 
+        // Envoi commencé avant que la taille soit mémorisée : parts de 100 Mo.
+        $partSize = $session->part_size ?? self::LARGE_PART_SIZE;
+
         return response()->json([
             'upload_session_id' => $session->id,
-            'part_size'         => self::PART_SIZE,
-            'part_count'        => (int) ceil($session->size / self::PART_SIZE),
+            'part_size'         => $partSize,
+            'part_count'        => (int) ceil($session->size / $partSize),
             'original_name'     => $session->original_name,
             'size'              => $session->size,
             'uploaded_parts'    => $uploaded,
@@ -140,9 +162,20 @@ class UploadController extends Controller
             'parts.*.etag'       => 'required|string',
         ]);
 
-        $session = $this->ownedSession($validated['upload_session_id']);
+        // Réponse perdue (coupure), puis nouvel essai : même média, pas de doublon.
+        return Cache::lock($this->doneKey($validated['upload_session_id']).':lock', 300)->block(120, function () use ($validated) {
+            if ($media = $this->alreadyDone($validated['upload_session_id'])) {
+                return $this->doneResponse($media);
+            }
 
-        $parts = collect($validated['parts'])
+            return $this->finish($this->ownedSession($validated['upload_session_id']), $validated['parts']);
+        });
+    }
+
+    /** Assemble les parts sur S3 et crée le Media. */
+    private function finish(UploadSession $session, array $uploadedParts): JsonResponse
+    {
+        $parts = collect($uploadedParts)
             ->sortBy('part_number')
             ->map(fn ($p) => ['PartNumber' => (int) $p['part_number'], 'ETag' => $p['etag']])
             ->values()
@@ -165,7 +198,25 @@ class UploadController extends Controller
         );
 
         $session->delete();
+        Cache::put($this->doneKey($session->id), $media->id, now()->addDay());
 
+        return $this->doneResponse($media);
+    }
+
+    private function doneKey(string $sessionId): string
+    {
+        return 'upload-done:'.auth()->id().':'.$sessionId;
+    }
+
+    private function alreadyDone(string $sessionId): ?Media
+    {
+        $id = Cache::get($this->doneKey($sessionId));
+
+        return $id ? Media::where('user_id', auth()->id())->find($id) : null;
+    }
+
+    private function doneResponse(Media $media): JsonResponse
+    {
         $media->url = $this->mediaService->fileUrl($media);
 
         return response()->json([

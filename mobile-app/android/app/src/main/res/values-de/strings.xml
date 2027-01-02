@@ -6,4 +6,5 @@
     <string name="download_failed">Der Download konnte nicht gestartet werden.</string>
     <string name="webview_too_old">Eine Komponente deines Telefons (Android System WebView) ist zu alt, um MemoryLane anzuzeigen. Aktualisiere sie und öffne die App erneut.</string>
     <string name="update">Aktualisieren</string>
+    <string name="uploads">Uploads</string>
 </resources>

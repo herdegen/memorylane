@@ -36,6 +36,17 @@ class MobileAppController extends Controller
         ]]);
     }
 
+    /** Visiteur dans l'application, mais une version plus récente est publiée : son numéro. */
+    public static function updateFor(?string $userAgent): ?string
+    {
+        if (! preg_match('#MemoryLaneApp/([\d.]+).*#', (string) $userAgent, $m) || ! str_contains($userAgent, 'Android')) {
+            return null;
+        }
+        $latest = self::info()['version'] ?? null;
+
+        return $latest && version_compare($latest, $m[1], '>') ? $latest : null;
+    }
+
     /**
      * Version publiée, ou null s'il n'y en a pas pour CE site : l'application
      * ouvre une adresse fixée à sa construction (installation chez soi).

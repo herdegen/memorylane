@@ -202,4 +202,44 @@ class DirectUploadTest extends TestCase
 
         $this->assertDatabaseMissing('upload_sessions', ['id' => $session->id]);
     }
+
+    public function test_parts_are_small_except_for_very_large_files(): void
+    {
+        $initiate = fn (int $size) => $this->actingAs($this->user)->postJson('/media/uploads/initiate', [
+            'original_name' => 'film.mp4', 'mime_type' => 'video/mp4', 'size' => $size,
+        ])->assertStatus(201);
+
+        $mb = 1024 * 1024;
+        $initiate(40 * $mb)->assertJsonPath('part_size', 16 * $mb)->assertJsonPath('part_count', 3);
+        $initiate(8 * 1024 * $mb)->assertJsonPath('part_size', 100 * $mb)->assertJsonPath('part_count', 82);
+    }
+
+    public function test_an_upload_started_before_part_size_was_stored_resumes_with_its_own_parts(): void
+    {
+        $session = UploadSession::create([
+            'user_id' => $this->user->id, 'upload_id' => 'u1', 's3_key' => 'media/videos/x.mp4',
+            'original_name' => 'x.mp4', 'mime_type' => 'video/mp4', 'size' => 300 * 1024 * 1024, 'type' => 'video',
+        ]);
+
+        $this->actingAs($this->user)->postJson('/media/uploads/status', ['upload_session_id' => $session->id])
+            ->assertOk()->assertJsonPath('part_size', 100 * 1024 * 1024)->assertJsonPath('part_count', 3);
+    }
+
+    public function test_completing_twice_after_a_lost_answer_returns_the_same_media(): void
+    {
+        Queue::fake();
+        $session = UploadSession::create([
+            'user_id' => $this->user->id, 'upload_id' => 'u1', 's3_key' => 'media/videos/x.mp4',
+            'original_name' => 'x.mp4', 'mime_type' => 'video/mp4', 'size' => 1000, 'type' => 'video',
+        ]);
+        $payload = ['upload_session_id' => $session->id, 'parts' => [['part_number' => 1, 'etag' => '"aaa"']]];
+
+        $first = $this->actingAs($this->user)->postJson('/media/uploads/complete', $payload)->assertStatus(201)->json('media.id');
+        $this->postJson('/media/uploads/complete', $payload)->assertStatus(201)->assertJsonPath('media.id', $first);
+        $this->postJson('/media/uploads/status', ['upload_session_id' => $session->id])->assertOk()->assertJsonPath('media.id', $first);
+        $this->assertSame(1, \App\Models\Media::count());
+
+        // Quelqu'un d'autre n'obtient rien avec cet identifiant.
+        $this->actingAs($this->otherUser)->postJson('/media/uploads/complete', $payload)->assertNotFound();
+    }
 }

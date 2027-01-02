@@ -70,7 +70,7 @@
         </div>
         <p class="mt-2 text-sm text-surface-600 flex items-center gap-1.5">
           <svg class="w-4 h-4 text-brand-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" /></svg>
-          {{ $t("Gardez cette page ouverte jusqu'à la fin de l'envoi.") }}
+          {{ nativeApp ? $t("Vous pouvez utiliser votre téléphone : l'envoi continue.") : $t("Gardez cette page ouverte jusqu'à la fin de l'envoi.") }}
         </p>
       </div>
 
@@ -234,7 +234,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import axios from 'axios';
 import AlbumPicker from '@/Components/AlbumPicker.vue';
@@ -244,6 +244,8 @@ import { useConfirm } from '@/Composables/useConfirm';
 import { apiError } from '@/utils/apiError';
 import { takePendingFiles } from '@/utils/pendingUpload';
 import { takeSharedFiles } from '@/utils/sharedFiles';
+import { putBlob, withRetry } from '@/utils/retry';
+import { isNativeApp, setBackGuard, setNativeUploading } from '@/utils/nativeApp';
 import { t, tc } from '@/i18n';
 
 // `album-attached` : { albumId, albumName, count, isNew } ; `organize` : ids
@@ -327,6 +329,8 @@ const sharedFailed = ref(0);
 const phase = ref('select'); // select | uploading | done
 const summary = ref({});
 let idCounter = 0;
+// (crypto.randomUUID n'existe qu'en HTTPS : une installation locale en http n'en a pas.)
+const newUploadKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/tiff'];
 const VIDEO_TYPES = [
@@ -429,6 +433,7 @@ const addFiles = (files) => {
     }
     items.value.push({
       id: ++idCounter,
+      uploadKey: newUploadKey(),
       file,
       name: file.name,
       size: file.size,
@@ -509,12 +514,28 @@ const onBeforeUnload = (e) => {
   }
 };
 let removeRouterGuard = null;
-const { confirm } = useConfirm();
+const { confirm, answer } = useConfirm();
+let askingToLeave = false;
 // Départ confirmé : la visite relancée ne doit pas redemander.
 let leaveConfirmed = false;
 
+// Dans l'application : l'envoi continue quand on la quitte (notification avec
+// la progression), et Retour demande confirmation au lieu d'abandonner l'envoi.
+const nativeApp = isNativeApp();
+if (nativeApp) {
+  watch([phase, globalProgress], ([now, progress], [before] = []) => {
+    if (now === 'uploading') setNativeUploading(true, t('Envoi de vos souvenirs…'), progress);
+    else if (before === 'uploading') setNativeUploading(false);
+  });
+}
+const onNativeBack = () => {
+  router.visit('/dashboard'); // le garde ci-dessous demande confirmation
+  return true;
+};
+
 const guardOn = () => {
   requestWakeLock();
+  setBackGuard(onNativeBack);
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('beforeunload', onBeforeUnload);
   leaveConfirmed = false;
@@ -524,6 +545,7 @@ const guardOn = () => {
     // Le garde Inertia est synchrone : on suspend la navigation le temps de
     // la confirmation, puis on la relance à l'identique si l'on confirme.
     event.preventDefault();
+    askingToLeave = true;
     confirm({
       title: t('Envoi en cours'),
       message: t("L'envoi n'est pas terminé. Quitter quand même ?"),
@@ -531,6 +553,7 @@ const guardOn = () => {
       cancelLabel: t('Rester'),
       danger: true,
     }).then((ok) => {
+      askingToLeave = false;
       if (!ok) return;
       leaveConfirmed = true;
       const { id, url, completed, cancelled, interrupted, ...options } = visit;
@@ -541,12 +564,18 @@ const guardOn = () => {
 };
 const guardOff = () => {
   releaseWakeLock();
+  setBackGuard(null);
+  // Envoi terminé pendant qu'on demandait « Quitter quand même ? » : plus d'objet.
+  if (askingToLeave) answer(false);
   document.removeEventListener('visibilitychange', onVisibility);
   window.removeEventListener('beforeunload', onBeforeUnload);
   removeRouterGuard?.();
   removeRouterGuard = null;
 };
-onBeforeUnmount(guardOff);
+onBeforeUnmount(() => {
+  guardOff();
+  setNativeUploading(false);
+});
 
 const CONCURRENCY = 3;
 
@@ -560,7 +589,7 @@ const runQueue = async (queue) => {
       try {
         item.media = needsDirectUpload(item.file)
           ? await uploadViaMultipart(item.file, (f) => { item.progress = Math.min(f, 1); })
-          : await uploadViaPost(item.file, (f) => { item.progress = Math.min(f, 1); });
+          : await uploadViaPost(item.file, (f) => { item.progress = Math.min(f, 1); }, item.uploadKey);
         item.status = 'done';
         item.progress = 1;
       } catch (err) {
@@ -665,15 +694,18 @@ const attachToChosenAlbum = async (mediaIds, result) => {
 };
 
 // Petit upload synchrone classique (photos, docs) : POST multipart vers PHP.
-const uploadViaPost = async (file, onFraction) => {
+// La clé d'envoi évite le doublon quand la photo est bien arrivée mais que la
+// réponse s'est perdue : le serveur rend alors celle déjà enregistrée.
+const uploadViaPost = async (file, onFraction, uploadKey) => {
   const formData = new FormData();
   formData.append('file', file);
+  formData.append('upload_key', uploadKey);
 
-  const response = await axios.post('/media', formData, {
+  const response = await withRetry(() => axios.post('/media', formData, {
     onUploadProgress: (e) => {
       if (e.total) onFraction(e.loaded / e.total);
     },
-  });
+  }));
   return response.data?.media || null;
 };
 
@@ -695,7 +727,11 @@ const uploadViaMultipart = async (file, onFraction) => {
   const savedId = localStorage.getItem(lsKey);
   if (savedId) {
     try {
-      const { data } = await axios.post('/media/uploads/status', { upload_session_id: savedId });
+      const { data } = await withRetry(() => axios.post('/media/uploads/status', { upload_session_id: savedId }));
+      if (data.media) { // déjà terminé : seule la réponse s'était perdue
+        localStorage.removeItem(lsKey);
+        return data.media;
+      }
       sessionId = data.upload_session_id;
       partSize = data.part_size;
       partCount = data.part_count;
@@ -707,11 +743,11 @@ const uploadViaMultipart = async (file, onFraction) => {
 
   // Nouvel upload si pas de reprise possible.
   if (!sessionId) {
-    const { data: init } = await axios.post('/media/uploads/initiate', {
+    const { data: init } = await withRetry(() => axios.post('/media/uploads/initiate', {
       original_name: file.name,
       mime_type: resolveMime(file),
       size: file.size,
-    });
+    }));
     sessionId = init.upload_session_id;
     partSize = init.part_size;
     partCount = init.part_count;
@@ -729,43 +765,33 @@ const uploadViaMultipart = async (file, onFraction) => {
     }
     const start = (n - 1) * partSize;
     const blob = file.slice(start, Math.min(start + partSize, file.size));
-    const etag = await uploadPartWithRetry(sessionId, n, blob);
+    const etag = await uploadPart(sessionId, n, blob, (loaded) => onFraction((start + loaded) / file.size));
     parts.push({ part_number: n, etag });
-    onFraction(n / partCount);
+    onFraction(Math.min(1, (start + blob.size) / file.size));
   }
 
   // On n'abandonne PAS l'upload en cas d'erreur : la session est conservée
   // (localStorage + multipart S3) pour permettre la reprise au prochain essai.
-  const { data: done } = await axios.post('/media/uploads/complete', {
+  const { data: done } = await withRetry(() => axios.post('/media/uploads/complete', {
     upload_session_id: sessionId,
     parts,
-  });
+  }));
   localStorage.removeItem(lsKey); // terminé : plus rien à reprendre
   return done.media;
 };
 
-// PUT d'une part vers S3, avec quelques tentatives. On utilise fetch (et non
-// axios) pour éviter d'envoyer les en-têtes/cookies de l'app à S3 (sinon le
-// CORS en mode credentials échoue).
-const uploadPartWithRetry = async (sessionId, partNumber, blob, attempts = 3) => {
-  let lastErr;
-  for (let i = 0; i < attempts; i++) {
-    try {
-      const { data } = await axios.post('/media/uploads/part-url', {
-        upload_session_id: sessionId,
-        part_number: partNumber,
-      });
-
-      const res = await fetch(data.url, { method: 'PUT', body: blob });
-      if (!res.ok) throw new Error(`S3 a répondu ${res.status} pour la part ${partNumber}`);
-
-      const etag = res.headers.get('ETag') || res.headers.get('etag');
-      if (!etag) throw new Error('ETag manquant (CORS ExposeHeaders ETag ?)');
-      return etag;
-    } catch (e) {
-      lastErr = e;
-    }
+// PUT d'une part vers S3. URL redemandée à chaque essai (elle expire) ; un
+// refus du stockage (403 : URL périmée) se retente donc aussi.
+const uploadPart = (sessionId, partNumber, blob, onLoaded) => withRetry(async () => {
+  const { data } = await axios.post('/media/uploads/part-url', {
+    upload_session_id: sessionId,
+    part_number: partNumber,
+  });
+  try {
+    return await putBlob(data.url, blob, onLoaded);
+  } catch (e) {
+    if (e.status === 403) e.status = undefined;
+    throw e;
   }
-  throw lastErr;
-};
+});
 </script>

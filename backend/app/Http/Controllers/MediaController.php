@@ -9,6 +9,7 @@ use App\Services\GenealogyService;
 use App\Services\MediaService;
 use App\Services\PushNotifier;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -249,13 +250,11 @@ class MediaController extends Controller
     {
         $request->validate([
             'file' => 'required|file|max:2097152|mimes:jpg,jpeg,png,gif,webp,heic,heif,tif,tiff,mp4,mov,avi,pdf,doc,docx',
+            'upload_key' => 'nullable|string|alpha_num|size:32',
         ]);
 
         try {
-            $media = $this->mediaService->uploadMedia(
-                $request->file('file'),
-                $this->getCurrentUserId()
-            );
+            $media = $this->uploadOnce($request);
 
             $media->url = $this->mediaService->fileUrl($media);
 
@@ -688,6 +687,33 @@ class MediaController extends Controller
         \App\Jobs\GenerateMediaConversions::dispatch($media->fresh());
 
         return response()->json(['message' => __('Nouvelle miniature en préparation.')]);
+    }
+
+    /**
+     * Téléphone qui renvoie une photo dont la réponse s'est perdue (coupure) :
+     * même clé d'envoi, donc même photo, pas de doublon. Le verrou couvre le
+     * cas où le premier envoi est encore en cours de traitement.
+     */
+    private function uploadOnce(Request $request): Media
+    {
+        $userId = $this->getCurrentUserId();
+        $upload = fn () => $this->mediaService->uploadMedia($request->file('file'), $userId);
+        if (! $request->filled('upload_key')) {
+            return $upload();
+        }
+
+        $key = "upload-once:{$userId}:{$request->input('upload_key')}";
+
+        return Cache::lock("$key:lock", 300)->block(120, function () use ($key, $userId, $upload) {
+            $known = Cache::get($key);
+            $media = $known ? Media::where('user_id', $userId)->find($known) : null;
+            if (! $media) {
+                $media = $upload();
+                Cache::put($key, $media->id, now()->addDay());
+            }
+
+            return $media;
+        });
     }
 
     public function storeClips(Request $request, Media $media)

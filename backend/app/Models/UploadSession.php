@@ -17,12 +17,14 @@ class UploadSession extends Model
         'mime_type',
         'size',
         'type',
+        'part_size',
     ];
 
     protected function casts(): array
     {
         return [
             'size' => 'integer',
+            'part_size' => 'integer',
         ];
     }
 
